@@ -1,0 +1,12 @@
+{
+  "name": "ai-reading-tool",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "client"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:client": "npm run dev --workspace=client"
+  }
+}
