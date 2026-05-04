@@ -7,7 +7,8 @@
       "Bash(npm audit *)",
       "Bash(npm run *)",
       "PowerShell(Rename-Item *)",
-      "Bash(ping -n 4 127.0.0.1)"
+      "Bash(ping -n 4 127.0.0.1)",
+      "Bash(git rm *)"
     ]
   }
 }
