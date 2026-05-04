@@ -8,7 +8,14 @@
       "Bash(npm run *)",
       "PowerShell(Rename-Item *)",
       "Bash(ping -n 4 127.0.0.1)",
-      "Bash(git rm *)"
+      "Bash(git rm *)",
+      "Bash(git remote *)",
+      "Bash(git branch *)",
+      "Bash(git push *)",
+      "PowerShell(npm install *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\giuli\\\\Desktop\\\\AI assisted reading tool\\\\backend\" -Recurse -File)",
+      "Bash(Select-Object -First 20)",
+      "PowerShell(Move-Item *)"
     ]
   }
 }
