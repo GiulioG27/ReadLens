@@ -22,12 +22,25 @@ function estimateMaxTokens(selectedText: string): number {
   return Math.max(20, inputTokens * 2); // 2x l'input, minimo 20
 }
 
+const PROMPT_LABELS: Record<Language, { selected: string; context: string }> = {
+  it: {
+    selected: "Traduci solo questo",
+    context: "Contesto (non tradurre)",
+  },
+  en: {
+    selected: "Translate only this",
+    context: "Context (do not translate)",
+  },
+};
+
 function buildMinimalPrompt({
   selectedText,
   surroundingContext,
+  language,
 }: MinimalResponseOptions): string {
-  return `Selected text: "${selectedText}"
-Context: "${surroundingContext}"`;
+  const { selected, context } = PROMPT_LABELS[language];
+  return `${selected}: "${selectedText}"
+${context}: "${surroundingContext}"`;
 }
 type MinimalResponseResult = {
   response: string;

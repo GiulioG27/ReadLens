@@ -1,36 +1,30 @@
-import type { Request, Response } from "express";
+import type { Request, Response, NextFunction } from "express";
+import { z } from "zod";
 import { readingToolService } from "../services/readingTool.service";
 
-type Language = "it" | "en";
-
-type MinimalRequest = {
-  selectedText: string;
-  surroundingContext: string;
-  language: Language;
-};
+const MinimalRequestSchema = z.object({
+  selectedText: z.string().min(1),
+  surroundingContext: z.string().min(1),
+  // TODO: consider adding max length caps once we know typical selection sizes
+  language: z.enum(["it", "en"]),
+});
 
 export async function minimalHandler(
   req: Request,
   res: Response,
+  next: NextFunction,
 ): Promise<void> {
-  const { selectedText, surroundingContext, language } =
-    req.body as MinimalRequest;
+  const parsed = MinimalRequestSchema.safeParse(req.body);
 
-  if (!selectedText || !surroundingContext || !language) {
-    res.status(400).json({ error: "Missing required fields" });
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
     return;
   }
 
-  if (language !== "it" && language !== "en") {
-    res.status(400).json({ error: "language must be 'it' or 'en'" });
-    return;
+  try {
+    const result = await readingToolService.getMinimalResponse(parsed.data);
+    res.json(result);
+  } catch (err) {
+    next(err);
   }
-
-  const result = await readingToolService.getMinimalResponse({
-    selectedText,
-    surroundingContext,
-    language,
-  });
-
-  res.json(result);
 }
