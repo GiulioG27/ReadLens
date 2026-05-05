@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { randomUUID } from "crypto";
 import { llmClient } from "../llm/client";
 import { conversationRepository } from "../repositories/conversationRepository";
 import minimalResp_template_it from "../llm/prompts/minimalResponse_it";
@@ -89,11 +90,12 @@ export type RespondOptions = {
   surroundingContext: string;
   category: ClassificationCategory;
   prompt: string;
-  conversationId: string;
+  conversationId?: string;
   language: Language;
 };
 
 export type RespondResult = {
+  conversationId: string;
   text: string;
   followUpPrompts: string[];
 };
@@ -113,17 +115,15 @@ const RespondResponseSchema = z.object({
   followUpPrompts: z.array(z.string()).min(2).max(3),
 });
 
-function buildRespondFirstMessage(options: RespondOptions): string {
+function buildRespondMessage(options: RespondOptions, isFirst: boolean): string {
   const { selected, context, category, question } = RESPOND_LABELS[options.language];
-  return `${selected}: "${options.selectedText}"
+  if (isFirst) {
+    return `${selected}: "${options.selectedText}"
 ${context}: "${options.surroundingContext}"
 ${category}: ${options.category}
 
 ${question}: ${options.prompt}`;
-}
-
-function buildRespondFollowUpMessage(options: RespondOptions): string {
-  const { question } = RESPOND_LABELS[options.language];
+  }
   return `${question}: ${options.prompt}`;
 }
 
@@ -155,12 +155,11 @@ export const readingToolService = {
   },
 
   async respond(options: RespondOptions): Promise<RespondResult> {
-    const history = await conversationRepository.getHistory(options.conversationId);
+    const conversationId = options.conversationId ?? randomUUID();
+    const history = await conversationRepository.getHistory(conversationId);
     const isFirstMessage = history.length === 0;
 
-    const userMessage = isFirstMessage
-      ? buildRespondFirstMessage(options)
-      : buildRespondFollowUpMessage(options);
+    const userMessage = buildRespondMessage(options, isFirstMessage);
 
     const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
@@ -172,11 +171,11 @@ export const readingToolService = {
       temperature: 0.5,
     });
 
-    await conversationRepository.appendMessages(options.conversationId, [
+    await conversationRepository.appendMessages(conversationId, [
       { role: "user", content: userMessage },
       { role: "assistant", content: result.text },
     ]);
 
-    return result;
+    return { conversationId, ...result };
   },
 };

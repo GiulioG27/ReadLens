@@ -37,7 +37,7 @@ const RespondRequestSchema = z.object({
   surroundingContext: z.string().min(1).max(3000),
   category: CategorySchema,
   prompt: z.string().min(1).max(1000),
-  conversationId: z.string().min(1),
+  conversationId: z.string().uuid().optional(),
   language: z.enum(["it", "en"]),
 });
 

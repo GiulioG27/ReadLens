@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
+import type { ConversationMessage } from "../domain/types";
 
 const openAIClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -17,11 +18,6 @@ type GenerateTextResult = {
   text: string;
 };
 
-type ConversationMessage = {
-  role: "user" | "assistant";
-  content: string;
-};
-
 type GenerateStructuredOptions<T extends z.ZodType> = {
   model?: string;
   systemPrompt: string;
@@ -32,7 +28,6 @@ type GenerateStructuredOptions<T extends z.ZodType> = {
   temperature?: number;
 };
 
-export type { ConversationMessage };
 
 export const llmClient = {
   async generateText({

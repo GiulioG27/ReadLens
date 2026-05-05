@@ -1,9 +1,6 @@
-import type { ConversationMessage } from "../llm/client";
+import type { ConversationMessage, ConversationRepository } from "../domain/types";
 
-export type ConversationRepository = {
-  getHistory(conversationId: string): Promise<ConversationMessage[]>;
-  appendMessages(conversationId: string, messages: ConversationMessage[]): Promise<void>;
-};
+export type { ConversationRepository };
 
 const store = new Map<string, ConversationMessage[]>();
 
