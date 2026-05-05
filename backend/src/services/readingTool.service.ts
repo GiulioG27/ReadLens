@@ -1,10 +1,13 @@
+import { z } from "zod";
 import { llmClient } from "../llm/client";
 import minimalResp_template_it from "../llm/prompts/minimalResponse_it";
 import minimalResp_template_en from "../llm/prompts/minimalResponse_en";
+import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
+import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
 
 type Language = "it" | "en";
 
-type MinimalResponseOptions = {
+type SelectionOptions = {
   selectedText: string;
   surroundingContext: string;
   language: Language;
@@ -37,7 +40,7 @@ function buildMinimalPrompt({
   selectedText,
   surroundingContext,
   language,
-}: MinimalResponseOptions): string {
+}: SelectionOptions): string {
   const { selected, context } = PROMPT_LABELS[language];
   return `${selected}: "${selectedText}"
 ${context}: "${surroundingContext}"`;
@@ -46,11 +49,51 @@ type MinimalResponseResult = {
   response: string;
 };
 
-//tutta questa roba sopra può andare in un service
+// --- classify ---
+
+const CLASSIFY_INSTRUCTIONS: Record<Language, string> = {
+  it: classifyResp_template_it,
+  en: classifyResp_template_en,
+};
+
+const CLASSIFY_PROMPT_LABELS: Record<Language, { selected: string; context: string }> = {
+  it: { selected: "Classifica solo questo", context: "Contesto" },
+  en: { selected: "Classify only this", context: "Context" },
+};
+
+function buildClassifyPrompt({
+  selectedText,
+  surroundingContext,
+  language,
+}: SelectionOptions): string {
+  const { selected, context } = CLASSIFY_PROMPT_LABELS[language];
+  return `${selected}: "${selectedText}"
+${context}: "${surroundingContext}"`;
+}
+
+export const CategorySchema = z.enum([
+  "vocabulary",
+  "idiomatic_expression",
+  "verbal_phrasal_form",
+  "cultural_reference",
+  "confusing_passage",
+]);
+
+const ClassifyResponseSchema = z.object({
+  category: CategorySchema,
+  rankedCategories: z.array(
+    z.object({
+      category: CategorySchema,
+      score: z.number(),
+    }),
+  ),
+});
+
+export type ClassifyResult = z.infer<typeof ClassifyResponseSchema>;
 
 export const readingToolService = {
   async getMinimalResponse(
-    minimalResponse: MinimalResponseOptions,
+    minimalResponse: SelectionOptions,
   ): Promise<MinimalResponseResult> {
     const response = await llmClient.generateText({
       model: "gpt-4o-mini",
@@ -61,5 +104,16 @@ export const readingToolService = {
     });
 
     return { response: response.text };
+  },
+
+  async classify(options: SelectionOptions): Promise<ClassifyResult> {
+    return llmClient.generateStructured({
+      model: "gpt-4o-mini",
+      systemPrompt: CLASSIFY_INSTRUCTIONS[options.language],
+      userPrompt: buildClassifyPrompt(options),
+      schema: ClassifyResponseSchema,
+      schemaName: "classify_result",
+      temperature: 0.1,
+    });
   },
 };

@@ -1,6 +1,6 @@
 import express from "express";
 import type { Request, Response } from "express";
-import { minimalHandler } from "./controllers/readingTool.controller";
+import { minimalHandler, classifyHandler } from "./controllers/readingTool.controller";
 
 const router = express.Router();
 
@@ -28,6 +28,7 @@ type ClassifyRequest = {
 
 //selezione + contesto → traduzione o sinonimo contestuale (Haiku)
 router.post("/api/minimal", minimalHandler);
+router.post("/api/classify", classifyHandler);
 
 // - [ ] `POST /api/classify` — selezione + contesto → categoria con score di confidenza per ciascuna (Sonnet)
 // - [ ] `POST /api/respond` — prompt + storia conversazione + lingua → risposta (Sonnet)

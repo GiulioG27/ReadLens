@@ -15,7 +15,10 @@
       "PowerShell(npm install *)",
       "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\giuli\\\\Desktop\\\\AI assisted reading tool\\\\backend\" -Recurse -File)",
       "Bash(Select-Object -First 20)",
-      "PowerShell(Move-Item *)"
+      "PowerShell(Move-Item *)",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__query-docs",
+      "Bash(curl *)"
     ]
   }
 }

@@ -1,4 +1,6 @@
 import OpenAI from "openai";
+import { zodResponseFormat } from "openai/helpers/zod";
+import { z } from "zod";
 
 const openAIClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -16,7 +18,14 @@ type GenerateTextResult = {
   text: string;
 };
 
-//tutta questa roba sopra può andare in un service
+type GenerateStructuredOptions<T extends z.ZodType> = {
+  model?: string;
+  systemPrompt: string;
+  userPrompt: string;
+  schema: T;
+  schemaName: string;
+  temperature?: number;
+};
 
 export const llmClient = {
   async generateText({
@@ -37,5 +46,28 @@ export const llmClient = {
     });
 
     return { id: response.id, text: response.output_text };
+  },
+
+  async generateStructured<T extends z.ZodType>({
+    model = "gpt-4o-mini",
+    systemPrompt,
+    userPrompt,
+    schema,
+    schemaName,
+    temperature = 0.2,
+  }: GenerateStructuredOptions<T>): Promise<z.infer<T>> {
+    const completion = await openAIClient.chat.completions.parse({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      response_format: zodResponseFormat(schema, schemaName), //converts it to a json
+      temperature,
+    });
+
+    const parsed = completion.choices[0]?.message.parsed;
+    if (!parsed) throw new Error("No structured response from LLM");
+    return parsed;
   },
 };

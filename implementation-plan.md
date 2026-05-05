@@ -24,7 +24,7 @@ Obiettivo: ambiente funzionante, build che gira, DB raggiungibile.
 
 Obiettivo: tutti gli endpoint LLM funzionanti e testabili via Postman/curl.
 
-- [ ] `POST /api/level1` — selezione + contesto → traduzione o sinonimo contestuale (Haiku)
+- [ ] `POST /api/minimal` — selezione + contesto → traduzione o sinonimo contestuale (Haiku)
 - [ ] `POST /api/classify` — selezione + contesto → categoria con score di confidenza per ciascuna (Sonnet)
 - [ ] `POST /api/respond` — prompt + storia conversazione + lingua → risposta (Sonnet)
 - [ ] `POST /api/exercise` — prompt Esercitati → incipit in inglese (Sonnet)
@@ -90,7 +90,7 @@ Obiettivo: il sistema rileva e visualizza correttamente le selezioni.
 
 Obiettivo: la selezione produce una risposta inline reale dal backend.
 
-- [ ] Chiamata a `POST /api/level1` al momento della selezione
+- [ ] Chiamata a `POST /api/minimal` al momento della selezione
 - [ ] Elemento inline Livello 1 posizionato sotto la selezione
 - [ ] Logica di posizionamento sopra se non c'è spazio sotto
 - [ ] Skeleton di caricamento durante attesa
