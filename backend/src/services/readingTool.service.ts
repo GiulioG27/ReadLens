@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { llmClient } from "../llm/client";
+import { conversationRepository } from "../repositories/conversationRepository";
 import minimalResp_template_it from "../llm/prompts/minimalResponse_it";
 import minimalResp_template_en from "../llm/prompts/minimalResponse_en";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
-import { CategorySchema, PROMPTS_BY_CATEGORY, type PromptsByCategory } from "../domain/classification";
+import respondResp_template_it from "../llm/prompts/respond_it";
+import respondResp_template_en from "../llm/prompts/respond_en";
+import { CategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
 import type { Language, SelectionOptions } from "../domain/types";
 
 const INSTRUCTIONS: Record<Language, string> = {
@@ -79,6 +82,51 @@ export type ClassifyResult = z.infer<typeof ClassifyResponseSchema> & {
   prompts: PromptsByCategory;
 };
 
+// --- respond ---
+
+export type RespondOptions = {
+  selectedText: string;
+  surroundingContext: string;
+  category: ClassificationCategory;
+  prompt: string;
+  conversationId: string;
+  language: Language;
+};
+
+export type RespondResult = {
+  text: string;
+  followUpPrompts: string[];
+};
+
+const RESPOND_INSTRUCTIONS: Record<Language, string> = {
+  it: respondResp_template_it,
+  en: respondResp_template_en,
+};
+
+const RESPOND_LABELS: Record<Language, { selected: string; context: string; category: string; question: string }> = {
+  it: { selected: "Testo selezionato", context: "Contesto circostante", category: "Categoria", question: "Domanda" },
+  en: { selected: "Selected text", context: "Surrounding context", category: "Category", question: "Question" },
+};
+
+const RespondResponseSchema = z.object({
+  text: z.string(),
+  followUpPrompts: z.array(z.string()).min(2).max(3),
+});
+
+function buildRespondFirstMessage(options: RespondOptions): string {
+  const { selected, context, category, question } = RESPOND_LABELS[options.language];
+  return `${selected}: "${options.selectedText}"
+${context}: "${options.surroundingContext}"
+${category}: ${options.category}
+
+${question}: ${options.prompt}`;
+}
+
+function buildRespondFollowUpMessage(options: RespondOptions): string {
+  const { question } = RESPOND_LABELS[options.language];
+  return `${question}: ${options.prompt}`;
+}
+
 export const readingToolService = {
   async getMinimalResponse(
     minimalResponse: SelectionOptions,
@@ -104,5 +152,31 @@ export const readingToolService = {
       temperature: 0.1,
     });
     return { ...result, prompts: PROMPTS_BY_CATEGORY[options.language] };
+  },
+
+  async respond(options: RespondOptions): Promise<RespondResult> {
+    const history = await conversationRepository.getHistory(options.conversationId);
+    const isFirstMessage = history.length === 0;
+
+    const userMessage = isFirstMessage
+      ? buildRespondFirstMessage(options)
+      : buildRespondFollowUpMessage(options);
+
+    const result = await llmClient.generateStructured({
+      model: "gpt-4o-mini",
+      systemPrompt: RESPOND_INSTRUCTIONS[options.language],
+      userPrompt: userMessage,
+      history,
+      schema: RespondResponseSchema,
+      schemaName: "respond_result",
+      temperature: 0.5,
+    });
+
+    await conversationRepository.appendMessages(options.conversationId, [
+      { role: "user", content: userMessage },
+      { role: "assistant", content: result.text },
+    ]);
+
+    return result;
   },
 };

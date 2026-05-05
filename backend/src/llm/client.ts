@@ -17,14 +17,22 @@ type GenerateTextResult = {
   text: string;
 };
 
+type ConversationMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 type GenerateStructuredOptions<T extends z.ZodType> = {
   model?: string;
   systemPrompt: string;
   userPrompt: string;
+  history?: ConversationMessage[];
   schema: T;
   schemaName: string;
   temperature?: number;
 };
+
+export type { ConversationMessage };
 
 export const llmClient = {
   async generateText({
@@ -49,6 +57,7 @@ export const llmClient = {
     model = "gpt-4o-mini",
     systemPrompt,
     userPrompt,
+    history = [],
     schema,
     schemaName,
     temperature = 0.2,
@@ -57,6 +66,7 @@ export const llmClient = {
       model,
       messages: [
         { role: "system", content: systemPrompt },
+        ...history,
         { role: "user", content: userPrompt },
       ],
       response_format: zodResponseFormat(schema, schemaName), //converts it to a json

@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import {
   minimalHandler,
   classifyHandler,
+  respondHandler,
 } from "./controllers/readingTool.controller";
 
 const router = express.Router();
@@ -17,11 +18,11 @@ router.get("/api/hello", (req: Request, res: Response) => {
 //selezione + contesto → traduzione o sinonimo contestuale (Haiku)
 router.post("/api/minimal", minimalHandler);
 
-// - [ ] `POST /api/classify` — selezione + contesto → categoria con score di confidenza per ciascuna (Sonnet)
+// selezione + contesto → categoria con score di confidenza per ciascuna + prompt suggeriti per categoria/modalità
 router.post("/api/classify", classifyHandler);
 
-// TODO: POST /api/respond — prompt + storia conversazione + lingua → risposta (Sonnet)
-//router.post("/api/respond", respondHandler);
+// selezione + contesto + categoria + prompt utente + storia conversazione → risposta + 2-3 prompt di esplorazione suggeriti
+router.post("/api/respond", respondHandler);
 
 // TODO: POST /api/exercise — prompt Esercitati → incipit in inglese (Sonnet)
 // router.post("/api/exercise", exerciseHandler);
