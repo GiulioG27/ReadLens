@@ -4,6 +4,7 @@ import minimalResp_template_it from "../llm/prompts/minimalResponse_it";
 import minimalResp_template_en from "../llm/prompts/minimalResponse_en";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
+import { CategorySchema, PROMPTS_BY_CATEGORY, type PromptsByCategory } from "../domain/classification";
 
 type Language = "it" | "en";
 
@@ -71,14 +72,6 @@ function buildClassifyPrompt({
 ${context}: "${surroundingContext}"`;
 }
 
-export const CategorySchema = z.enum([
-  "vocabulary",
-  "idiomatic_expression",
-  "verbal_phrasal_form",
-  "cultural_reference",
-  "confusing_passage",
-]);
-
 const ClassifyResponseSchema = z.object({
   category: CategorySchema,
   rankedCategories: z.array(
@@ -89,7 +82,9 @@ const ClassifyResponseSchema = z.object({
   ),
 });
 
-export type ClassifyResult = z.infer<typeof ClassifyResponseSchema>;
+export type ClassifyResult = z.infer<typeof ClassifyResponseSchema> & {
+  prompts: PromptsByCategory;
+};
 
 export const readingToolService = {
   async getMinimalResponse(
@@ -107,7 +102,7 @@ export const readingToolService = {
   },
 
   async classify(options: SelectionOptions): Promise<ClassifyResult> {
-    return llmClient.generateStructured({
+    const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
       systemPrompt: CLASSIFY_INSTRUCTIONS[options.language],
       userPrompt: buildClassifyPrompt(options),
@@ -115,5 +110,6 @@ export const readingToolService = {
       schemaName: "classify_result",
       temperature: 0.1,
     });
+    return { ...result, prompts: PROMPTS_BY_CATEGORY[options.language] };
   },
 };
