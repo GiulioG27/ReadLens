@@ -5,14 +5,7 @@ import minimalResp_template_en from "../llm/prompts/minimalResponse_en";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
 import { CategorySchema, PROMPTS_BY_CATEGORY, type PromptsByCategory } from "../domain/classification";
-
-type Language = "it" | "en";
-
-type SelectionOptions = {
-  selectedText: string;
-  surroundingContext: string;
-  language: Language;
-};
+import type { Language, SelectionOptions } from "../domain/types";
 
 const INSTRUCTIONS: Record<Language, string> = {
   it: minimalResp_template_it,

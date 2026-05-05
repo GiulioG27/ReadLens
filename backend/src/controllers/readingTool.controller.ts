@@ -2,10 +2,10 @@ import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { readingToolService } from "../services/readingTool.service";
 
+// TODO: max lengths are provisional — revisit once we have data on typical selection sizes
 const ReadingToolRequestSchema = z.object({
-  selectedText: z.string().min(1),
-  surroundingContext: z.string().min(1),
-  // TODO: consider adding max length caps once we know typical selection sizes
+  selectedText: z.string().min(1).max(500),
+  surroundingContext: z.string().min(1).max(3000),
   language: z.enum(["it", "en"]),
 });
 

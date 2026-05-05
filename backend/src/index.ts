@@ -10,6 +10,7 @@ if (!process.env.OPENAI_API_KEY) {
 
 const app = express();
 
+// TODO: restrict to actual client origin via CLIENT_ORIGIN env var before any deployment
 app.use(cors());
 app.use(express.json());
 app.use(router);
