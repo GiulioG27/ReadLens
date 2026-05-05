@@ -1,17 +1,33 @@
 ---
 name: Recurring Issues
-description: Structural and safety gaps found in the first backend review pass
+description: Structural and safety gaps found across backend review passes (updated after second pass)
 type: project
 ---
 
-1. **No global error handler** — unhandled async errors in controllers crash the process or return empty responses. No `next(err)` pattern used anywhere.
-2. **Unsafe `as` cast on req.body** — controller casts `req.body as MinimalRequest` without runtime validation; any malformed JSON body bypasses the type system.
-3. **app.listen() commented out** — server does not actually start. Presumably intentional during dev with tsx, but dangerous if missed in production build.
-4. **CORS middleware commented out** — will be needed before any browser client can call the API on a different origin.
-5. **Language type duplicated** — defined independently in controller and service instead of a shared types file.
-6. **Dead code in router** — `Category` and `ClassifyRequest` types defined but never used.
-7. **No input length caps** — selectedText and surroundingContext are unbounded; a malicious or buggy client can send arbitrarily large strings to the LLM, increasing cost and latency.
-8. **Dynamic max_tokens estimation is fragile** — word-count heuristic can underestimate for code, URLs, or non-ASCII text.
+**Resolved since first pass:**
+- Global error handler now present (`errorHandler` in index.ts using `next(err)` pattern)
+- Request body validated with Zod (`safeParse`) — no more unsafe `as` cast
+- `app.listen()` is active
+- CORS middleware is active (but still unconfigured — see open issues)
+- `next(err)` used consistently in controllers
 
-**Why:** Captured after first review session.
-**How to apply:** Flag these patterns if they recur in new code. Prioritise error handling and input validation when those routes are implemented.
+**Open issues after second pass:**
+
+1. **Dual API split in llmClient** — `generateText` uses the Responses API (`openAIClient.responses.create`) while `generateStructured` uses Chat Completions (`openAIClient.chat.completions.parse`). These are not interchangeable. `previousResponseId` support is absent from Chat Completions; this will silently break `/api/respond` multi-turn continuity.
+
+2. **No max-length caps on input fields** — `selectedText` and `surroundingContext` are unbounded strings forwarded directly to the LLM. Cost and latency risk. TODO comment exists but not yet implemented.
+
+3. **LLM refusal not handled** — `generateStructured` throws a generic error when `message.parsed` is null, without checking `message.refusal`. This is a legitimate production scenario.
+
+4. **CORS wildcard** — `cors()` with no config allows any origin. Should be locked to `CLIENT_ORIGIN` env var before deployment study.
+
+5. **`classify` returns full prompt dictionary** — returns `PROMPTS_BY_CATEGORY[language]` (all 5 categories) instead of just the prompts for the classified category. Unintentional overexposure and misleading type.
+
+6. **`Language` type duplicated** — defined locally in the service; will be redefined again in each new controller. Should be in `backend/src/domain/types.ts`.
+
+7. **`estimateMaxTokens` scales upward with input length** — for a "minimal response" the cap should have a fixed ceiling (~60 tokens), not grow proportionally with the selection size.
+
+8. **Scaffolding routes not removed** — `GET /` and `GET /api/hello` in router.ts. Health check is in index.ts instead of the router.
+
+**Why:** Captured after second review session.
+**How to apply:** Flag these patterns if they recur in new code. Priority order for fixing: API split > input caps > refusal handling > CORS config > classify payload.

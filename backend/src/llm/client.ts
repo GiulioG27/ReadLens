@@ -10,7 +10,6 @@ type GenerateTextOptions = {
   instructions?: string;
   temperature?: number;
   maxTokens?: number;
-  previousResponseId?: string;
 };
 
 type GenerateTextResult = {
@@ -34,7 +33,6 @@ export const llmClient = {
     instructions,
     temperature = 0.2,
     maxTokens = 300,
-    previousResponseId,
   }: GenerateTextOptions): Promise<GenerateTextResult> {
     const response = await openAIClient.responses.create({
       model,
@@ -42,7 +40,6 @@ export const llmClient = {
       instructions,
       temperature,
       max_output_tokens: maxTokens,
-      previous_response_id: previousResponseId,
     });
 
     return { id: response.id, text: response.output_text };
@@ -66,6 +63,7 @@ export const llmClient = {
       temperature,
     });
 
+    //should we handle LLM refusal?
     const parsed = completion.choices[0]?.message.parsed;
     if (!parsed) throw new Error("No structured response from LLM");
     return parsed;

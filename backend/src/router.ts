@@ -13,15 +13,22 @@ router.get("/", (req: Request, res: Response) => {
 router.get("/api/hello", (req: Request, res: Response) => {
   res.json({ message: "Hello World!" });
 });
-
+//considera se usare modelli diversi per le due task
 //selezione + contesto → traduzione o sinonimo contestuale (Haiku)
 router.post("/api/minimal", minimalHandler);
-router.post("/api/classify", classifyHandler);
 
 // - [ ] `POST /api/classify` — selezione + contesto → categoria con score di confidenza per ciascuna (Sonnet)
-// - [ ] `POST /api/respond` — prompt + storia conversazione + lingua → risposta (Sonnet)
-// - [ ] `POST /api/exercise` — prompt Esercitati → incipit in inglese (Sonnet)
-// - [ ] `POST /api/feedback` — risposta utente + incipit + lingua → feedback (Sonnet)
-// - [ ] Logica di retry automatico lato backend (N tentativi configurabile via env)
+router.post("/api/classify", classifyHandler);
+
+// TODO: POST /api/respond — prompt + storia conversazione + lingua → risposta (Sonnet)
+//router.post("/api/respond", respondHandler);
+
+// TODO: POST /api/exercise — prompt Esercitati → incipit in inglese (Sonnet)
+// router.post("/api/exercise", exerciseHandler);
+
+// TODO: POST /api/feedback — risposta utente + incipit + lingua → feedback (Sonnet)
+// router.post("/api/feedback", feedbackHandler);
+
+// TODO: Logica di retry automatico lato backend (N tentativi configurabile via env)
 
 export default router;
