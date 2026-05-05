@@ -1,14 +1,17 @@
 import dotenv from "dotenv";
-import express, { Request, Response } from "express";
+import express from "express";
 import cors from "cors";
+import router from "./router";
 
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT ?? 3001;
 
 app.use(cors());
 app.use(express.json());
+app.use(router);
+
+const PORT = process.env.PORT || 3001;
 
 app.get("/api/health", (_req: Request, res: Response) => {
   res.json({ status: "ok" });

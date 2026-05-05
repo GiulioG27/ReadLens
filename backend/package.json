@@ -9,7 +9,8 @@
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "openai": "^6.36.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
