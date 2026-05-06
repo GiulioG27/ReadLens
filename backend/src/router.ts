@@ -5,6 +5,7 @@ import {
   classifyHandler,
   respondHandler,
   exerciseHandler,
+  feedbackHandler,
 } from "./controllers/readingTool.controller";
 
 const router = express.Router();
@@ -28,8 +29,8 @@ router.post("/api/respond", respondHandler);
 // selezione + contesto + categoria + prompt pratica → incipit in inglese per l'attività
 router.post("/api/exercise", exerciseHandler);
 
-// TODO: POST /api/feedback — risposta utente + incipit + lingua → feedback (Sonnet)
-// router.post("/api/feedback", feedbackHandler);
+// risposta utente + conversationId + lingua → feedback in lingua
+router.post("/api/feedback", feedbackHandler);
 
 // TODO: Logica di retry automatico lato backend (N tentativi configurabile via env)
 

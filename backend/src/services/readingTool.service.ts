@@ -9,6 +9,8 @@ import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
 import respondResp_template_it from "../llm/prompts/respond_it";
 import respondResp_template_en from "../llm/prompts/respond_en";
 import exercise_template from "../llm/prompts/exercise";
+import feedback_template_it from "../llm/prompts/feedback_it";
+import feedback_template_en from "../llm/prompts/feedback_en";
 import { CategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
 import type { Language, SelectionOptions } from "../domain/types";
 
@@ -138,6 +140,24 @@ export type ExerciseOptions = {
 
 export type ExerciseResult = {
   incipit: string;
+  conversationId: string;
+};
+
+export type FeedbackOptions = {
+  conversationId: string;
+  userAnswer: string;
+  language: Language;
+};
+
+export type FeedbackResult = {
+  feedback: string;
+};
+
+const FeedbackResponseSchema = z.object({ feedback: z.string() });
+
+const FEEDBACK_INSTRUCTIONS: Record<Language, string> = {
+  it: feedback_template_it,
+  en: feedback_template_en,
 };
 
 // NOTE: language is accepted but not used — the system prompt enforces English output
@@ -201,13 +221,42 @@ export const readingToolService = {
   },
 
   async exercise(options: ExerciseOptions): Promise<ExerciseResult> {
+    const conversationId = randomUUID();
+    const userMessage = buildExercisePrompt(options);
+
     const response = await llmClient.generateText({
       model: "gpt-4o-mini",
       instructions: exercise_template,
-      prompt: buildExercisePrompt(options),
+      prompt: userMessage,
       temperature: 0.6,
     });
 
-    return { incipit: response.text };
+    await conversationRepository.appendMessages(conversationId, [
+      { role: "user", content: userMessage },
+      { role: "assistant", content: response.text },
+    ]);
+
+    return { incipit: response.text, conversationId };
+  },
+
+  // NOTE: feedback is currently one-shot — the student's answer and the LLM's reply are not
+  // appended to the conversation store. To support multi-turn practice (e.g. "try again" after
+  // feedback), extract userPrompt to a variable and call conversationRepository.appendMessages
+  // with [user, assistant] after generateStructured returns, mirroring the respond() pattern.
+  async feedback(options: FeedbackOptions): Promise<FeedbackResult> {
+    const history = await conversationRepository.getHistory(options.conversationId);
+    if (history.length === 0) {
+      const err = Object.assign(new Error("Exercise session not found"), { status: 404 });
+      throw err;
+    }
+    return llmClient.generateStructured({
+      model: "gpt-4o-mini",
+      systemPrompt: FEEDBACK_INSTRUCTIONS[options.language],
+      userPrompt: `Student's answer: "${options.userAnswer}"`,
+      history,
+      schema: FeedbackResponseSchema,
+      schemaName: "feedback_result",
+      temperature: 0.4,
+    });
   },
 };

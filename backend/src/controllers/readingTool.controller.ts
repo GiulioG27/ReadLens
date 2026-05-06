@@ -90,6 +90,34 @@ export async function respondHandler(
   }
 }
 
+const FeedbackRequestSchema = z.object({
+  conversationId: z.string().uuid(),
+  userAnswer: z.string().min(1).max(2000),
+  language: z.enum(["it", "en"]),
+});
+
+export async function feedbackHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const parsed = FeedbackRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+  try {
+    const result = await readingToolService.feedback(parsed.data);
+    res.json(result);
+  } catch (err: any) {
+    if (err.status === 404) {
+      res.status(404).json({ error: err.message });
+      return;
+    }
+    next(err);
+  }
+}
+
 export async function classifyHandler(
   req: Request,
   res: Response,
