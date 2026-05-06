@@ -4,6 +4,7 @@ import {
   minimalHandler,
   classifyHandler,
   respondHandler,
+  exerciseHandler,
 } from "./controllers/readingTool.controller";
 
 const router = express.Router();
@@ -24,8 +25,8 @@ router.post("/api/classify", classifyHandler);
 // selezione + contesto + categoria + prompt utente + storia conversazione → risposta + 2-3 prompt di esplorazione suggeriti
 router.post("/api/respond", respondHandler);
 
-// TODO: POST /api/exercise — prompt Esercitati → incipit in inglese (Sonnet)
-// router.post("/api/exercise", exerciseHandler);
+// selezione + contesto + categoria + prompt pratica → incipit in inglese per l'attività
+router.post("/api/exercise", exerciseHandler);
 
 // TODO: POST /api/feedback — risposta utente + incipit + lingua → feedback (Sonnet)
 // router.post("/api/feedback", feedbackHandler);

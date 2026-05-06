@@ -8,6 +8,7 @@ import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
 import respondResp_template_it from "../llm/prompts/respond_it";
 import respondResp_template_en from "../llm/prompts/respond_en";
+import exercise_template from "../llm/prompts/exercise";
 import { CategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
 import type { Language, SelectionOptions } from "../domain/types";
 
@@ -127,6 +128,26 @@ ${question}: ${options.prompt}`;
   return `${question}: ${options.prompt}`;
 }
 
+export type ExerciseOptions = {
+  selectedText: string;
+  surroundingContext: string;
+  category: ClassificationCategory;
+  prompt: string;
+  language: Language;
+};
+
+export type ExerciseResult = {
+  incipit: string;
+};
+
+// NOTE: language is accepted but not used — the system prompt enforces English output
+function buildExercisePrompt(options: ExerciseOptions): string {
+  return `Selected text: "${options.selectedText}"
+Context: "${options.surroundingContext}"
+Category: ${options.category}
+Practice prompt: "${options.prompt}"`;
+}
+
 export const readingToolService = {
   async getMinimalResponse(
     minimalResponse: SelectionOptions,
@@ -177,5 +198,16 @@ export const readingToolService = {
     ]);
 
     return { conversationId, ...result };
+  },
+
+  async exercise(options: ExerciseOptions): Promise<ExerciseResult> {
+    const response = await llmClient.generateText({
+      model: "gpt-4o-mini",
+      instructions: exercise_template,
+      prompt: buildExercisePrompt(options),
+      temperature: 0.6,
+    });
+
+    return { incipit: response.text };
   },
 };

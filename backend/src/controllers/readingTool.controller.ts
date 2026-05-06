@@ -3,6 +3,34 @@ import { z } from "zod";
 import { readingToolService } from "../services/readingTool.service";
 import { CategorySchema } from "../domain/classification";
 
+const ExerciseRequestSchema = z.object({
+  selectedText: z.string().min(1).max(500),
+  surroundingContext: z.string().min(1).max(3000),
+  category: CategorySchema,
+  prompt: z.string().min(1).max(500),
+  language: z.enum(["it", "en"]),
+});
+
+export async function exerciseHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const parsed = ExerciseRequestSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+
+  try {
+    const result = await readingToolService.exercise(parsed.data);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // TODO: max lengths are provisional — revisit once we have data on typical selection sizes
 const ReadingToolRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
@@ -32,11 +60,12 @@ export async function minimalHandler(
   }
 }
 
+// TODO: prompt max length is provisional — revisit once we have data on typical prompt sizes
 const RespondRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
   surroundingContext: z.string().min(1).max(3000),
   category: CategorySchema,
-  prompt: z.string().min(1).max(1000),
+  prompt: z.string().min(1).max(500),
   conversationId: z.string().uuid().optional(),
   language: z.enum(["it", "en"]),
 });
