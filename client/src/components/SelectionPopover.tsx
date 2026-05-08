@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
 import type { Language } from "./Reader";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 const POPOVER_WIDTH = 288;
 const POPOVER_HEIGHT_ESTIMATE = 120;
@@ -80,23 +83,29 @@ export default function SelectionPopover({
       ref={popoverRef}
       onMouseDown={(e) => e.preventDefault()}
       style={computeStyle(liveRect)}
-      className="fixed z-9 bg-white border border-gray-200 rounded-lg shadow-lg p-3 flex flex-col gap-1.5"
+      className="fixed z-50"
     >
-      <span className="font-sans text-xs font-semibold text-gray-400 uppercase tracking-wide">
-        {label}
-      </span>
-      <p className="font-sans text-sm text-gray-700 leading-relaxed">
-        {fakeText(selection.selectedText)}
-      </p>
-      <div className="flex justify-end mt-0.5">
-        <button
-          disabled
-          className="text-gray-400 opacity-40 cursor-not-allowed text-base leading-none p-0.5 rounded hover:bg-gray-100"
-          title="Expand panel"
-        >
-          ⤢
-        </button>
-      </div>
+    <Card className="shadow-lg p-0">
+      <CardContent className="p-3 flex flex-col gap-1.5">
+        <Badge variant="secondary" className="self-start text-xs uppercase tracking-wide">
+          {label}
+        </Badge>
+        <p className="font-sans text-sm text-gray-700 leading-relaxed">
+          {fakeText(selection.selectedText)}
+        </p>
+        <div className="flex justify-end">
+          <Button
+            disabled
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6 text-gray-400 opacity-40 cursor-not-allowed"
+            title="Expand panel"
+          >
+            ⤢
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
     </div>
   );
 }

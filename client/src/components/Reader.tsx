@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { text } from "../data/text";
 import { useTextSelection } from "../hooks/useTextSelection";
 import SelectionPopover from "./SelectionPopover";
+import { Button } from "@/components/ui/button";
 
 // export type { TextSelection };
 
@@ -116,14 +117,16 @@ export default function Reader({
         <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
           {doc.title}
         </span>
-        <button
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => onLanguageChange?.(language === "it" ? "en" : "it")}
-          className="text-xs font-sans border border-gray-300 rounded px-2 py-1 text-gray-600 hover:bg-gray-100 cursor-pointer select-none"
+          className="text-xs font-sans select-none"
         >
           <span className={language === "it" ? "font-bold text-gray-900" : "text-gray-400"}>IT</span>
           <span className="text-gray-400"> / </span>
           <span className={language === "en" ? "font-bold text-gray-900" : "text-gray-400"}>EN</span>
-        </button>
+        </Button>
       </header>
 
       <main className="pt-16 pb-20 px-6 flex justify-center">
