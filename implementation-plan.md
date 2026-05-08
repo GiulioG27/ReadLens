@@ -78,10 +78,9 @@ Obiettivo: testo leggibile a schermo con layout corretto e caricamento file.
 
 Obiettivo: il sistema rileva e visualizza correttamente le selezioni.
 
-- [ ] Tokenizzare il testo in `<span>` per parola (prerequisito per highlight e annotazioni)
-- [ ] Rilevamento selezione click-and-drag su span multipli
+- [ ] Rilevamento selezione tramite Web Selection API su mouseup e touchend
+- [ ] Lettura del testo selezionato e della sua posizione nel DOM tramite Range
 - [ ] Evidenziazione della selezione con sfondo leggero
-- [ ] Distinzione visiva tra selezione nuova e parola già annotata
 - [ ] Chiusura selezione al click fuori
 
 ---
