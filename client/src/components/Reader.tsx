@@ -5,6 +5,7 @@ import { useTextSelection } from "../hooks/useTextSelection";
 // export type { TextSelection };
 
 export type TextDocument = { title: string; author: string; content: string };
+export type Language = "it" | "en";
 
 function buildParaData(content: string): { content: string; start: number }[] {
   const rawParagraphs = content.split("\n\n");
@@ -94,7 +95,15 @@ function buildParaData(content: string): { content: string; start: number }[] {
 
 // --- End unused ---
 
-export default function Reader({ doc = text }: { doc?: TextDocument }) {
+export default function Reader({
+  doc = text,
+  language = "it",
+  onLanguageChange,
+}: {
+  doc?: TextDocument;
+  language?: Language;
+  onLanguageChange?: (language: Language) => void;
+}) {
   const articleRef = useRef<HTMLElement>(null);
   const paraData = useMemo(() => buildParaData(doc.content), [doc.content]);
   // const selections = useTextSelection(articleRef, paraData, doc.content);
@@ -106,10 +115,12 @@ export default function Reader({ doc = text }: { doc?: TextDocument }) {
           {doc.title}
         </span>
         <button
-          disabled
-          className="text-xs font-sans border border-gray-300 rounded px-2 py-1 text-gray-400 cursor-default select-none"
+          onClick={() => onLanguageChange?.(language === "it" ? "en" : "it")}
+          className="text-xs font-sans border border-gray-300 rounded px-2 py-1 text-gray-600 hover:bg-gray-100 cursor-pointer select-none"
         >
-          IT / EN
+          <span className={language === "it" ? "font-bold text-gray-900" : "text-gray-400"}>IT</span>
+          <span className="text-gray-400"> / </span>
+          <span className={language === "en" ? "font-bold text-gray-900" : "text-gray-400"}>EN</span>
         </button>
       </header>
 
