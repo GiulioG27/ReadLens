@@ -73,8 +73,9 @@ export function useTextSelection(
       const endParaIndex = findParaIndex(range.endContainer, articleEl);
       if (startParaIndex < 0 || endParaIndex < 0) return;
 
-      const startParaEl = articleEl!.querySelector(`[data-para-index="${startParaIndex}"]`)!;
-      const endParaEl = articleEl!.querySelector(`[data-para-index="${endParaIndex}"]`)!;
+      const startParaEl = articleEl?.querySelector(`[data-para-index="${startParaIndex}"]`);
+      const endParaEl = articleEl?.querySelector(`[data-para-index="${endParaIndex}"]`);
+      if (!startParaEl || !endParaEl) return;
 
       const rawStart =
         paraData[startParaIndex].start +
@@ -83,8 +84,9 @@ export function useTextSelection(
         paraData[endParaIndex].start +
         measureOffsetFromPara(endParaEl, range.endContainer, range.endOffset);
 
-      const leadingSpaces = rawText.length - rawText.trimStart().length;
-      const trailingSpaces = rawText.length - rawText.trimEnd().length;
+      const rawSlice = textContent.slice(rawStart, rawEnd);
+      const leadingSpaces = rawSlice.length - rawSlice.trimStart().length;
+      const trailingSpaces = rawSlice.length - rawSlice.trimEnd().length;
       const absoluteStart = rawStart + leadingSpaces;
       const absoluteEnd = rawEnd - trailingSpaces;
 
@@ -100,7 +102,7 @@ export function useTextSelection(
 
     document.addEventListener("mouseup", handleMouseUp);
     return () => document.removeEventListener("mouseup", handleMouseUp);
-  }, []); // paraData, textContent, and articleRef are all stable module-level values
+  }, [paraData, textContent, articleRef]);
 
   return { selection, clearSelection };
 }
