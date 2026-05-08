@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 const CONTEXT_CHARS = 60;
@@ -8,6 +8,7 @@ export type TextSelection = {
   context: string;
   absoluteStart: number;
   absoluteEnd: number;
+  rect: DOMRect;
 };
 
 function findParaIndex(container: Node, articleEl: HTMLElement | null): number {
@@ -39,19 +40,33 @@ export function useTextSelection(
   articleRef: RefObject<HTMLElement | null>,
   paraData: { content: string; start: number }[],
   textContent: string
-): TextSelection[] {
-  const [selections, setSelections] = useState<TextSelection[]>([]);
+): { selection: TextSelection | null; clearSelection: () => void } {
+  const [selection, setSelection] = useState<TextSelection | null>(null);
+  // Prevents the mouseup that immediately follows a close-mousedown from re-opening the popover.
+  // Chrome delays collapsing the selection until after mouseup when clicking on selected text,
+  // so we can't rely on isCollapsed being true in the handler.
+  const skipNextMouseUpRef = useRef(false);
+
+  const clearSelection = useCallback(() => {
+    skipNextMouseUpRef.current = true;
+    setSelection(null);
+  }, []);
 
   useEffect(() => {
     const handleMouseUp = () => {
-      const selection = window.getSelection();
-      if (!selection || selection.isCollapsed) return;
+      if (skipNextMouseUpRef.current) {
+        skipNextMouseUpRef.current = false;
+        return;
+      }
 
-      const rawText = selection.toString();
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return;
+
+      const rawText = sel.toString();
       const selectedText = rawText.trim();
       if (!selectedText) return;
 
-      const range = selection.getRangeAt(0);
+      const range = sel.getRangeAt(0);
       const articleEl = articleRef.current;
 
       const startParaIndex = findParaIndex(range.startContainer, articleEl);
@@ -77,15 +92,15 @@ export function useTextSelection(
       const contextEnd = Math.min(textContent.length, absoluteEnd + CONTEXT_CHARS);
       const context = textContent.slice(contextStart, contextEnd);
 
-      const newSelection: TextSelection = { selectedText, context, absoluteStart, absoluteEnd };
-      setSelections((prev) => [...prev, newSelection]);
+      const rect = range.getBoundingClientRect();
+      const newSelection: TextSelection = { selectedText, context, absoluteStart, absoluteEnd, rect };
+      setSelection(newSelection);
       if (import.meta.env.DEV) console.log("selection:", newSelection);
     };
 
-    const el = articleRef.current;
-    el?.addEventListener("mouseup", handleMouseUp);
-    return () => el?.removeEventListener("mouseup", handleMouseUp);
+    document.addEventListener("mouseup", handleMouseUp);
+    return () => document.removeEventListener("mouseup", handleMouseUp);
   }, []); // paraData, textContent, and articleRef are all stable module-level values
 
-  return selections;
+  return { selection, clearSelection };
 }

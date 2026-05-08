@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { text } from "../data/text";
 import { useTextSelection } from "../hooks/useTextSelection";
+import SelectionPopover from "./SelectionPopover";
 
 // export type { TextSelection };
 
@@ -106,10 +107,11 @@ export default function Reader({
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const paraData = useMemo(() => buildParaData(doc.content), [doc.content]);
-  // const selections = useTextSelection(articleRef, paraData, doc.content);
+  const { selection, clearSelection } = useTextSelection(articleRef, paraData, doc.content);
 
   return (
     <div className="min-h-screen bg-[#faf9f6]">
+      <SelectionPopover selection={selection} language={language} onClose={clearSelection} />
       <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
           {doc.title}
