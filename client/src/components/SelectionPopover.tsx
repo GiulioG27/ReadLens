@@ -11,15 +11,6 @@ const GAP = 8;
 const MARGIN = 12;
 const HEADER_HEIGHT = 52;
 
-const LOREM =
-  "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.";
-
-function fakeText(selectedText: string): string {
-  const len = Math.min(Math.max(selectedText.length * 3, 30), 220);
-  const repeated = LOREM.repeat(Math.ceil(len / LOREM.length));
-  return repeated.slice(0, len).trimEnd() + "…";
-}
-
 function computePosition(rect: DOMRect) {
   const centerX = rect.left + rect.width / 2;
   const left = Math.min(
@@ -46,6 +37,39 @@ export default function SelectionPopover({
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
+  const [minimalResponse, setMinimalResponse] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Fetch minimal response when selection changes
+  useEffect(() => {
+    if (!selection) {
+      setMinimalResponse(null);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setMinimalResponse(null);
+    fetch("/api/minimal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        selectedText: selection.selectedText,
+        surroundingContext: selection.context,
+        language,
+      }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setMinimalResponse(data.response ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setMinimalResponse(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [selection, language]);
 
   // Sync liveRect when selection changes
   useEffect(() => {
@@ -97,7 +121,7 @@ export default function SelectionPopover({
               {label}
             </Badge>
             <p className="font-sans text-sm text-gray-700 leading-relaxed">
-              {fakeText(selection.selectedText)}
+              {loading ? "…" : (minimalResponse ?? "")}
             </p>
             <div className="flex justify-end">
               <Button
