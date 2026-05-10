@@ -42,11 +42,7 @@ export function useTextSelection(
   textContent: string
 ): { selection: TextSelection | null; clearSelection: () => void } {
   const [selection, setSelection] = useState<TextSelection | null>(null);
-  // Prevents the mouseup that immediately follows a close-click from re-opening the popover.
-  // Chrome delays collapsing the selection until after mouseup when clicking on selected text,
-  // so we can't rely on isCollapsed being true in the handler.
   const skipNextMouseUpRef = useRef(false);
-  // True if the mouse moved between the last mousedown and mouseup (i.e. a drag, not a click).
   const mouseDraggedRef = useRef(false);
 
   const clearSelection = useCallback(() => {
@@ -67,10 +63,10 @@ export function useTextSelection(
 
   useEffect(() => {
     const handleMouseUp = () => {
+      // Chrome delays selection collapse until after mouseup on selected text; track skip explicitly.
       if (skipNextMouseUpRef.current) {
         skipNextMouseUpRef.current = false;
-        // Only skip click-to-dismiss. If the user dragged to a new selection, fall through.
-        if (!mouseDraggedRef.current) return;
+        if (!mouseDraggedRef.current) return; // skip click-dismiss, but allow drag-to-reselect
       }
 
       const sel = window.getSelection();

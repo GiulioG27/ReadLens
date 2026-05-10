@@ -6,10 +6,10 @@ import SelectionPopover from "./SelectionPopover";
 import LevelTwoPanel from "./LevelTwoPanel";
 import { Button } from "@/components/ui/button";
 
-// export type { TextSelection };
-
 export type TextDocument = { title: string; author: string; content: string };
 export type Language = "it" | "en";
+
+const PARA_CLASS = "font-serif text-[1.125rem] leading-[1.8] text-gray-800 text-justify";
 
 function buildParaData(content: string): { content: string; start: number }[] {
   const rawParagraphs = content.split("\n\n");
@@ -22,82 +22,69 @@ function buildParaData(content: string): { content: string; start: number }[] {
   return data;
 }
 
-// --- Unused until the inline panel is built ---
+function computeSplitOffset(
+  selection: TextSelection,
+  articleEl: HTMLElement,
+  paraData: { content: string; start: number }[]
+): number {
+  let splitOffset = selection.absoluteEnd;
+  const articleRect = articleEl.getBoundingClientRect();
+  const caretRange = document.caretRangeFromPoint(
+    articleRect.right - 2,
+    selection.rect.bottom - 2,
+  );
+  if (caretRange) {
+    let node: Node | null = caretRange.startContainer;
+    let paraEl: Element | null = null;
+    while (node && node !== articleEl) {
+      if (node.nodeType === Node.ELEMENT_NODE && (node as Element).hasAttribute("data-para-index")) {
+        paraEl = node as Element;
+        break;
+      }
+      node = node.parentNode;
+    }
+    if (paraEl) {
+      const paraIndex = parseInt(paraEl.getAttribute("data-para-index")!, 10);
+      const r = document.createRange();
+      r.setStart(paraEl, 0);
+      r.setEnd(caretRange.startContainer, caretRange.startOffset);
+      const computed = paraData[paraIndex].start + r.toString().length;
+      if (computed >= selection.absoluteEnd) splitOffset = computed;
+    }
+  }
+  return splitOffset;
+}
 
-// export type DocumentRect = {
-//   top: number;
-//   left: number;
-//   bottom: number;
-//   right: number;
-//   width: number;
-//   height: number;
-// };
-
-// function findTextNodeAtOffset(
-//   root: Element,
-//   offset: number,
-//   { preferNext = false } = {}
-// ): { node: Text; localOffset: number } | null {
-//   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-//   let remaining = offset;
-//   let node = walker.nextNode() as Text | null;
-//   while (node) {
-//     if (remaining < node.length) return { node, localOffset: remaining };
-//     if (remaining === node.length) {
-//       if (!preferNext) return { node, localOffset: remaining };
-//       const next = walker.nextNode() as Text | null;
-//       return next ? { node: next, localOffset: 0 } : { node, localOffset: remaining };
-//     }
-//     remaining -= node.length;
-//     node = walker.nextNode() as Text | null;
-//   }
-//   return null;
-// }
-
-// export function getSelectionRect(
-//   sel: TextSelection,
-//   articleEl: HTMLElement
-// ): DocumentRect | null {
-//   const startParaIndex = paraData.findIndex(
-//     (p) => p.start <= sel.absoluteStart && sel.absoluteStart < p.start + p.content.length
-//   );
-//   const endParaIndex = paraData.findIndex(
-//     (p) => p.start <= sel.absoluteEnd && sel.absoluteEnd < p.start + p.content.length
-//   );
-//   if (startParaIndex < 0 || endParaIndex < 0) return null;
-
-//   const startParaEl = articleEl.querySelector(`[data-para-index="${startParaIndex}"]`);
-//   const endParaEl = articleEl.querySelector(`[data-para-index="${endParaIndex}"]`);
-//   if (!startParaEl || !endParaEl) return null;
-
-//   const startPoint = findTextNodeAtOffset(
-//     startParaEl,
-//     sel.absoluteStart - paraData[startParaIndex].start,
-//     { preferNext: true }
-//   );
-//   const endPoint = findTextNodeAtOffset(
-//     endParaEl,
-//     sel.absoluteEnd - paraData[endParaIndex].start,
-//     { preferNext: false }
-//   );
-//   if (!startPoint || !endPoint) return null;
-
-//   const range = document.createRange();
-//   range.setStart(startPoint.node, startPoint.localOffset);
-//   range.setEnd(endPoint.node, endPoint.localOffset);
-
-//   const vp = range.getBoundingClientRect();
-//   return {
-//     top: vp.top + window.scrollY,
-//     left: vp.left + window.scrollX,
-//     bottom: vp.bottom + window.scrollY,
-//     right: vp.right + window.scrollX,
-//     width: vp.width,
-//     height: vp.height,
-//   };
-// }
-
-// --- End unused ---
+function SplitParagraph({
+  para,
+  paraIndex,
+  expandedState,
+  language,
+  onClose,
+}: {
+  para: { content: string; start: number };
+  paraIndex: number;
+  expandedState: { selection: TextSelection; splitOffset: number };
+  language: Language;
+  onClose: () => void;
+}) {
+  const localOffset = expandedState.splitOffset - para.start;
+  const before = para.content.slice(0, localOffset);
+  const after = para.content.slice(localOffset);
+  return (
+    <div>
+      <p data-para-index={paraIndex} className={PARA_CLASS}>{before}</p>
+      <div className="mt-5">
+        <LevelTwoPanel
+          selection={expandedState.selection}
+          language={language}
+          onClose={onClose}
+        />
+      </div>
+      {after && <p className={`mt-5 ${PARA_CLASS}`}>{after}</p>}
+    </div>
+  );
+}
 
 export default function Reader({
   doc = text,
@@ -122,38 +109,7 @@ export default function Reader({
 
   function handleExpand() {
     if (!selection || !articleRef.current) return;
-
-    // Default: split right at the selection end
-    let splitOffset = selection.absoluteEnd;
-
-    // Probe the right edge of the text column at the y-level of the selection's
-    // last visible line to find where that line wraps in the DOM.
-    const articleRect = articleRef.current.getBoundingClientRect();
-    const caretRange = document.caretRangeFromPoint(
-      articleRect.right - 2,
-      selection.rect.bottom - 2,
-    );
-    if (caretRange) {
-      let node: Node | null = caretRange.startContainer;
-      let paraEl: Element | null = null;
-      while (node && node !== articleRef.current) {
-        if (node.nodeType === Node.ELEMENT_NODE && (node as Element).hasAttribute("data-para-index")) {
-          paraEl = node as Element;
-          break;
-        }
-        node = node.parentNode;
-      }
-      if (paraEl) {
-        const paraIndex = parseInt(paraEl.getAttribute("data-para-index")!, 10);
-        const r = document.createRange();
-        r.setStart(paraEl, 0);
-        r.setEnd(caretRange.startContainer, caretRange.startOffset);
-        const computed = paraData[paraIndex].start + r.toString().length;
-        // Only use the probed offset if it's at or after the selection end
-        if (computed >= selection.absoluteEnd) splitOffset = computed;
-      }
-    }
-
+    const splitOffset = computeSplitOffset(selection, articleRef.current, paraData);
     setExpandedState({ selection, splitOffset });
     clearSelection();
   }
@@ -162,6 +118,7 @@ export default function Reader({
     setExpandedState(null);
   }
 
+  // Uses index explicitly because look-ahead to paraData[i+1] is needed
   const expandedParaIndex = expandedState
     ? paraData.findIndex(
         (_, i) =>
@@ -199,36 +156,22 @@ export default function Reader({
           </div>
 
           <div className="space-y-5">
-            {paraData.map((para, i) => {
-              const isExpanded = i === expandedParaIndex && expandedState != null;
-              const paraClass = "font-serif text-[1.125rem] leading-[1.8] text-gray-800 text-justify";
-
-              if (!isExpanded) {
-                return (
-                  <p key={i} data-para-index={i} className={paraClass}>
-                    {para.content}
-                  </p>
-                );
-              }
-
-              const localOffset = expandedState!.splitOffset - para.start;
-              const before = para.content.slice(0, localOffset);
-              const after = para.content.slice(localOffset);
-
-              return (
-                <div key={i}>
-                  <p data-para-index={i} className={paraClass}>{before}</p>
-                  <div className="mt-5">
-                    <LevelTwoPanel
-                      selection={expandedState!.selection}
-                      language={language}
-                      onClose={handlePanelClose}
-                    />
-                  </div>
-                  {after && <p className={`mt-5 ${paraClass}`}>{after}</p>}
-                </div>
-              );
-            })}
+            {paraData.map((para, i) =>
+              i === expandedParaIndex && expandedState ? (
+                <SplitParagraph
+                  key={i}
+                  para={para}
+                  paraIndex={i}
+                  expandedState={expandedState}
+                  language={language}
+                  onClose={handlePanelClose}
+                />
+              ) : (
+                <p key={i} data-para-index={i} className={PARA_CLASS}>
+                  {para.content}
+                </p>
+              )
+            )}
           </div>
         </article>
       </main>

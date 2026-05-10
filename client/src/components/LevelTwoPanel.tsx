@@ -4,8 +4,10 @@ import type { Language } from "./Reader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
+// TODO: implement Comprensione / Esercitati modes
 export default function LevelTwoPanel({
   selection,
+  language: _language,
   onClose,
 }: {
   selection: TextSelection;

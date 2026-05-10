@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
 import type { Language } from "./Reader";
+import { useMinimalExplanation } from "../hooks/useMinimalExplanation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { HEADER_HEIGHT } from "../lib/layout";
 
 const POPOVER_WIDTH = 288;
 const POPOVER_HEIGHT_ESTIMATE = 120;
 const GAP = 8;
 const MARGIN = 12;
-const HEADER_HEIGHT = 52;
 
 function computePosition(rect: DOMRect) {
   const centerX = rect.left + rect.width / 2;
@@ -19,7 +20,7 @@ function computePosition(rect: DOMRect) {
   );
   const showBelow =
     rect.bottom + POPOVER_HEIGHT_ESTIMATE + GAP < window.innerHeight;
-  // top is relative to the clipping container (which starts at HEADER_HEIGHT)
+  // top/bottom are relative to the clipping container (which starts at HEADER_HEIGHT)
   const vertical = showBelow
     ? { top: rect.bottom + GAP - HEADER_HEIGHT }
     : { bottom: window.innerHeight - rect.top + GAP };
@@ -39,39 +40,7 @@ export default function SelectionPopover({
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
-  const [minimalResponse, setMinimalResponse] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  // Fetch minimal response when selection changes
-  useEffect(() => {
-    if (!selection) {
-      setMinimalResponse(null);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    setMinimalResponse(null);
-    fetch("/api/minimal", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        selectedText: selection.selectedText,
-        surroundingContext: selection.context,
-        language,
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) setMinimalResponse(data.response ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setMinimalResponse(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [selection, language]);
+  const { response, loading, error } = useMinimalExplanation(selection, language);
 
   // Sync liveRect when selection changes
   useEffect(() => {
@@ -123,7 +92,7 @@ export default function SelectionPopover({
               {label}
             </Badge>
             <p className="font-sans text-sm text-gray-700 leading-relaxed">
-              {loading ? "…" : (minimalResponse ?? "")}
+              {loading ? "…" : error ? "Errore di rete." : (response ?? "")}
             </p>
             <div className="flex justify-end">
               <Button
