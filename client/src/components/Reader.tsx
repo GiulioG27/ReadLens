@@ -1,7 +1,9 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { text } from "../data/text";
 import { useTextSelection } from "../hooks/useTextSelection";
+import type { TextSelection } from "../hooks/useTextSelection";
 import SelectionPopover from "./SelectionPopover";
+import LevelTwoPanel from "./LevelTwoPanel";
 import { Button } from "@/components/ui/button";
 
 // export type { TextSelection };
@@ -109,10 +111,68 @@ export default function Reader({
   const articleRef = useRef<HTMLElement>(null);
   const paraData = useMemo(() => buildParaData(doc.content), [doc.content]);
   const { selection, clearSelection } = useTextSelection(articleRef, paraData, doc.content);
+  const [expandedState, setExpandedState] = useState<{
+    selection: TextSelection;
+    splitOffset: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (selection && expandedState) setExpandedState(null);
+  }, [selection]);
+
+  function handleExpand() {
+    if (!selection || !articleRef.current) return;
+
+    // Default: split right at the selection end
+    let splitOffset = selection.absoluteEnd;
+
+    // Probe the right edge of the text column at the y-level of the selection's
+    // last visible line to find where that line wraps in the DOM.
+    const articleRect = articleRef.current.getBoundingClientRect();
+    const caretRange = document.caretRangeFromPoint(
+      articleRect.right - 2,
+      selection.rect.bottom - 2,
+    );
+    if (caretRange) {
+      let node: Node | null = caretRange.startContainer;
+      let paraEl: Element | null = null;
+      while (node && node !== articleRef.current) {
+        if (node.nodeType === Node.ELEMENT_NODE && (node as Element).hasAttribute("data-para-index")) {
+          paraEl = node as Element;
+          break;
+        }
+        node = node.parentNode;
+      }
+      if (paraEl) {
+        const paraIndex = parseInt(paraEl.getAttribute("data-para-index")!, 10);
+        const r = document.createRange();
+        r.setStart(paraEl, 0);
+        r.setEnd(caretRange.startContainer, caretRange.startOffset);
+        const computed = paraData[paraIndex].start + r.toString().length;
+        // Only use the probed offset if it's at or after the selection end
+        if (computed >= selection.absoluteEnd) splitOffset = computed;
+      }
+    }
+
+    setExpandedState({ selection, splitOffset });
+    clearSelection();
+  }
+
+  function handlePanelClose() {
+    setExpandedState(null);
+  }
+
+  const expandedParaIndex = expandedState
+    ? paraData.findIndex(
+        (_, i) =>
+          expandedState.selection.absoluteEnd >= paraData[i].start &&
+          (i === paraData.length - 1 || expandedState.selection.absoluteEnd < paraData[i + 1].start)
+      )
+    : -1;
 
   return (
     <div className="min-h-screen bg-[#faf9f6]">
-      <SelectionPopover selection={selection} language={language} onClose={clearSelection} />
+      <SelectionPopover selection={selection} language={language} onClose={clearSelection} onExpand={handleExpand} />
       <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
           {doc.title}
@@ -139,15 +199,36 @@ export default function Reader({
           </div>
 
           <div className="space-y-5">
-            {paraData.map((para, i) => (
-              <p
-                key={i}
-                data-para-index={i}
-                className="font-serif text-[1.125rem] leading-[1.8] text-gray-800 text-justify"
-              >
-                {para.content}
-              </p>
-            ))}
+            {paraData.map((para, i) => {
+              const isExpanded = i === expandedParaIndex && expandedState != null;
+              const paraClass = "font-serif text-[1.125rem] leading-[1.8] text-gray-800 text-justify";
+
+              if (!isExpanded) {
+                return (
+                  <p key={i} data-para-index={i} className={paraClass}>
+                    {para.content}
+                  </p>
+                );
+              }
+
+              const localOffset = expandedState!.splitOffset - para.start;
+              const before = para.content.slice(0, localOffset);
+              const after = para.content.slice(localOffset);
+
+              return (
+                <div key={i}>
+                  <p data-para-index={i} className={paraClass}>{before}</p>
+                  <div className="mt-5">
+                    <LevelTwoPanel
+                      selection={expandedState!.selection}
+                      language={language}
+                      onClose={handlePanelClose}
+                    />
+                  </div>
+                  {after && <p className={`mt-5 ${paraClass}`}>{after}</p>}
+                </div>
+              );
+            })}
           </div>
         </article>
       </main>

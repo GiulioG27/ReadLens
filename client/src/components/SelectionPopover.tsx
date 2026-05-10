@@ -30,10 +30,12 @@ export default function SelectionPopover({
   selection,
   language,
   onClose,
+  onExpand,
 }: {
   selection: TextSelection | null;
   language: Language;
   onClose: () => void;
+  onExpand: () => void;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
@@ -125,11 +127,11 @@ export default function SelectionPopover({
             </p>
             <div className="flex justify-end">
               <Button
-                disabled
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 text-gray-400 opacity-40 cursor-not-allowed"
+                className="h-6 w-6 text-gray-400"
                 title="Expand panel"
+                onClick={onExpand}
               >
                 ⤢
               </Button>
