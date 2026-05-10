@@ -49,6 +49,7 @@
 }
 
 :root {
+    --selection-bg: #b4d5fe;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -127,4 +128,7 @@
   html {
     @apply font-sans;
     }
+  ::selection {
+    background-color: var(--selection-bg);
+  }
 }

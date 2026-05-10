@@ -68,12 +68,29 @@ function SplitParagraph({
   language: Language;
   onClose: () => void;
 }) {
+  const paraRef = useRef<HTMLParagraphElement>(null);
   const localOffset = expandedState.splitOffset - para.start;
   const before = para.content.slice(0, localOffset);
   const after = para.content.slice(localOffset);
+
+  useEffect(() => {
+    const paraEl = paraRef.current;
+    if (!paraEl) return;
+    const textNode = paraEl.firstChild;
+    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
+    const selStart = Math.max(0, expandedState.selection.absoluteStart - para.start);
+    const selEnd = Math.min(before.length, expandedState.selection.absoluteEnd - para.start);
+    const range = document.createRange();
+    range.setStart(textNode, selStart);
+    range.setEnd(textNode, selEnd);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  }, []);
+
   return (
     <div>
-      <p data-para-index={paraIndex} className={PARA_CLASS}>{before}</p>
+      <p ref={paraRef} data-para-index={paraIndex} className={`${PARA_CLASS} [text-align-last:justify]`}>{before}</p>
       <div className="mt-5">
         <LevelTwoPanel
           selection={expandedState.selection}
