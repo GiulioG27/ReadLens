@@ -90,7 +90,7 @@ function SplitParagraph({
 
   return (
     <div>
-      <p ref={paraRef} data-para-index={paraIndex} className={`${PARA_CLASS} [text-align-last:justify]`}>{before}</p>
+      <p ref={paraRef} data-para-index={paraIndex} className={`${PARA_CLASS} [text-align-last:left]`}>{before}</p>
       <div className="mt-5">
         <LevelTwoPanel
           selection={expandedState.selection}

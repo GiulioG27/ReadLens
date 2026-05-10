@@ -4,6 +4,7 @@ import type { Language } from "../components/Reader";
 
 interface ClassifyApiResponse {
   category: string;
+  rankedCategories: { category: string; score: number }[];
   prompts: Record<string, Record<string, { id: string; label: string }[]>>;
 }
 
@@ -15,6 +16,8 @@ export function useClassification(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
+  const { selectedText, context } = selection;
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -24,8 +27,8 @@ export function useClassification(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        selectedText: selection.selectedText,
-        surroundingContext: selection.context,
+        selectedText,
+        surroundingContext: context,
         language,
       }),
     })
@@ -34,7 +37,7 @@ export function useClassification(
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [selection, language]);
+  }, [selectedText, context, language]);
 
   return { result, loading, error };
 }

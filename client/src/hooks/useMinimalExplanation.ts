@@ -12,8 +12,11 @@ export function useMinimalExplanation(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
+  const selectedText = selection?.selectedText ?? null;
+  const context = selection?.context ?? null;
+
   useEffect(() => {
-    if (!selection) {
+    if (selectedText === null) {
       setResponse(null);
       setError(false);
       return;
@@ -26,8 +29,8 @@ export function useMinimalExplanation(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        selectedText: selection.selectedText,
-        surroundingContext: selection.context,
+        selectedText,
+        surroundingContext: context,
         language,
       }),
     })
@@ -42,7 +45,7 @@ export function useMinimalExplanation(
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [selection, language]);
+  }, [selectedText, context, language]);
 
   return { response, loading, error };
 }
