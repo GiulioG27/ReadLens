@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
 import type { Language } from "./Reader";
 import { useClassification } from "../hooks/useClassification";
@@ -6,6 +6,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SendHorizontal, X } from "lucide-react";
+
+type RespondResult = {
+  conversationId: string;
+  text: string;
+  followUpPrompts: string[];
+};
 
 const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
   vocabulary: { it: "Vocabolario", en: "Vocabulary" },
@@ -42,6 +48,10 @@ export default function LevelTwoPanel({
   const [customInputOpen, setCustomInputOpen] = useState(false);
   const [customQuestion, setCustomQuestion] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [respondResult, setRespondResult] = useState<RespondResult | null>(null);
+  const [respondLoading, setRespondLoading] = useState(false);
+  const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
+  const conversationIdRef = useRef<string | undefined>(undefined);
 
   // Initialise selectedCategory once result arrives
   useEffect(() => {
@@ -72,6 +82,36 @@ export default function LevelTwoPanel({
 
   const exploreLabel = language === "it" ? "Esplora come:" : "Explore as:";
   const activeCategory = selectedCategory ?? result?.category;
+
+  const handlePromptSubmit = useCallback(
+    async (promptText: string) => {
+      if (!activeCategory) return;
+      setRespondLoading(true);
+      setSubmittedPrompt(promptText);
+      setCustomInputOpen(false);
+      setCustomQuestion("");
+      try {
+        const res = await fetch("/api/respond", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            selectedText: selection.selectedText,
+            surroundingContext: selection.context,
+            category: activeCategory,
+            prompt: promptText,
+            conversationId: conversationIdRef.current,
+            language,
+          }),
+        });
+        const data: RespondResult = await res.json();
+        conversationIdRef.current = data.conversationId;
+        setRespondResult(data);
+      } finally {
+        setRespondLoading(false);
+      }
+    },
+    [activeCategory, selection, language],
+  );
 
   return (
     <div
@@ -137,81 +177,131 @@ export default function LevelTwoPanel({
                 </Button>
               </div>
 
-              {/* Prompts */}
-              <div className="flex flex-row flex-wrap gap-1.5">
-                {result.prompts[language]?.[activeCategory]?.[
-                  "comprehension"
-                ]?.map((prompt) => (
+              {/* Submitted prompt badge */}
+              {submittedPrompt && (respondLoading || respondResult) && (
+                <div>
                   <Badge
-                    key={prompt.id}
-                    variant="outline"
-                    role="button"
-                    tabIndex={0}
-                    className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
+                    variant="default"
+                    className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default"
                   >
-                    {prompt.label}
+                    {submittedPrompt}
                   </Badge>
-                ))}
-              </div>
+                </div>
+              )}
+
+              {/* Answer */}
+              {respondLoading && (
+                <p className="font-sans text-sm text-gray-400">…</p>
+              )}
+
+              {respondResult && !respondLoading && (
+                <p className="font-sans text-sm text-gray-800 leading-relaxed">
+                  {respondResult.text}
+                </p>
+              )}
+
+              {/* Initial prompts — hidden once a prompt has been submitted */}
+              {!submittedPrompt && !respondLoading && (
+                <div className="flex flex-row flex-wrap gap-1.5">
+                  {result.prompts[language]?.[activeCategory]?.[
+                    "comprehension"
+                  ]?.map((prompt) => (
+                    <Badge
+                      key={prompt.id}
+                      variant="outline"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handlePromptSubmit(prompt.label)}
+                      className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
+                    >
+                      {prompt.label}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              {/* Follow-up prompts */}
+              {respondResult && !respondLoading && (
+                <div className="flex flex-row flex-wrap gap-1.5">
+                  {respondResult.followUpPrompts.map((prompt) => (
+                    <Badge
+                      key={prompt}
+                      variant="outline"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handlePromptSubmit(prompt)}
+                      className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
+                    >
+                      {prompt}
+                    </Badge>
+                  ))}
+                </div>
+              )}
 
               {/* Custom question */}
-              {!customInputOpen ? (
-                <Badge
-                  variant="outline"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setCustomInputOpen(true)}
-                  className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
-                >
-                  {language === "it"
-                    ? "Ho un'altra domanda…"
-                    : "I have a different question…"}
-                </Badge>
-              ) : (
-                <div className="flex items-end gap-1.5 mt-0.5">
-                  <textarea
-                    ref={inputRef}
-                    value={customQuestion}
-                    onChange={(e) => setCustomQuestion(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        // TODO: submit customQuestion
-                      }
-                      if (e.key === "Escape") {
-                        setCustomInputOpen(false);
-                        setCustomQuestion("");
-                      }
-                    }}
-                    placeholder={
-                      language === "it"
-                        ? "Scrivi la tua domanda…"
-                        : "Type your question…"
-                    }
-                    rows={2}
-                    className="w-full resize-none rounded-md border border-gray-200 bg-white px-3 py-2 font-sans text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
-                  />
-                  <div className="flex flex-col gap-1 mb-2">
-                    <button
-                      onClick={() => {
-                        setCustomInputOpen(false);
-                        setCustomQuestion("");
-                      }}
-                      className="shrink-0 text-gray-300 hover:text-gray-600 transition-colors"
+              {!respondLoading && (
+                <>
+                  {!customInputOpen ? (
+                    <Badge
+                      variant="outline"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setCustomInputOpen(true)}
+                      className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
                     >
-                      <X size={14} />
-                    </button>
-                    <button
-                      disabled={customQuestion.trim() === ""}
-                      onClick={() => {
-                        // TODO: submit customQuestion
-                      }}
-                      className="shrink-0 text-gray-400 hover:text-gray-600 disabled:opacity-30 transition-colors"
-                    >
-                      <SendHorizontal size={14} />
-                    </button>
-                  </div>
-                </div>
+                      {language === "it"
+                        ? "Ho un'altra domanda…"
+                        : "I have a different question…"}
+                    </Badge>
+                  ) : (
+                    <div className="flex items-end gap-1.5 mt-0.5">
+                      <textarea
+                        ref={inputRef}
+                        value={customQuestion}
+                        onChange={(e) => setCustomQuestion(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (customQuestion.trim())
+                              handlePromptSubmit(customQuestion.trim());
+                          }
+                          if (e.key === "Escape") {
+                            setCustomInputOpen(false);
+                            setCustomQuestion("");
+                          }
+                        }}
+                        placeholder={
+                          language === "it"
+                            ? "Scrivi la tua domanda…"
+                            : "Type your question…"
+                        }
+                        rows={2}
+                        className="w-full resize-none rounded-md border border-gray-200 bg-white px-3 py-2 font-sans text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
+                      />
+                      <div className="flex flex-col gap-1 mb-2">
+                        <button
+                          onClick={() => {
+                            setCustomInputOpen(false);
+                            setCustomQuestion("");
+                          }}
+                          className="shrink-0 text-gray-300 hover:text-gray-600 transition-colors"
+                        >
+                          <X size={14} />
+                        </button>
+                        <button
+                          disabled={customQuestion.trim() === ""}
+                          onClick={() => {
+                            if (customQuestion.trim())
+                              handlePromptSubmit(customQuestion.trim());
+                          }}
+                          className="shrink-0 text-gray-400 hover:text-gray-600 disabled:opacity-30 transition-colors"
+                        >
+                          <SendHorizontal size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
