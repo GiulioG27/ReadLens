@@ -68,29 +68,23 @@ function SplitParagraph({
   language: Language;
   onClose: () => void;
 }) {
-  const paraRef = useRef<HTMLParagraphElement>(null);
   const localOffset = expandedState.splitOffset - para.start;
   const before = para.content.slice(0, localOffset);
   const after = para.content.slice(localOffset);
 
-  useEffect(() => {
-    const paraEl = paraRef.current;
-    if (!paraEl) return;
-    const textNode = paraEl.firstChild;
-    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
-    const selStart = Math.max(0, expandedState.selection.absoluteStart - para.start);
-    const selEnd = Math.min(before.length, expandedState.selection.absoluteEnd - para.start);
-    const range = document.createRange();
-    range.setStart(textNode, selStart);
-    range.setEnd(textNode, selEnd);
-    const sel = window.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(range);
-  }, []);
+  const selStart = Math.max(0, expandedState.selection.absoluteStart - para.start);
+  const selEnd = Math.min(before.length, expandedState.selection.absoluteEnd - para.start);
 
   return (
     <div>
-      <p ref={paraRef} data-para-index={paraIndex} className={`${PARA_CLASS} [text-align-last:left]`}>{before}</p>
+      <p data-para-index={paraIndex} className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}>
+        {before.slice(0, selStart)}
+        <span
+          className="py-[0.4em] [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+          style={{ backgroundColor: "var(--selection-bg)" }}
+        >{before.slice(selStart, selEnd)}</span>
+        {before.slice(selEnd)}
+      </p>
       <div className="mt-5">
         <LevelTwoPanel
           selection={expandedState.selection}
@@ -154,6 +148,7 @@ export default function Reader({
         <Button
           variant="outline"
           size="sm"
+          data-language-switch
           onClick={() => onLanguageChange?.(language === "it" ? "en" : "it")}
           className="text-xs font-sans select-none"
         >

@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
 import type { Language } from "../components/Reader";
 
-interface ClassifyApiResponse {
+type PromptsByCategory = Record<string, Record<string, { id: string; label: string }[]>>;
+
+export interface ClassifyApiResponse {
   category: string;
   rankedCategories: { category: string; score: number }[];
-  prompts: Record<string, Record<string, { id: string; label: string }[]>>;
+  prompts: Record<Language, PromptsByCategory>;
 }
 
 export function useClassification(
@@ -37,7 +39,7 @@ export function useClassification(
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [selectedText, context, language]);
+  }, [selectedText, context]);
 
   return { result, loading, error };
 }

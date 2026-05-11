@@ -62,7 +62,8 @@ export function useTextSelection(
   }, []);
 
   useEffect(() => {
-    const handleMouseUp = () => {
+    const handleMouseUp = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest?.("[data-language-switch]")) return;
       // Chrome delays selection collapse until after mouseup on selected text; track skip explicitly.
       if (skipNextMouseUpRef.current) {
         skipNextMouseUpRef.current = false;

@@ -5,6 +5,7 @@ import { useClassification } from "../hooks/useClassification";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SendHorizontal, X } from "lucide-react";
 
 const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
   vocabulary: { it: "Vocabolario", en: "Vocabulary" },
@@ -38,6 +39,9 @@ export default function LevelTwoPanel({
   const { result, loading } = useClassification(selection, language);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [customInputOpen, setCustomInputOpen] = useState(false);
+  const [customQuestion, setCustomQuestion] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Initialise selectedCategory once result arrives
   useEffect(() => {
@@ -50,6 +54,7 @@ export default function LevelTwoPanel({
 
   useEffect(() => {
     const handleMouseDown = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest("[data-language-switch]")) return;
       if (!panelRef.current?.contains(e.target as Node)) {
         onClose();
       }
@@ -61,6 +66,10 @@ export default function LevelTwoPanel({
     return () => document.removeEventListener("mousedown", handleMouseDown);
   }, [onClose]);
 
+  useEffect(() => {
+    if (customInputOpen) inputRef.current?.focus();
+  }, [customInputOpen]);
+
   const exploreLabel = language === "it" ? "Esplora come:" : "Explore as:";
   const activeCategory = selectedCategory ?? result?.category;
 
@@ -68,7 +77,10 @@ export default function LevelTwoPanel({
     <div
       ref={panelRef}
       className="w-full"
-      onMouseDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => {
+        if ((e.target as HTMLElement).tagName !== "TEXTAREA")
+          e.preventDefault();
+      }}
       onMouseUp={(e) => e.stopPropagation()}
     >
       <Card className="shadow-md p-0 overflow-visible">
@@ -89,7 +101,7 @@ export default function LevelTwoPanel({
                       role="button"
                       tabIndex={0}
                       onClick={() => setMenuOpen((o) => !o)}
-                      className="cursor-pointer select-none text-xs uppercase tracking-wide hover:bg-muted transition-colors"
+                      className="cursor-pointer select-none text-xs uppercase tracking-wide hover:bg-muted transition-colors w-[14rem]"
                     >
                       {categoryLabel(activeCategory, language)} ▾
                     </Badge>
@@ -127,20 +139,80 @@ export default function LevelTwoPanel({
 
               {/* Prompts */}
               <div className="flex flex-row flex-wrap gap-1.5">
-                {result.prompts[activeCategory]?.["comprehension"]?.map(
-                  (prompt) => (
-                    <Badge
-                      key={prompt.id}
-                      variant="outline"
-                      role="button"
-                      tabIndex={0}
-                      className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
-                    >
-                      {prompt.label}
-                    </Badge>
-                  ),
-                )}
+                {result.prompts[language]?.[activeCategory]?.[
+                  "comprehension"
+                ]?.map((prompt) => (
+                  <Badge
+                    key={prompt.id}
+                    variant="outline"
+                    role="button"
+                    tabIndex={0}
+                    className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
+                  >
+                    {prompt.label}
+                  </Badge>
+                ))}
               </div>
+
+              {/* Custom question */}
+              {!customInputOpen ? (
+                <Badge
+                  variant="outline"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setCustomInputOpen(true)}
+                  className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
+                >
+                  {language === "it"
+                    ? "Ho un'altra domanda…"
+                    : "I have a different question…"}
+                </Badge>
+              ) : (
+                <div className="flex items-end gap-1.5 mt-0.5">
+                  <textarea
+                    ref={inputRef}
+                    value={customQuestion}
+                    onChange={(e) => setCustomQuestion(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        // TODO: submit customQuestion
+                      }
+                      if (e.key === "Escape") {
+                        setCustomInputOpen(false);
+                        setCustomQuestion("");
+                      }
+                    }}
+                    placeholder={
+                      language === "it"
+                        ? "Scrivi la tua domanda…"
+                        : "Type your question…"
+                    }
+                    rows={2}
+                    className="w-full resize-none rounded-md border border-gray-200 bg-white px-3 py-2 font-sans text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
+                  />
+                  <div className="flex flex-col gap-1 mb-2">
+                    <button
+                      onClick={() => {
+                        setCustomInputOpen(false);
+                        setCustomQuestion("");
+                      }}
+                      className="shrink-0 text-gray-300 hover:text-gray-600 transition-colors"
+                    >
+                      <X size={14} />
+                    </button>
+                    <button
+                      disabled={customQuestion.trim() === ""}
+                      onClick={() => {
+                        // TODO: submit customQuestion
+                      }}
+                      className="shrink-0 text-gray-400 hover:text-gray-600 disabled:opacity-30 transition-colors"
+                    >
+                      <SendHorizontal size={14} />
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </CardContent>

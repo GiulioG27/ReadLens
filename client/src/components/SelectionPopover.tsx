@@ -63,6 +63,7 @@ export default function SelectionPopover({
   useEffect(() => {
     if (!selection) return;
     const handleMouseDown = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest("[data-language-switch]")) return;
       if (!popoverRef.current?.contains(e.target as Node)) {
         onClose();
       }

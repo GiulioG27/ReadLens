@@ -83,7 +83,7 @@ const ClassifyResponseSchema = z.object({
 });
 
 export type ClassifyResult = z.infer<typeof ClassifyResponseSchema> & {
-  prompts: PromptsByCategory;
+  prompts: Record<"it" | "en", PromptsByCategory>;
 };
 
 // --- respond ---
@@ -192,7 +192,7 @@ export const readingToolService = {
       schemaName: "classify_result",
       temperature: 0.1,
     });
-    return { ...result, prompts: PROMPTS_BY_CATEGORY[options.language] };
+    return { ...result, prompts: PROMPTS_BY_CATEGORY };
   },
 
   async respond(options: RespondOptions): Promise<RespondResult> {
