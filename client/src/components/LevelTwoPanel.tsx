@@ -82,6 +82,7 @@ export default function LevelTwoPanel({
 
   const exploreLabel = language === "it" ? "Esplora come:" : "Explore as:";
   const activeCategory = selectedCategory ?? result?.category;
+  const canSubmitCustom = /[a-zA-Z]/.test(customQuestion) && customQuestion.trim().length >= 3;
 
   const handlePromptSubmit = useCallback(
     async (promptText: string) => {
@@ -262,7 +263,7 @@ export default function LevelTwoPanel({
                         onKeyDown={(e) => {
                           if (e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault();
-                            if (customQuestion.trim())
+                            if (canSubmitCustom)
                               handlePromptSubmit(customQuestion.trim());
                           }
                           if (e.key === "Escape") {
@@ -289,9 +290,9 @@ export default function LevelTwoPanel({
                           <X size={14} />
                         </button>
                         <button
-                          disabled={customQuestion.trim() === ""}
+                          disabled={!canSubmitCustom}
                           onClick={() => {
-                            if (customQuestion.trim())
+                            if (canSubmitCustom)
                               handlePromptSubmit(customQuestion.trim());
                           }}
                           className="shrink-0 text-gray-400 hover:text-gray-600 disabled:opacity-30 transition-colors"
