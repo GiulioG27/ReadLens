@@ -65,7 +65,12 @@ export default function LevelTwoPanel({
   const activeCategory = selectedCategory ?? result?.category;
 
   return (
-    <div ref={panelRef} className="w-full" onMouseDown={(e) => e.preventDefault()} onMouseUp={(e) => e.stopPropagation()}>
+    <div
+      ref={panelRef}
+      className="w-full"
+      onMouseDown={(e) => e.preventDefault()}
+      onMouseUp={(e) => e.stopPropagation()}
+    >
       <Card className="shadow-md p-0 overflow-visible">
         <CardContent className="p-4 flex flex-col gap-3">
           {loading && <p className="font-sans text-sm text-gray-400">…</p>}
@@ -89,7 +94,7 @@ export default function LevelTwoPanel({
                       {categoryLabel(activeCategory, language)} ▾
                     </Badge>
                     {menuOpen && (
-                      <div className="absolute left-0 top-full mt-1 z-20 min-w-max rounded-md border border-gray-200 bg-white shadow-md py-1">
+                      <div className="absolute left-0 top-full mt-1 z-20 w-fit rounded-md border border-gray-200 bg-white shadow-md py-1">
                         {result.rankedCategories.map(({ category }) => (
                           <button
                             key={category}
@@ -97,7 +102,7 @@ export default function LevelTwoPanel({
                               setSelectedCategory(category);
                               setMenuOpen(false);
                             }}
-                            className={`block text-left px-3 py-1.5 text-xs font-sans hover:bg-muted transition-colors ${
+                            className={`w-full text-left px-3 py-1.5 text-xs font-sans hover:bg-muted transition-colors ${
                               category === activeCategory
                                 ? "font-semibold text-gray-900"
                                 : "text-gray-600"
