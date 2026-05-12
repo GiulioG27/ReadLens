@@ -1,18 +1,16 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
 import type { Language } from "./Reader";
 import { useClassification } from "../hooks/useClassification";
+import { useRespond } from "../hooks/useRespond";
+import { useCustomQuestion } from "../hooks/useCustomQuestion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SendHorizontal, X } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 
-type RespondResult = {
-  conversationId: string;
-  text: string;
-  followUpPrompts: { it: string[]; en: string[] };
-};
+type Mode = "comprehension" | "practice";
 
 const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
   vocabulary: { it: "Vocabolario", en: "Vocabulary" },
@@ -32,6 +30,93 @@ function categoryLabel(cat: string, language: Language) {
   return CATEGORY_LABELS[cat]?.[language] ?? cat;
 }
 
+// --- Sub-components ---
+
+interface PromptBadgeListProps {
+  prompts: { id?: string; label: string }[];
+  onSelect: (label: string) => void;
+}
+
+function PromptBadgeList({ prompts, onSelect }: PromptBadgeListProps) {
+  return (
+    <div className="flex flex-row flex-wrap gap-1.5">
+      {prompts.map((p, i) => (
+        <Badge
+          key={p.id ?? `${i}-${p.label}`}
+          variant="outline"
+          role="button"
+          tabIndex={0}
+          onClick={() => onSelect(p.label)}
+          className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
+        >
+          {p.label}
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
+interface CustomQuestionInputProps {
+  language: Language;
+  value: string;
+  canSubmit: boolean;
+  inputRef: React.RefObject<HTMLTextAreaElement>;
+  onChange: (v: string) => void;
+  onSubmit: () => void;
+  onClose: () => void;
+}
+
+function CustomQuestionInput({
+  language,
+  value,
+  canSubmit,
+  inputRef,
+  onChange,
+  onSubmit,
+  onClose,
+}: CustomQuestionInputProps) {
+  return (
+    <div className="flex items-end gap-1.5 mt-0.5">
+      <textarea
+        ref={inputRef}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            if (canSubmit) onSubmit();
+          }
+          if (e.key === "Escape") onClose();
+        }}
+        placeholder={
+          language === "it" ? "Scrivi la tua domanda…" : "Type your question…"
+        }
+        rows={2}
+        className="w-full resize-none rounded-md border border-gray-200 bg-white px-3 py-2 font-sans text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
+      />
+      <div className="flex flex-col gap-1 mb-2">
+        <button
+          onClick={onClose}
+          className="shrink-0 text-gray-300 hover:text-gray-600 transition-colors"
+        >
+          <X size={14} />
+        </button>
+        <button
+          disabled={!canSubmit}
+          onClick={() => {
+            if (canSubmit) onSubmit();
+          }}
+          className="shrink-0 text-gray-400 hover:text-gray-600 disabled:opacity-30 transition-colors"
+        >
+          <SendHorizontal size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// --- Main component ---
+
 export default function LevelTwoPanel({
   selection,
   language,
@@ -43,20 +128,23 @@ export default function LevelTwoPanel({
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { result, loading, error: classifyError } = useClassification(selection, language);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const {
+    result,
+    loading,
+    error: classifyError,
+  } = useClassification(selection, language);
+  const respond = useRespond(selection, language);
+  const customQ = useCustomQuestion();
+
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [customInputOpen, setCustomInputOpen] = useState(false);
-  const [customQuestion, setCustomQuestion] = useState("");
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [respondResult, setRespondResult] = useState<RespondResult | null>(null);
-  const [respondLoading, setRespondLoading] = useState(false);
-  const [respondError, setRespondError] = useState(false);
-  const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
-  const [respondCategory, setRespondCategory] = useState<string | null>(null);
-  const conversationIdRef = useRef<string | undefined>(undefined);
+  const [mode] = useState<Mode>("comprehension");
 
-  // Initialise selectedCategory once result arrives
+  const activeCategory = selectedCategory ?? result?.category;
+
+  // Initialise selectedCategory once classification arrives
   useEffect(() => {
     if (result) setSelectedCategory(result.category);
   }, [result]);
@@ -68,9 +156,7 @@ export default function LevelTwoPanel({
   useEffect(() => {
     const handleMouseDown = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest("[data-language-switch]")) return;
-      if (!panelRef.current?.contains(e.target as Node)) {
-        onClose();
-      }
+      if (!panelRef.current?.contains(e.target as Node)) onClose();
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
@@ -80,60 +166,30 @@ export default function LevelTwoPanel({
   }, [onClose]);
 
   useEffect(() => {
-    if (customInputOpen) inputRef.current?.focus();
-  }, [customInputOpen]);
+    if (customQ.isOpen) inputRef.current?.focus();
+  }, [customQ.isOpen]);
 
   const exploreLabel = language === "it" ? "Esplora come:" : "Explore as:";
-  const activeCategory = selectedCategory ?? result?.category;
-  const canSubmitCustom = /[a-zA-Z]/.test(customQuestion) && customQuestion.trim().length >= 3;
 
-  const handlePromptSubmit = useCallback(
-    async (promptText: string) => {
-      if (!activeCategory) return;
-      setRespondLoading(true);
-      setRespondError(false);
-      setSubmittedPrompt(promptText);
-      setRespondCategory(activeCategory);
-      setCustomInputOpen(false);
-      setCustomQuestion("");
-      try {
-        const res = await fetch("/api/respond", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            selectedText: selection.selectedText,
-            surroundingContext: selection.context,
-            category: activeCategory,
-            prompt: promptText,
-            conversationId: conversationIdRef.current,
-            language,
-          }),
-        });
-        if (!res.ok) throw new Error(`respond API error ${res.status}`);
-        const data: RespondResult = await res.json();
-        conversationIdRef.current = data.conversationId;
-        setRespondResult(data);
-      } catch {
-        setRespondError(true);
-      } finally {
-        setRespondLoading(false);
-      }
-    },
-    [activeCategory, selection, language],
-  );
+  const onAnsweredCategory =
+    respond.result !== null && activeCategory === respond.respondCategory;
+  const showInitialPrompts =
+    !respond.submittedPrompt ||
+    (respond.result !== null && !onAnsweredCategory);
 
-  // Whether the active category matches the one the current answer was generated for
-  const onAnsweredCategory = respondResult !== null && activeCategory === respondCategory;
-  // Show initial prompts when: no answer yet, OR browsing a different category than the answered one
-  const showInitialPrompts = !submittedPrompt || (respondResult !== null && !onAnsweredCategory);
+  const handlePromptSubmit = (promptText: string) => {
+    if (!activeCategory) return;
+    customQ.close();
+    respond.submit(promptText, activeCategory);
+  };
 
   return (
     <div
       ref={panelRef}
       className="w-full"
       onMouseDown={(e) => {
-        if ((e.target as HTMLElement).tagName !== "TEXTAREA")
-          e.preventDefault();
+        // Prevent mousedown from collapsing the text selection; CustomQuestionInput textarea is exempt so it can receive focus
+        if (!(e.target instanceof HTMLTextAreaElement)) e.preventDefault();
       }}
       onMouseUp={(e) => e.stopPropagation()}
     >
@@ -152,7 +208,9 @@ export default function LevelTwoPanel({
 
           {classifyError && (
             <p className="font-sans text-sm text-red-500">
-              {language === "it" ? "Qualcosa è andato storto." : "Something went wrong."}
+              {language === "it"
+                ? "Qualcosa è andato storto."
+                : "Something went wrong."}
             </p>
           )}
 
@@ -207,79 +265,64 @@ export default function LevelTwoPanel({
               </div>
 
               {/* Submitted prompt badge */}
-              {submittedPrompt && (respondLoading || respondResult) && (
-                <div>
-                  <Badge
-                    variant="default"
-                    className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default"
-                  >
-                    {submittedPrompt}
-                  </Badge>
-                </div>
-              )}
+              {respond.submittedPrompt &&
+                (respond.loading || respond.result) && (
+                  <div>
+                    <Badge
+                      variant="default"
+                      className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default"
+                    >
+                      {respond.submittedPrompt}
+                    </Badge>
+                  </div>
+                )}
 
               {/* Answer */}
-              {respondLoading && <Skeleton count={3} />}
+              {respond.loading && <Skeleton count={3} />}
 
-              {respondError && !respondLoading && (
+              {respond.error && !respond.loading && (
                 <p className="font-sans text-sm text-red-500">
-                  {language === "it" ? "Qualcosa è andato storto." : "Something went wrong."}
+                  {language === "it"
+                    ? "Qualcosa è andato storto."
+                    : "Something went wrong."}
                 </p>
               )}
 
-              {respondResult && !respondLoading && (
+              {respond.result && !respond.loading && (
                 <p className="font-sans text-sm text-gray-800 leading-relaxed">
-                  {respondResult.text}
+                  {respond.result.text}
                 </p>
               )}
 
               {/* Initial prompts: before first answer, or when browsing a different category */}
-              {showInitialPrompts && !respondLoading && (
-                <div className="flex flex-row flex-wrap gap-1.5">
-                  {result.prompts[language]?.[activeCategory]?.[
-                    "comprehension"
-                  ]?.map((prompt) => (
-                    <Badge
-                      key={prompt.id}
-                      variant="outline"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handlePromptSubmit(prompt.label)}
-                      className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
-                    >
-                      {prompt.label}
-                    </Badge>
-                  ))}
-                </div>
+              {showInitialPrompts && !respond.loading && (
+                <PromptBadgeList
+                  prompts={
+                    result.prompts[language]?.[activeCategory]?.[mode] ?? []
+                  }
+                  onSelect={handlePromptSubmit}
+                />
               )}
 
               {/* Follow-up prompts: only when viewing the category the answer was generated for */}
-              {respondResult && !respondLoading && onAnsweredCategory && (
-                <div className="flex flex-row flex-wrap gap-1.5">
-                  {respondResult.followUpPrompts[language].map((prompt, i) => (
-                    <Badge
-                      key={`${i}-${prompt}`}
-                      variant="outline"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handlePromptSubmit(prompt)}
-                      className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
-                    >
-                      {prompt}
-                    </Badge>
-                  ))}
-                </div>
+              {respond.result && !respond.loading && onAnsweredCategory && (
+                <PromptBadgeList
+                  prompts={respond.result.followUpPrompts[language].map(
+                    (label) => ({ label }),
+                  )}
+                  onSelect={handlePromptSubmit}
+                />
               )}
 
               {/* Custom question */}
-              {!respondLoading && (
+              {!respond.loading && (
                 <>
-                  {!customInputOpen ? (
+                  {!customQ.isOpen ? (
                     <Badge
                       variant="outline"
                       role="button"
                       tabIndex={0}
-                      onClick={() => setCustomInputOpen(true)}
+                      onClick={customQ.open}
                       className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
                     >
                       {language === "it"
@@ -287,52 +330,15 @@ export default function LevelTwoPanel({
                         : "I have a different question…"}
                     </Badge>
                   ) : (
-                    <div className="flex items-end gap-1.5 mt-0.5">
-                      <textarea
-                        ref={inputRef}
-                        value={customQuestion}
-                        onChange={(e) => setCustomQuestion(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault();
-                            if (canSubmitCustom)
-                              handlePromptSubmit(customQuestion.trim());
-                          }
-                          if (e.key === "Escape") {
-                            setCustomInputOpen(false);
-                            setCustomQuestion("");
-                          }
-                        }}
-                        placeholder={
-                          language === "it"
-                            ? "Scrivi la tua domanda…"
-                            : "Type your question…"
-                        }
-                        rows={2}
-                        className="w-full resize-none rounded-md border border-gray-200 bg-white px-3 py-2 font-sans text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
-                      />
-                      <div className="flex flex-col gap-1 mb-2">
-                        <button
-                          onClick={() => {
-                            setCustomInputOpen(false);
-                            setCustomQuestion("");
-                          }}
-                          className="shrink-0 text-gray-300 hover:text-gray-600 transition-colors"
-                        >
-                          <X size={14} />
-                        </button>
-                        <button
-                          disabled={!canSubmitCustom}
-                          onClick={() => {
-                            if (canSubmitCustom)
-                              handlePromptSubmit(customQuestion.trim());
-                          }}
-                          className="shrink-0 text-gray-400 hover:text-gray-600 disabled:opacity-30 transition-colors"
-                        >
-                          <SendHorizontal size={14} />
-                        </button>
-                      </div>
-                    </div>
+                    <CustomQuestionInput
+                      language={language}
+                      value={customQ.value}
+                      canSubmit={customQ.canSubmit}
+                      inputRef={inputRef}
+                      onChange={customQ.onChange}
+                      onSubmit={() => handlePromptSubmit(customQ.value.trim())}
+                      onClose={customQ.close}
+                    />
                   )}
                 </>
               )}
