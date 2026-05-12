@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HEADER_HEIGHT } from "../lib/layout";
+import Skeleton from "react-loading-skeleton";
 
 const POPOVER_WIDTH = 288;
 const POPOVER_HEIGHT_ESTIMATE = 120;
@@ -92,9 +93,13 @@ export default function SelectionPopover({
             <Badge variant="secondary" className="self-start text-xs uppercase tracking-wide">
               {label}
             </Badge>
-            <p className="font-sans text-sm text-gray-700 leading-relaxed">
-              {loading ? "…" : error ? "Errore di rete." : (response ?? "")}
-            </p>
+            {loading ? (
+              <Skeleton height={16} />
+            ) : (
+              <p className="font-sans text-sm text-gray-700 leading-relaxed">
+                {error ? "Errore di rete." : (response ?? "")}
+              </p>
+            )}
             <div className="flex justify-end">
               <Button
                 variant="ghost"

@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SendHorizontal, X } from "lucide-react";
+import Skeleton from "react-loading-skeleton";
 
 type RespondResult = {
   conversationId: string;
@@ -138,7 +139,16 @@ export default function LevelTwoPanel({
     >
       <Card className="shadow-md p-0 overflow-visible">
         <CardContent className="p-4 flex flex-col gap-3">
-          {loading && <p className="font-sans text-sm text-gray-400">…</p>}
+          {loading && (
+            <div className="flex flex-col gap-2">
+              <Skeleton width={160} height={22} borderRadius={9999} />
+              <div className="flex flex-wrap gap-1.5">
+                <Skeleton width={130} height={26} borderRadius={9999} inline />
+                <Skeleton width={110} height={26} borderRadius={9999} inline />
+                <Skeleton width={150} height={26} borderRadius={9999} inline />
+              </div>
+            </div>
+          )}
 
           {classifyError && (
             <p className="font-sans text-sm text-red-500">
@@ -209,9 +219,7 @@ export default function LevelTwoPanel({
               )}
 
               {/* Answer */}
-              {respondLoading && (
-                <p className="font-sans text-sm text-gray-400">…</p>
-              )}
+              {respondLoading && <Skeleton count={3} />}
 
               {respondError && !respondLoading && (
                 <p className="font-sans text-sm text-red-500">
