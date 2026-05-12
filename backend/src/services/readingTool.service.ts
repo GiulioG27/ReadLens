@@ -100,7 +100,7 @@ export type RespondOptions = {
 export type RespondResult = {
   conversationId: string;
   text: string;
-  followUpPrompts: string[];
+  followUpPrompts: { it: string[]; en: string[] };
 };
 
 const RESPOND_INSTRUCTIONS: Record<Language, string> = {
@@ -115,7 +115,10 @@ const RESPOND_LABELS: Record<Language, { selected: string; context: string; cate
 
 const RespondResponseSchema = z.object({
   text: z.string(),
-  followUpPrompts: z.array(z.string()).min(2).max(3),
+  followUpPrompts: z.object({
+    it: z.array(z.string()).min(2).max(3),
+    en: z.array(z.string()).min(2).max(3),
+  }),
 });
 
 function buildRespondMessage(options: RespondOptions, isFirst: boolean): string {

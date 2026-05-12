@@ -10,7 +10,7 @@ import { SendHorizontal, X } from "lucide-react";
 type RespondResult = {
   conversationId: string;
   text: string;
-  followUpPrompts: string[];
+  followUpPrompts: { it: string[]; en: string[] };
 };
 
 const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
@@ -42,7 +42,7 @@ export default function LevelTwoPanel({
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { result, loading } = useClassification(selection, language);
+  const { result, loading, error: classifyError } = useClassification(selection, language);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [customInputOpen, setCustomInputOpen] = useState(false);
@@ -50,7 +50,9 @@ export default function LevelTwoPanel({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [respondResult, setRespondResult] = useState<RespondResult | null>(null);
   const [respondLoading, setRespondLoading] = useState(false);
+  const [respondError, setRespondError] = useState(false);
   const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
+  const [respondCategory, setRespondCategory] = useState<string | null>(null);
   const conversationIdRef = useRef<string | undefined>(undefined);
 
   // Initialise selectedCategory once result arrives
@@ -88,7 +90,9 @@ export default function LevelTwoPanel({
     async (promptText: string) => {
       if (!activeCategory) return;
       setRespondLoading(true);
+      setRespondError(false);
       setSubmittedPrompt(promptText);
+      setRespondCategory(activeCategory);
       setCustomInputOpen(false);
       setCustomQuestion("");
       try {
@@ -104,15 +108,23 @@ export default function LevelTwoPanel({
             language,
           }),
         });
+        if (!res.ok) throw new Error(`respond API error ${res.status}`);
         const data: RespondResult = await res.json();
         conversationIdRef.current = data.conversationId;
         setRespondResult(data);
+      } catch {
+        setRespondError(true);
       } finally {
         setRespondLoading(false);
       }
     },
     [activeCategory, selection, language],
   );
+
+  // Whether the active category matches the one the current answer was generated for
+  const onAnsweredCategory = respondResult !== null && activeCategory === respondCategory;
+  // Show initial prompts when: no answer yet, OR browsing a different category than the answered one
+  const showInitialPrompts = !submittedPrompt || (respondResult !== null && !onAnsweredCategory);
 
   return (
     <div
@@ -127,6 +139,12 @@ export default function LevelTwoPanel({
       <Card className="shadow-md p-0 overflow-visible">
         <CardContent className="p-4 flex flex-col gap-3">
           {loading && <p className="font-sans text-sm text-gray-400">…</p>}
+
+          {classifyError && (
+            <p className="font-sans text-sm text-red-500">
+              {language === "it" ? "Qualcosa è andato storto." : "Something went wrong."}
+            </p>
+          )}
 
           {result && activeCategory && (
             <>
@@ -174,7 +192,7 @@ export default function LevelTwoPanel({
                   className="h-6 w-6 shrink-0 text-gray-400"
                   onClick={onClose}
                 >
-                  ✕
+                  <X size={14} />
                 </Button>
               </div>
 
@@ -195,14 +213,20 @@ export default function LevelTwoPanel({
                 <p className="font-sans text-sm text-gray-400">…</p>
               )}
 
+              {respondError && !respondLoading && (
+                <p className="font-sans text-sm text-red-500">
+                  {language === "it" ? "Qualcosa è andato storto." : "Something went wrong."}
+                </p>
+              )}
+
               {respondResult && !respondLoading && (
                 <p className="font-sans text-sm text-gray-800 leading-relaxed">
                   {respondResult.text}
                 </p>
               )}
 
-              {/* Initial prompts — hidden once a prompt has been submitted */}
-              {!submittedPrompt && !respondLoading && (
+              {/* Initial prompts: before first answer, or when browsing a different category */}
+              {showInitialPrompts && !respondLoading && (
                 <div className="flex flex-row flex-wrap gap-1.5">
                   {result.prompts[language]?.[activeCategory]?.[
                     "comprehension"
@@ -221,12 +245,12 @@ export default function LevelTwoPanel({
                 </div>
               )}
 
-              {/* Follow-up prompts */}
-              {respondResult && !respondLoading && (
+              {/* Follow-up prompts: only when viewing the category the answer was generated for */}
+              {respondResult && !respondLoading && onAnsweredCategory && (
                 <div className="flex flex-row flex-wrap gap-1.5">
-                  {respondResult.followUpPrompts.map((prompt) => (
+                  {respondResult.followUpPrompts[language].map((prompt, i) => (
                     <Badge
-                      key={prompt}
+                      key={`${i}-${prompt}`}
                       variant="outline"
                       role="button"
                       tabIndex={0}
