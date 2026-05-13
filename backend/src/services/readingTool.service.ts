@@ -278,24 +278,26 @@ export const readingToolService = {
     return { incipit: response.text, conversationId };
   },
 
-  // NOTE: feedback is currently one-shot — the student's answer and the LLM's reply are not
-  // appended to the conversation store. To support multi-turn practice (e.g. "try again" after
-  // feedback), extract userPrompt to a variable and call conversationRepository.appendMessages
-  // with [user, assistant] after generateStructured returns, mirroring the respond() pattern.
   async feedback(options: FeedbackOptions): Promise<FeedbackResult> {
     const history = await conversationRepository.getHistory(options.conversationId);
     if (history.length === 0) {
       const err = Object.assign(new Error("Exercise session not found"), { status: 404 });
       throw err;
     }
-    return llmClient.generateStructured({
+    const userPrompt = `Student's answer: "${options.userAnswer}"`;
+    const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
       systemPrompt: FEEDBACK_INSTRUCTIONS[options.language],
-      userPrompt: `Student's answer: "${options.userAnswer}"`,
+      userPrompt,
       history,
       schema: FeedbackResponseSchema,
       schemaName: "feedback_result",
       temperature: 0.4,
     });
+    await conversationRepository.appendMessages(options.conversationId, [
+      { role: "user", content: userPrompt },
+      { role: "assistant", content: result.feedback },
+    ]);
+    return result;
   },
 };

@@ -3,8 +3,8 @@ import type { TextSelection } from "./useTextSelection";
 import type { Language } from "../components/Reader";
 
 type ChatMessage =
-  | { role: "user"; text: string }
-  | { role: "feedback"; text: string };
+  | { role: "user"; text: string; key: number }
+  | { role: "feedback"; text: string; key: number };
 
 type Phase = "idle" | "loading-incipit" | "awaiting-answer" | "loading-feedback";
 
@@ -36,9 +36,11 @@ export function usePracticeSession(
 ): UsePracticeSessionReturn {
   const [state, setState] = useState<PracticeSessionState>(INITIAL_STATE);
   const conversationIdRef = useRef<string | undefined>(undefined);
+  const keyRef = useRef(0);
 
   const reset = useCallback(() => {
     conversationIdRef.current = undefined;
+    keyRef.current = 0;
     setState(INITIAL_STATE);
   }, []);
 
@@ -81,7 +83,7 @@ export function usePracticeSession(
         ...prev,
         phase: "loading-feedback",
         error: false,
-        messages: [...prev.messages, { role: "user", text: userAnswer }],
+        messages: [...prev.messages, { role: "user", text: userAnswer, key: keyRef.current++ }],
       }));
       try {
         const res = await fetch("/api/feedback", {
@@ -98,7 +100,7 @@ export function usePracticeSession(
         setState((prev) => ({
           ...prev,
           phase: "awaiting-answer",
-          messages: [...prev.messages, { role: "feedback", text: data.feedback }],
+          messages: [...prev.messages, { role: "feedback", text: data.feedback, key: keyRef.current++ }],
         }));
       } catch {
         setState((prev) => ({ ...prev, phase: "awaiting-answer", error: true }));

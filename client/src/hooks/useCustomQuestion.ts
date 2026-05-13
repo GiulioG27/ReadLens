@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-interface UseCustomQuestionReturn {
+export interface UseCustomQuestionReturn {
   isOpen: boolean;
   value: string;
   canSubmit: boolean;
