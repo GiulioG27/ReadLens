@@ -227,40 +227,50 @@ export default function LevelTwoPanel({
               {/* Category selector */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-sans text-xs text-gray-400">
-                    {exploreLabel}
-                  </span>
-                  <div ref={menuRef} className="relative">
-                    <Badge
-                      variant="secondary"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setMenuOpen((o) => !o)}
-                      className="cursor-pointer select-none text-xs uppercase tracking-wide hover:bg-muted transition-colors w-[14rem]"
-                    >
-                      {categoryLabel(activeCategory, language)} ▾
-                    </Badge>
-                    {menuOpen && (
-                      <div className="absolute left-0 top-full mt-1 z-20 w-fit rounded-md border border-gray-200 bg-white shadow-md py-1">
-                        {result.rankedCategories.map(({ category }) => (
-                          <button
-                            key={category}
-                            onClick={() => {
-                              setSelectedCategory(category);
-                              setMenuOpen(false);
-                            }}
-                            className={`w-full text-left px-3 py-1.5 text-xs font-sans hover:bg-muted transition-colors ${
-                              category === activeCategory
-                                ? "font-semibold text-gray-900"
-                                : "text-gray-600"
-                            }`}
-                          >
-                            {categoryLabel(category, language)}
-                          </button>
-                        ))}
+                  {mode === "practice" ? (
+                    <span className="font-sans text-xs text-gray-400">
+                      {language === "it"
+                        ? "Scegli un'attività per esercitarti:"
+                        : "Choose an activity to practice:"}
+                    </span>
+                  ) : (
+                    <>
+                      <span className="font-sans text-xs text-gray-400">
+                        {exploreLabel}
+                      </span>
+                      <div ref={menuRef} className="relative">
+                        <Badge
+                          variant="secondary"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setMenuOpen((o) => !o)}
+                          className="cursor-pointer select-none text-xs uppercase tracking-wide hover:bg-muted transition-colors w-[14rem]"
+                        >
+                          {categoryLabel(activeCategory, language)} ▾
+                        </Badge>
+                        {menuOpen && (
+                          <div className="absolute left-0 top-full mt-1 z-20 w-fit rounded-md border border-gray-200 bg-white shadow-md py-1">
+                            {result.rankedCategories.map(({ category }) => (
+                              <button
+                                key={category}
+                                onClick={() => {
+                                  setSelectedCategory(category);
+                                  setMenuOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-1.5 text-xs font-sans hover:bg-muted transition-colors ${
+                                  category === activeCategory
+                                    ? "font-semibold text-gray-900"
+                                    : "text-gray-600"
+                                }`}
+                              >
+                                {categoryLabel(category, language)}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </div>
                 <div className="flex items-center gap-1">
                   <Button
