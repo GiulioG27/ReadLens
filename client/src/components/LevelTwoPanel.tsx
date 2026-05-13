@@ -386,8 +386,6 @@ function PracticePanel({
         )
       )}
 
-      {practice.phase === "loading-incipit" && <Skeleton count={2} />}
-
       {practice.phase !== "idle" && practice.submittedPrompt && (
         <>
           <div>
@@ -395,6 +393,8 @@ function PracticePanel({
               {practice.submittedPrompt}
             </Badge>
           </div>
+
+          {practice.phase === "loading-incipit" && <Skeleton count={2} />}
 
           {practice.incipit && (
             <p className="font-sans text-sm text-gray-800 leading-relaxed">
