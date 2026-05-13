@@ -5,6 +5,7 @@ import { useClassification } from "../hooks/useClassification";
 import { useRespond } from "../hooks/useRespond";
 import { useCustomQuestion } from "../hooks/useCustomQuestion";
 import { usePracticePrompts } from "../hooks/usePracticePrompts";
+import { usePracticeSession } from "../hooks/usePracticeSession";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,7 @@ interface CustomQuestionInputProps {
   onChange: (v: string) => void;
   onSubmit: () => void;
   onClose: () => void;
+  placeholder?: string;
 }
 
 function CustomQuestionInput({
@@ -90,6 +92,7 @@ function CustomQuestionInput({
   onChange,
   onSubmit,
   onClose,
+  placeholder,
 }: CustomQuestionInputProps) {
   return (
     <div className="flex items-end gap-1.5 mt-0.5">
@@ -105,7 +108,7 @@ function CustomQuestionInput({
           if (e.key === "Escape") onClose();
         }}
         placeholder={
-          language === "it" ? "Scrivi la tua domanda…" : "Type your question…"
+          placeholder ?? (language === "it" ? "Scrivi la tua domanda…" : "Type your question…")
         }
         rows={2}
         className="w-full resize-none rounded-md border border-gray-200 bg-white px-3 py-2 font-sans text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
@@ -145,6 +148,7 @@ export default function LevelTwoPanel({
   const panelRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const practiceInputRef = useRef<HTMLTextAreaElement>(null);
 
   const {
     result,
@@ -153,6 +157,9 @@ export default function LevelTwoPanel({
   } = useClassification(selection, language);
   const respond = useRespond(selection, language);
   const customQ = useCustomQuestion();
+  const practice = usePracticeSession(selection, language);
+
+  const [practiceAnswer, setPracticeAnswer] = useState("");
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -192,6 +199,10 @@ export default function LevelTwoPanel({
     if (customQ.isOpen) inputRef.current?.focus();
   }, [customQ.isOpen]);
 
+  useEffect(() => {
+    if (practice.phase === "awaiting-answer") practiceInputRef.current?.focus();
+  }, [practice.phase]);
+
   const exploreLabel = language === "it" ? "Esplora come:" : "Explore as:";
 
   const onAnsweredCategory =
@@ -204,6 +215,11 @@ export default function LevelTwoPanel({
     if (!activeCategory) return;
     customQ.close();
     respond.submit(promptText, activeCategory);
+  };
+
+  const handlePracticePromptSelect = (promptText: string) => {
+    if (!activeCategory) return;
+    practice.startExercise(promptText, activeCategory);
   };
 
   return (
@@ -294,6 +310,7 @@ export default function LevelTwoPanel({
                         mode === "comprehension" ? "practice" : "comprehension";
                       setMode(next);
                       if (next === "practice") setPracticeEnabled(true);
+                      if (next === "comprehension") practice.reset();
                     }}
                   >
                     {SWITCH_LABEL[mode][language]}
@@ -302,7 +319,10 @@ export default function LevelTwoPanel({
                     variant="ghost"
                     size="icon"
                     className="h-6 w-6 shrink-0 text-gray-400"
-                    onClick={onClose}
+                    onClick={() => {
+                      if (mode === "practice" && practice.submittedPrompt !== null) practice.reset();
+                      else onClose();
+                    }}
                   >
                     <X size={14} />
                   </Button>
@@ -338,29 +358,107 @@ export default function LevelTwoPanel({
                 </>
               )}
 
-              {/* Initial prompts: before first answer, or when browsing a different category */}
-              {showInitialPrompts && !respond.loading && (
+              {/* Initial prompts (comprehension): before first answer, or when browsing a different category */}
+              {showInitialPrompts && !respond.loading && mode === "comprehension" && (
+                <PromptBadgeList
+                  prompts={result.prompts[language]?.[activeCategory] ?? []}
+                  onSelect={handlePromptSubmit}
+                />
+              )}
+
+              {/* Practice mode content */}
+              {mode === "practice" && (
                 <>
-                  {mode === "comprehension" ? (
-                    <PromptBadgeList
-                      prompts={
-                        result.prompts[language]?.[activeCategory] ?? []
-                      }
-                      onSelect={handlePromptSubmit}
-                    />
-                  ) : practicePromptsData.loading ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      <Skeleton width={180} height={26} borderRadius={9999} inline />
-                      <Skeleton width={150} height={26} borderRadius={9999} inline />
-                      <Skeleton width={200} height={26} borderRadius={9999} inline />
-                    </div>
-                  ) : practicePromptsData.error ? (
-                    <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>
-                  ) : (
-                    <PromptBadgeList
-                      prompts={practicePromptsData.result?.prompts[language] ?? []}
-                      onSelect={handlePromptSubmit}
-                    />
+                  {/* Phase: idle — show prompt badges */}
+                  {practice.phase === "idle" && (
+                    practicePromptsData.loading ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        <Skeleton width={180} height={26} borderRadius={9999} inline />
+                        <Skeleton width={150} height={26} borderRadius={9999} inline />
+                        <Skeleton width={200} height={26} borderRadius={9999} inline />
+                      </div>
+                    ) : practicePromptsData.error ? (
+                      <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>
+                    ) : (
+                      <PromptBadgeList
+                        prompts={practicePromptsData.result?.prompts[language] ?? []}
+                        onSelect={handlePracticePromptSelect}
+                      />
+                    )
+                  )}
+
+                  {/* Phase: loading-incipit — skeleton */}
+                  {practice.phase === "loading-incipit" && <Skeleton count={2} />}
+
+                  {/* Phase: exercise started */}
+                  {practice.phase !== "idle" && practice.submittedPrompt && (
+                    <>
+                      {/* Selected prompt badge */}
+                      <div>
+                        <Badge
+                          variant="default"
+                          className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default"
+                        >
+                          {practice.submittedPrompt}
+                        </Badge>
+                      </div>
+
+                      {/* Exercise incipit */}
+                      {practice.incipit && (
+                        <p className="font-sans text-sm text-gray-800 leading-relaxed">
+                          {practice.incipit}
+                        </p>
+                      )}
+
+                      {/* Chat messages */}
+                      {practice.messages.length > 0 && (
+                        <div className="flex flex-col gap-2">
+                          {practice.messages.map((msg, i) =>
+                            msg.role === "user" ? (
+                              <div key={i} className="flex justify-end">
+                                <p className="font-sans text-xs text-gray-800 bg-gray-100 rounded-lg px-3 py-1.5 max-w-[85%]">
+                                  {msg.text}
+                                </p>
+                              </div>
+                            ) : (
+                              <div key={i} className="flex justify-start">
+                                <p className="font-sans text-sm text-gray-800 leading-relaxed">
+                                  {msg.text}
+                                </p>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      )}
+
+                      {/* Feedback loading */}
+                      {practice.phase === "loading-feedback" && <Skeleton count={2} />}
+
+                      {/* Error */}
+                      {practice.error && practice.phase !== "loading-feedback" && (
+                        <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>
+                      )}
+
+                      {/* Answer input */}
+                      {practice.phase === "awaiting-answer" && (
+                        <CustomQuestionInput
+                          language={language}
+                          value={practiceAnswer}
+                          canSubmit={practiceAnswer.trim().length >= 3}
+                          inputRef={practiceInputRef}
+                          placeholder={language === "it" ? "Scrivi qui…" : "Write here…"}
+                          onChange={setPracticeAnswer}
+                          onSubmit={() => {
+                            const trimmed = practiceAnswer.trim();
+                            if (trimmed.length >= 3) {
+                              setPracticeAnswer("");
+                              practice.submitAnswer(trimmed);
+                            }
+                          }}
+                          onClose={practice.reset}
+                        />
+                      )}
+                    </>
                   )}
                 </>
               )}
