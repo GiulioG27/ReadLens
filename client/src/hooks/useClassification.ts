@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
 import type { Language } from "../components/Reader";
 
-type PromptsByCategory = Record<string, Record<string, { id: string; label: string }[]>>;
+type PromptsByCategory = Record<string, { id: string; label: string }[]>;
 
 export interface ClassifyApiResponse {
   category: string;

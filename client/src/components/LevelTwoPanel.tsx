@@ -344,8 +344,7 @@ export default function LevelTwoPanel({
                   {mode === "comprehension" ? (
                     <PromptBadgeList
                       prompts={
-                        result.prompts[language]?.[activeCategory]
-                          ?.comprehension ?? []
+                        result.prompts[language]?.[activeCategory] ?? []
                       }
                       onSelect={handlePromptSubmit}
                     />
