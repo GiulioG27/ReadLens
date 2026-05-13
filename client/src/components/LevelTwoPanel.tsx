@@ -140,7 +140,7 @@ export default function LevelTwoPanel({
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mode] = useState<Mode>("comprehension");
+  const [mode, setMode] = useState<Mode>("comprehension");
 
   const activeCategory = selectedCategory ?? result?.category;
 
@@ -254,14 +254,34 @@ export default function LevelTwoPanel({
                     )}
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-6 w-6 shrink-0 text-gray-400"
-                  onClick={onClose}
-                >
-                  <X size={14} />
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"
+                    onClick={() =>
+                      setMode((m) =>
+                        m === "comprehension" ? "practice" : "comprehension",
+                      )
+                    }
+                  >
+                    {mode === "comprehension"
+                      ? language === "it"
+                        ? "Esercitati"
+                        : "Practice"
+                      : language === "it"
+                        ? "Comprensione"
+                        : "Comprehension"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 shrink-0 text-gray-400"
+                    onClick={onClose}
+                  >
+                    <X size={14} />
+                  </Button>
+                </div>
               </div>
 
               {/* Submitted prompt badge */}
@@ -315,7 +335,7 @@ export default function LevelTwoPanel({
               )}
 
               {/* Custom question */}
-              {!respond.loading && (
+              {!respond.loading && mode === "comprehension" && (
                 <>
                   {!customQ.isOpen ? (
                     <Badge
