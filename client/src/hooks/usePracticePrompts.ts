@@ -8,11 +8,17 @@ export interface PracticePromptsResult {
   };
 }
 
+export interface UsePracticePromptsReturn {
+  result: PracticePromptsResult | null;
+  loading: boolean;
+  error: boolean;
+}
+
 export function usePracticePrompts(
   selection: TextSelection,
   category: string | null,
   enabled: boolean,
-): { result: PracticePromptsResult | null; loading: boolean; error: boolean } {
+): UsePracticePromptsReturn {
   const [result, setResult] = useState<PracticePromptsResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -34,7 +40,10 @@ export function usePracticePrompts(
         category,
       }),
     })
-      .then((res) => res.json() as Promise<PracticePromptsResult>)
+      .then((res) => {
+        if (!res.ok) throw new Error(`practice-prompts API error ${res.status}`);
+        return res.json() as Promise<PracticePromptsResult>;
+      })
       .then((data) => { if (!cancelled) setResult(data); })
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });

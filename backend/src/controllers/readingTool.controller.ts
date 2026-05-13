@@ -102,6 +102,7 @@ export async function feedbackHandler(
   next: NextFunction,
 ): Promise<void> {
   const parsed = FeedbackRequestSchema.safeParse(req.body);
+
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.flatten() });
     return;
@@ -118,6 +119,8 @@ export async function feedbackHandler(
   }
 }
 
+// No `language` field: the LLM returns prompts in both languages in a single call;
+// the client selects the appropriate language.
 const PracticePromptsRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
   surroundingContext: z.string().min(1).max(3000),
@@ -130,6 +133,7 @@ export async function practicePromptsHandler(
   next: NextFunction,
 ): Promise<void> {
   const parsed = PracticePromptsRequestSchema.safeParse(req.body);
+
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.flatten() });
     return;

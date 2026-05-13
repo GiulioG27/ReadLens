@@ -13,6 +13,11 @@ import Skeleton from "react-loading-skeleton";
 
 type Mode = "comprehension" | "practice";
 
+const SWITCH_LABEL: Record<Mode, Record<Language, string>> = {
+  comprehension: { it: "Esercitati", en: "Practice" },
+  practice: { it: "Comprensione", en: "Comprehension" },
+};
+
 const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
   vocabulary: { it: "Vocabolario", en: "Vocabulary" },
   idiomatic_expression: {
@@ -48,6 +53,7 @@ function PromptBadgeList({ prompts, onSelect }: PromptBadgeListProps) {
           role="button"
           tabIndex={0}
           onClick={() => onSelect(p.label)}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onSelect(p.label); }}
           className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
         >
           {p.label}
@@ -244,6 +250,7 @@ export default function LevelTwoPanel({
                           role="button"
                           tabIndex={0}
                           onClick={() => setMenuOpen((o) => !o)}
+                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setMenuOpen((o) => !o); }}
                           className="cursor-pointer select-none text-xs uppercase tracking-wide hover:bg-muted transition-colors w-[14rem]"
                         >
                           {categoryLabel(activeCategory, language)} ▾
@@ -284,13 +291,7 @@ export default function LevelTwoPanel({
                       if (next === "practice") setPracticeEnabled(true);
                     }}
                   >
-                    {mode === "comprehension"
-                      ? language === "it"
-                        ? "Esercitati"
-                        : "Practice"
-                      : language === "it"
-                        ? "Comprensione"
-                        : "Comprehension"}
+                    {SWITCH_LABEL[mode][language]}
                   </Button>
                   <Button
                     variant="ghost"
@@ -350,6 +351,12 @@ export default function LevelTwoPanel({
                       <Skeleton width={150} height={26} borderRadius={9999} inline />
                       <Skeleton width={200} height={26} borderRadius={9999} inline />
                     </div>
+                  ) : practicePromptsData.error ? (
+                    <p className="font-sans text-sm text-red-500">
+                      {language === "it"
+                        ? "Qualcosa è andato storto."
+                        : "Something went wrong."}
+                    </p>
                   ) : (
                     <PromptBadgeList
                       prompts={practicePromptsData.result?.prompts[language] ?? []}
@@ -378,6 +385,7 @@ export default function LevelTwoPanel({
                       role="button"
                       tabIndex={0}
                       onClick={customQ.open}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") customQ.open(); }}
                       className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
                     >
                       {language === "it"

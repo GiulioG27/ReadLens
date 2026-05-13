@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 interface UseCustomQuestionReturn {
   isOpen: boolean;
@@ -13,7 +13,7 @@ export function useCustomQuestion(): UseCustomQuestionReturn {
   const [isOpen, setIsOpen] = useState(false);
   const [value, setValue] = useState("");
 
-  const canSubmit = /[a-zA-Z]/.test(value) && value.trim().length >= 3;
+  const canSubmit = useMemo(() => value.trim().length >= 3, [value]);
 
   const open = useCallback(() => setIsOpen(true), []);
   const close = useCallback(() => {
