@@ -4,6 +4,7 @@ import type { Language } from "./Reader";
 import { useClassification } from "../hooks/useClassification";
 import { useRespond } from "../hooks/useRespond";
 import { useCustomQuestion } from "../hooks/useCustomQuestion";
+import { usePracticePrompts } from "../hooks/usePracticePrompts";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,8 +142,15 @@ export default function LevelTwoPanel({
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("comprehension");
+  const [practiceEnabled, setPracticeEnabled] = useState(false);
 
   const activeCategory = selectedCategory ?? result?.category;
+
+  const practicePromptsData = usePracticePrompts(
+    selection,
+    activeCategory ?? null,
+    practiceEnabled,
+  );
 
   // Initialise selectedCategory once classification arrives
   useEffect(() => {
@@ -259,11 +267,12 @@ export default function LevelTwoPanel({
                     variant="ghost"
                     size="sm"
                     className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"
-                    onClick={() =>
-                      setMode((m) =>
-                        m === "comprehension" ? "practice" : "comprehension",
-                      )
-                    }
+                    onClick={() => {
+                      const next =
+                        mode === "comprehension" ? "practice" : "comprehension";
+                      setMode(next);
+                      if (next === "practice") setPracticeEnabled(true);
+                    }}
                   >
                     {mode === "comprehension"
                       ? language === "it"
@@ -316,12 +325,28 @@ export default function LevelTwoPanel({
 
               {/* Initial prompts: before first answer, or when browsing a different category */}
               {showInitialPrompts && !respond.loading && (
-                <PromptBadgeList
-                  prompts={
-                    result.prompts[language]?.[activeCategory]?.[mode] ?? []
-                  }
-                  onSelect={handlePromptSubmit}
-                />
+                <>
+                  {mode === "comprehension" ? (
+                    <PromptBadgeList
+                      prompts={
+                        result.prompts[language]?.[activeCategory]
+                          ?.comprehension ?? []
+                      }
+                      onSelect={handlePromptSubmit}
+                    />
+                  ) : practicePromptsData.loading ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      <Skeleton width={180} height={26} borderRadius={9999} inline />
+                      <Skeleton width={150} height={26} borderRadius={9999} inline />
+                      <Skeleton width={200} height={26} borderRadius={9999} inline />
+                    </div>
+                  ) : (
+                    <PromptBadgeList
+                      prompts={practicePromptsData.result?.prompts[language] ?? []}
+                      onSelect={handlePromptSubmit}
+                    />
+                  )}
+                </>
               )}
 
               {/* Follow-up prompts: only when viewing the category the answer was generated for */}

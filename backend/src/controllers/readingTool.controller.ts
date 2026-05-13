@@ -118,6 +118,30 @@ export async function feedbackHandler(
   }
 }
 
+const PracticePromptsRequestSchema = z.object({
+  selectedText: z.string().min(1).max(500),
+  surroundingContext: z.string().min(1).max(3000),
+  category: CategorySchema,
+});
+
+export async function practicePromptsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const parsed = PracticePromptsRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+  try {
+    const result = await readingToolService.practicePrompts(parsed.data);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function classifyHandler(
   req: Request,
   res: Response,

@@ -9,6 +9,7 @@ import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
 import respondResp_template_it from "../llm/prompts/respond_it";
 import respondResp_template_en from "../llm/prompts/respond_en";
 import exercise_template from "../llm/prompts/exercise";
+import practicePrompts_template from "../llm/prompts/practicePrompts";
 import feedback_template_it from "../llm/prompts/feedback_it";
 import feedback_template_en from "../llm/prompts/feedback_en";
 import { CategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
@@ -146,6 +147,24 @@ export type ExerciseResult = {
   conversationId: string;
 };
 
+export type PracticePromptsOptions = {
+  selectedText: string;
+  surroundingContext: string;
+  category: ClassificationCategory;
+};
+
+export type PracticePromptsResult = {
+  prompts: {
+    it: { label: string }[];
+    en: { label: string }[];
+  };
+};
+
+const promptList = z.array(z.object({ label: z.string() })).length(3);
+const PracticePromptsResponseSchema = z.object({
+  prompts: z.object({ it: promptList, en: promptList }),
+});
+
 export type FeedbackOptions = {
   conversationId: string;
   userAnswer: string;
@@ -162,6 +181,12 @@ const FEEDBACK_INSTRUCTIONS: Record<Language, string> = {
   it: feedback_template_it,
   en: feedback_template_en,
 };
+
+function buildPracticePromptsPrompt(options: PracticePromptsOptions): string {
+  return `Selected text: "${options.selectedText}"
+Context: "${options.surroundingContext}"
+Category: ${options.category}`;
+}
 
 // NOTE: language is accepted but not used — the system prompt enforces English output
 function buildExercisePrompt(options: ExerciseOptions): string {
@@ -221,6 +246,17 @@ export const readingToolService = {
     ]);
 
     return { conversationId, ...result };
+  },
+
+  async practicePrompts(options: PracticePromptsOptions): Promise<PracticePromptsResult> {
+    return llmClient.generateStructured({
+      model: "gpt-4o-mini",
+      systemPrompt: practicePrompts_template,
+      userPrompt: buildPracticePromptsPrompt(options),
+      schema: PracticePromptsResponseSchema,
+      schemaName: "practice_prompts_result",
+      temperature: 0.6,
+    });
   },
 
   async exercise(options: ExerciseOptions): Promise<ExerciseResult> {
