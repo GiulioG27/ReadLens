@@ -18,6 +18,15 @@ const SWITCH_LABEL: Record<Mode, Record<Language, string>> = {
   practice: { it: "Comprensione", en: "Comprehension" },
 };
 
+const ERROR_MSG: Record<Language, string> = {
+  it: "Qualcosa è andato storto.",
+  en: "Something went wrong.",
+};
+
+function onActivationKey(fn: () => void) {
+  return (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") fn(); };
+}
+
 const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
   vocabulary: { it: "Vocabolario", en: "Vocabulary" },
   idiomatic_expression: {
@@ -53,7 +62,7 @@ function PromptBadgeList({ prompts, onSelect }: PromptBadgeListProps) {
           role="button"
           tabIndex={0}
           onClick={() => onSelect(p.label)}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onSelect(p.label); }}
+          onKeyDown={onActivationKey(() => onSelect(p.label))}
           className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
         >
           {p.label}
@@ -221,11 +230,7 @@ export default function LevelTwoPanel({
           )}
 
           {classifyError && (
-            <p className="font-sans text-sm text-red-500">
-              {language === "it"
-                ? "Qualcosa è andato storto."
-                : "Something went wrong."}
-            </p>
+            <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>
           )}
 
           {result && activeCategory && (
@@ -250,7 +255,7 @@ export default function LevelTwoPanel({
                           role="button"
                           tabIndex={0}
                           onClick={() => setMenuOpen((o) => !o)}
-                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setMenuOpen((o) => !o); }}
+                          onKeyDown={onActivationKey(() => setMenuOpen((o) => !o))}
                           className="cursor-pointer select-none text-xs uppercase tracking-wide hover:bg-muted transition-colors w-[14rem]"
                         >
                           {categoryLabel(activeCategory, language)} ▾
@@ -304,34 +309,33 @@ export default function LevelTwoPanel({
                 </div>
               </div>
 
-              {/* Submitted prompt badge */}
-              {respond.submittedPrompt &&
-                (respond.loading || respond.result) && (
-                  <div>
-                    <Badge
-                      variant="default"
-                      className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default"
-                    >
-                      {respond.submittedPrompt}
-                    </Badge>
-                  </div>
-                )}
+              {/* Submitted prompt badge + answer (comprehension only) */}
+              {mode === "comprehension" && (
+                <>
+                  {respond.submittedPrompt &&
+                    (respond.loading || respond.result) && (
+                      <div>
+                        <Badge
+                          variant="default"
+                          className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default"
+                        >
+                          {respond.submittedPrompt}
+                        </Badge>
+                      </div>
+                    )}
 
-              {/* Answer */}
-              {respond.loading && <Skeleton count={3} />}
+                  {respond.loading && <Skeleton count={3} />}
 
-              {respond.error && !respond.loading && (
-                <p className="font-sans text-sm text-red-500">
-                  {language === "it"
-                    ? "Qualcosa è andato storto."
-                    : "Something went wrong."}
-                </p>
-              )}
+                  {respond.error && !respond.loading && (
+                    <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>
+                  )}
 
-              {respond.result && !respond.loading && (
-                <p className="font-sans text-sm text-gray-800 leading-relaxed">
-                  {respond.result.text}
-                </p>
+                  {respond.result && !respond.loading && (
+                    <p className="font-sans text-sm text-gray-800 leading-relaxed">
+                      {respond.result.text}
+                    </p>
+                  )}
+                </>
               )}
 
               {/* Initial prompts: before first answer, or when browsing a different category */}
@@ -352,11 +356,7 @@ export default function LevelTwoPanel({
                       <Skeleton width={200} height={26} borderRadius={9999} inline />
                     </div>
                   ) : practicePromptsData.error ? (
-                    <p className="font-sans text-sm text-red-500">
-                      {language === "it"
-                        ? "Qualcosa è andato storto."
-                        : "Something went wrong."}
-                    </p>
+                    <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>
                   ) : (
                     <PromptBadgeList
                       prompts={practicePromptsData.result?.prompts[language] ?? []}
@@ -378,32 +378,30 @@ export default function LevelTwoPanel({
 
               {/* Custom question */}
               {!respond.loading && mode === "comprehension" && (
-                <>
-                  {!customQ.isOpen ? (
-                    <Badge
-                      variant="outline"
-                      role="button"
-                      tabIndex={0}
-                      onClick={customQ.open}
-                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") customQ.open(); }}
-                      className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
-                    >
-                      {language === "it"
-                        ? "Ho un'altra domanda…"
-                        : "I have a different question…"}
-                    </Badge>
-                  ) : (
-                    <CustomQuestionInput
-                      language={language}
-                      value={customQ.value}
-                      canSubmit={customQ.canSubmit}
-                      inputRef={inputRef}
-                      onChange={customQ.onChange}
-                      onSubmit={() => handlePromptSubmit(customQ.value.trim())}
-                      onClose={customQ.close}
-                    />
-                  )}
-                </>
+                !customQ.isOpen ? (
+                  <Badge
+                    variant="outline"
+                    role="button"
+                    tabIndex={0}
+                    onClick={customQ.open}
+                    onKeyDown={onActivationKey(customQ.open)}
+                    className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
+                  >
+                    {language === "it"
+                      ? "Ho un'altra domanda…"
+                      : "I have a different question…"}
+                  </Badge>
+                ) : (
+                  <CustomQuestionInput
+                    language={language}
+                    value={customQ.value}
+                    canSubmit={customQ.canSubmit}
+                    inputRef={inputRef}
+                    onChange={customQ.onChange}
+                    onSubmit={() => handlePromptSubmit(customQ.value.trim())}
+                    onClose={customQ.close}
+                  />
+                )
               )}
             </>
           )}

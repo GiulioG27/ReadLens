@@ -27,7 +27,7 @@ export function usePracticePrompts(
 
   useEffect(() => {
     if (!enabled || !category) return;
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setResult(null);
     setError(false);
@@ -39,15 +39,16 @@ export function usePracticePrompts(
         surroundingContext: context,
         category,
       }),
+      signal: controller.signal,
     })
       .then((res) => {
         if (!res.ok) throw new Error(`practice-prompts API error ${res.status}`);
         return res.json() as Promise<PracticePromptsResult>;
       })
-      .then((data) => { if (!cancelled) setResult(data); })
-      .catch(() => { if (!cancelled) setError(true); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .then((data) => { if (!controller.signal.aborted) setResult(data); })
+      .catch((err) => { if (!controller.signal.aborted && err.name !== "AbortError") setError(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => { controller.abort(); };
   }, [selectedText, context, category, enabled]);
 
   return { result, loading, error };

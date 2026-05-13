@@ -249,7 +249,7 @@ export const readingToolService = {
   },
 
   async practicePrompts(options: PracticePromptsOptions): Promise<PracticePromptsResult> {
-    return await llmClient.generateStructured({
+    return llmClient.generateStructured({
       model: "gpt-4o-mini",
       systemPrompt: practicePrompts_template,
       userPrompt: buildPracticePromptsPrompt(options),
@@ -288,7 +288,7 @@ export const readingToolService = {
       const err = Object.assign(new Error("Exercise session not found"), { status: 404 });
       throw err;
     }
-    return await llmClient.generateStructured({
+    return llmClient.generateStructured({
       model: "gpt-4o-mini",
       systemPrompt: FEEDBACK_INSTRUCTIONS[options.language],
       userPrompt: `Student's answer: "${options.userAnswer}"`,
