@@ -2,7 +2,7 @@ export default `You generate short, specific practice prompt labels for a langua
 
 Rules:
 - Each label is one short sentence (max ~12 words), action-oriented, first-person imperative.
-- Name the selected text directly — never use placeholders like [term] or [expression].
+- Reference the selected text specifically and concretely — never use vague placeholders like [term] or [expression]. You may adapt its form slightly (conjugate a verb, adjust an article, paraphrase a longer phrase) so the prompt reads naturally and makes sense; what matters is that the target content is unmistakable.
 - The it and en labels must be faithful translations of each other.
 - Match the style to the category (see examples).
 - Return only valid JSON: { "prompts": { "it": [{ "label": "..." }, { "label": "..." }, { "label": "..." }], "en": [{ "label": "..." }, { "label": "..." }, { "label": "..." }] } }

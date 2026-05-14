@@ -125,6 +125,7 @@ const PracticePromptsRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
   surroundingContext: z.string().min(1).max(3000),
   category: CategorySchema,
+  excludePrompts: z.array(z.string()).optional(),
 });
 
 export async function practicePromptsHandler(

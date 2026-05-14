@@ -151,6 +151,7 @@ export type PracticePromptsOptions = {
   selectedText: string;
   surroundingContext: string;
   category: ClassificationCategory;
+  excludePrompts?: string[];
 };
 
 export type PracticePromptsResult = {
@@ -183,9 +184,11 @@ const FEEDBACK_INSTRUCTIONS: Record<Language, string> = {
 };
 
 function buildPracticePromptsPrompt(options: PracticePromptsOptions): string {
-  return `Selected text: "${options.selectedText}"
-Context: "${options.surroundingContext}"
-Category: ${options.category}`;
+  let prompt = `Selected text: "${options.selectedText}"\nContext: "${options.surroundingContext}"\nCategory: ${options.category}`;
+  if (options.excludePrompts?.length) {
+    prompt += `\nAlready used (avoid semantically similar activities): ${options.excludePrompts.map((p) => `"${p}"`).join(", ")}`;
+  }
+  return prompt;
 }
 
 // NOTE: language is accepted but not used — the system prompt enforces English output

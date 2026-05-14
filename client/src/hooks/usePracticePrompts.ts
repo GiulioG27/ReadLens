@@ -18,12 +18,14 @@ export function usePracticePrompts(
   selection: TextSelection,
   category: string | null,
   enabled: boolean,
+  excludePrompts?: string[],
 ): UsePracticePromptsReturn {
   const [result, setResult] = useState<PracticePromptsResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
   const { selectedText, context } = selection;
+  const excludeKey = excludePrompts?.join("|") ?? "";
 
   useEffect(() => {
     if (!enabled || !category) return;
@@ -38,6 +40,7 @@ export function usePracticePrompts(
         selectedText,
         surroundingContext: context,
         category,
+        ...(excludePrompts?.length ? { excludePrompts } : {}),
       }),
       signal: controller.signal,
     })
@@ -49,7 +52,8 @@ export function usePracticePrompts(
       .catch((err) => { if (!controller.signal.aborted && err.name !== "AbortError") setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => { controller.abort(); };
-  }, [selectedText, context, category, enabled]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedText, context, category, enabled, excludeKey]);
 
   return { result, loading, error };
 }
