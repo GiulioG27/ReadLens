@@ -4,7 +4,7 @@ import type { Language } from "./Reader";
 import { useClassification } from "../hooks/useClassification";
 import type { ClassifyApiResponse } from "../hooks/useClassification";
 import { useRespond } from "../hooks/useRespond";
-import type { UseRespondReturn } from "../hooks/useRespond";
+import type { UseRespondReturn, PastInteraction } from "../hooks/useRespond";
 import { useCustomQuestion } from "../hooks/useCustomQuestion";
 import type { UseCustomQuestionReturn } from "../hooks/useCustomQuestion";
 import { usePracticePrompts } from "../hooks/usePracticePrompts";
@@ -14,7 +14,7 @@ import type { UsePracticeSessionReturn } from "../hooks/usePracticeSession";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SendHorizontal, X } from "lucide-react";
+import { SendHorizontal, X, ChevronLeft, ChevronRight } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 
 type Mode = "comprehension" | "practice";
@@ -264,6 +264,11 @@ interface ComprehensionPanelProps {
   hasAnswerForCurrentCategory: boolean;
   inputRef: React.RefObject<HTMLTextAreaElement>;
   onPromptSubmit: (text: string) => void;
+  pastInteractions: PastInteraction[];
+}
+
+function truncatePrompt(text: string, max = 22) {
+  return text.length > max ? text.slice(0, max) + "…" : text;
 }
 
 function ComprehensionPanel({
@@ -275,31 +280,133 @@ function ComprehensionPanel({
   hasAnswerForCurrentCategory,
   inputRef,
   onPromptSubmit,
+  pastInteractions,
 }: ComprehensionPanelProps) {
+  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(null);
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollState = () => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 0);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  };
+
+  useEffect(() => {
+    setSelectedPastIndex(null);
+    const container = tabsContainerRef.current;
+    if (container) {
+      setTimeout(() => {
+        container.scrollLeft = container.scrollWidth;
+        updateScrollState();
+      }, 0);
+    }
+  }, [pastInteractions.length]);
+
+  const scrollTabs = (direction: 'left' | 'right') => {
+    const container = tabsContainerRef.current;
+    if (!container) return;
+    const tab = container.querySelector('button');
+    if (!tab) return;
+    const step = tab.getBoundingClientRect().width + 4;
+    container.scrollBy({ left: direction === 'left' ? -step : step, behavior: 'smooth' });
+  };
+
   useEffect(() => {
     if (customQ.isOpen) inputRef.current?.focus();
   }, [customQ.isOpen, inputRef]);
 
   return (
     <>
-      {respond.submittedPrompt && (respond.loading || respond.result) && (
-        <div>
-          <Badge variant="default" className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default">
-            {respond.submittedPrompt}
-          </Badge>
+      {pastInteractions.length > 0 && (
+        <div className="flex items-center gap-1 pb-0.5">
+          <button
+            onClick={() => scrollTabs('left')}
+            disabled={!canScrollLeft}
+            className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default"
+          >
+            <ChevronLeft className="h-3 w-3" />
+          </button>
+          <div
+            ref={tabsContainerRef}
+            onScroll={updateScrollState}
+            className="flex gap-1 overflow-x-scroll flex-1 [&::-webkit-scrollbar]:hidden"
+            style={{ scrollbarWidth: 'none' }}
+          >
+            {pastInteractions.map((item, i) => (
+              <button
+                key={i}
+                onClick={() => setSelectedPastIndex(i)}
+                title={item.prompt}
+                className={`shrink-0 px-2.5 py-1 text-xs rounded-t-md border border-b-0 max-w-[120px] truncate transition-colors ${
+                  selectedPastIndex === i
+                    ? "bg-background text-foreground border-border"
+                    : "bg-muted text-muted-foreground border-transparent hover:border-border hover:bg-muted/80"
+                }`}
+              >
+                {truncatePrompt(item.prompt)}
+              </button>
+            ))}
+            <button
+              onClick={() => setSelectedPastIndex(null)}
+              title={respond.submittedPrompt ?? ""}
+              className={`shrink-0 px-2.5 py-1 text-xs rounded-t-md border border-b-0 max-w-[120px] truncate transition-colors ${
+                selectedPastIndex === null
+                  ? "bg-background text-foreground border-border"
+                  : "bg-muted text-muted-foreground border-transparent hover:border-border hover:bg-muted/80"
+              }`}
+            >
+              {respond.submittedPrompt ? truncatePrompt(respond.submittedPrompt) : "…"}
+            </button>
+          </div>
+          <button
+            onClick={() => scrollTabs('right')}
+            disabled={!canScrollRight}
+            className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default"
+          >
+            <ChevronRight className="h-3 w-3" />
+          </button>
         </div>
       )}
 
-      {respond.loading && <Skeleton count={3} />}
+      {selectedPastIndex !== null ? (
+        <>
+          <div>
+            <Badge variant="default" className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default">
+              {pastInteractions[selectedPastIndex].prompt}
+            </Badge>
+          </div>
+          <div className="font-sans text-sm text-gray-800 leading-relaxed">
+            {pastInteractions[selectedPastIndex].error
+              ? <p className="text-red-500">{ERROR_MSG[language]}</p>
+              : <p>{pastInteractions[selectedPastIndex].result?.text}</p>
+            }
+          </div>
+        </>
+      ) : (
+        <>
+          {respond.submittedPrompt && (respond.loading || respond.result) && (
+            <div>
+              <Badge variant="default" className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default">
+                {respond.submittedPrompt}
+              </Badge>
+            </div>
+          )}
 
-      {respond.error && !respond.loading && (
-        <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>
-      )}
+          {respond.loading && <Skeleton count={3} />}
 
-      {respond.result && !respond.loading && (
-        <p className="font-sans text-sm text-gray-800 leading-relaxed">
-          {respond.result.text}
-        </p>
+          {respond.error && !respond.loading && (
+            <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>
+          )}
+
+          {respond.result && !respond.loading && (
+            <p className="font-sans text-sm text-gray-800 leading-relaxed">
+              {respond.result.text}
+            </p>
+          )}
+        </>
       )}
 
       {showSuggestedPrompts && !respond.loading && (
@@ -674,6 +781,7 @@ export default function LevelTwoPanel({
                   hasAnswerForCurrentCategory={hasAnswerForCurrentCategory}
                   inputRef={inputRef}
                   onPromptSubmit={handlePromptSubmit}
+                  pastInteractions={respond.pastInteractions}
                 />
               )}
 
