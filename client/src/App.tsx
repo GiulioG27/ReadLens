@@ -1,5 +1,6 @@
 import { useState } from "react";
-import Reader, { Language } from "./components/Reader";
+import Reader from "./components/Reader";
+import type { Language } from "./types";
 
 export default function App() {
   const [language, setLanguage] = useState<Language>(

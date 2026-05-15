@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
-import type { Language } from "../components/Reader";
+import type { Language } from "../types";
+import { apiPost } from "../lib/api";
 
 type ChatMessage =
   | { role: "user"; text: string; key: number }
@@ -55,19 +56,13 @@ export function usePracticeSession(
         error: false,
       });
       try {
-        const res = await fetch("/api/exercise", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            selectedText: selection.selectedText,
-            surroundingContext: selection.context,
-            category,
-            prompt: promptText,
-            language,
-          }),
+        const data = await apiPost<{ incipit: string; conversationId: string }>("/api/exercise", {
+          selectedText: selection.selectedText,
+          surroundingContext: selection.context,
+          category,
+          prompt: promptText,
+          language,
         });
-        if (!res.ok) throw new Error(`exercise API error ${res.status}`);
-        const data: { incipit: string; conversationId: string } = await res.json();
         conversationIdRef.current = data.conversationId;
         setState((prev) => ({ ...prev, phase: "awaiting-answer", incipit: data.incipit }));
       } catch {
@@ -86,17 +81,11 @@ export function usePracticeSession(
         messages: [...prev.messages, { role: "user", text: userAnswer, key: keyRef.current++ }],
       }));
       try {
-        const res = await fetch("/api/feedback", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            conversationId: conversationIdRef.current,
-            userAnswer,
-            language,
-          }),
+        const data = await apiPost<{ feedback: string }>("/api/feedback", {
+          conversationId: conversationIdRef.current,
+          userAnswer,
+          language,
         });
-        if (!res.ok) throw new Error(`feedback API error ${res.status}`);
-        const data: { feedback: string } = await res.json();
         setState((prev) => ({
           ...prev,
           phase: "awaiting-answer",

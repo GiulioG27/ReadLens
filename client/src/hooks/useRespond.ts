@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
-import type { Language } from "../components/Reader";
+import type { Language } from "../types";
+import { apiPost } from "../lib/api";
 
 type RespondResult = {
   conversationId: string;
@@ -53,7 +54,7 @@ export function useRespond(
   const submit = useCallback(
     async (promptText: string, category: string) => {
       if (submittedPrompt !== null) {
-        setPastInteractions(prev => [
+        setPastInteractions((prev) => [
           ...prev,
           { prompt: submittedPrompt, result, error, category: respondCategory ?? "" },
         ]);
@@ -63,20 +64,14 @@ export function useRespond(
       setSubmittedPrompt(promptText);
       setRespondCategory(category);
       try {
-        const res = await fetch("/api/respond", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            selectedText: selection.selectedText,
-            surroundingContext: selection.context,
-            category,
-            prompt: promptText,
-            conversationId: conversationIdRef.current,
-            language,
-          }),
+        const data = await apiPost<RespondResult>("/api/respond", {
+          selectedText: selection.selectedText,
+          surroundingContext: selection.context,
+          category,
+          prompt: promptText,
+          conversationId: conversationIdRef.current,
+          language,
         });
-        if (!res.ok) throw new Error(`respond API error ${res.status}`);
-        const data: RespondResult = await res.json();
         conversationIdRef.current = data.conversationId;
         setResult(data);
       } catch {

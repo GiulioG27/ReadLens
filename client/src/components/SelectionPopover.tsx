@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
-import type { Language } from "./Reader";
+import type { Language } from "../types";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useMinimalExplanation } from "../hooks/useMinimalExplanation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -60,18 +61,7 @@ export default function SelectionPopover({
     return () => window.removeEventListener("scroll", handleScroll);
   }, [selection]);
 
-  // Close when clicking outside the popover
-  useEffect(() => {
-    if (!selection) return;
-    const handleMouseDown = (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest("[data-language-switch]")) return;
-      if (!popoverRef.current?.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handleMouseDown);
-    return () => document.removeEventListener("mousedown", handleMouseDown);
-  }, [selection, onClose]);
+  useClickOutside(popoverRef, onClose, { enabled: !!selection });
 
   if (!selection || !liveRect) return null;
 

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
-import type { Language } from "../components/Reader";
+import type { Language } from "../types";
+import { apiPost } from "../lib/api";
 
 interface MinimalApiResponse { response: string }
 
 export function useMinimalExplanation(
   selection: TextSelection | null,
-  language: Language
+  language: Language,
 ): { response: string | null; loading: boolean; error: boolean } {
   const [response, setResponse] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -25,25 +26,10 @@ export function useMinimalExplanation(
     setLoading(true);
     setResponse(null);
     setError(false);
-    fetch("/api/minimal", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        selectedText,
-        surroundingContext: context,
-        language,
-      }),
-    })
-      .then((res) => res.json() as Promise<MinimalApiResponse>)
-      .then((data) => {
-        if (!cancelled) setResponse(data.response ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    apiPost<MinimalApiResponse>("/api/minimal", { selectedText, surroundingContext: context, language })
+      .then((data) => { if (!cancelled) setResponse(data.response ?? null); })
+      .catch(() => { if (!cancelled) setError(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [selectedText, context, language]);
 

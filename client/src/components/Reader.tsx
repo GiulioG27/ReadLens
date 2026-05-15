@@ -3,21 +3,24 @@ import { text } from "../data/text";
 import { useTextSelection } from "../hooks/useTextSelection";
 import type { TextSelection } from "../hooks/useTextSelection";
 import SelectionPopover from "./SelectionPopover";
-import LevelTwoPanel from "./LevelTwoPanel";
+import InlinePanel from "./LevelTwoPanel/InlinePanel";
 import { Button } from "@/components/ui/button";
+import type { Language, TextDocument } from "../types";
 
-export type TextDocument = { title: string; author: string; content: string };
-export type Language = "it" | "en";
+export type { Language, TextDocument };
 
-const PARA_CLASS = "font-serif text-[1.125rem] leading-[1.8] text-gray-800 text-justify";
+const PARA_CLASS =
+  "font-serif text-[1.125rem] leading-[1.8] text-gray-800 text-justify";
+
+const PARA_SEPARATOR = "\n\n";
 
 function buildParaData(content: string): { content: string; start: number }[] {
-  const rawParagraphs = content.split("\n\n");
+  const rawParagraphs = content.split(PARA_SEPARATOR);
   const data: { content: string; start: number }[] = [];
   let cursor = 0;
   for (const para of rawParagraphs) {
     if (para) data.push({ content: para, start: cursor });
-    cursor += para.length + 2;
+    cursor += para.length + PARA_SEPARATOR.length;
   }
   return data;
 }
@@ -25,7 +28,7 @@ function buildParaData(content: string): { content: string; start: number }[] {
 function computeSplitOffset(
   selection: TextSelection,
   articleEl: HTMLElement,
-  paraData: { content: string; start: number }[]
+  paraData: { content: string; start: number }[],
 ): number {
   let splitOffset = selection.absoluteEnd;
   const articleRect = articleEl.getBoundingClientRect();
@@ -37,7 +40,10 @@ function computeSplitOffset(
     let node: Node | null = caretRange.startContainer;
     let paraEl: Element | null = null;
     while (node && node !== articleEl) {
-      if (node.nodeType === Node.ELEMENT_NODE && (node as Element).hasAttribute("data-para-index")) {
+      if (
+        node.nodeType === Node.ELEMENT_NODE &&
+        (node as Element).hasAttribute("data-para-index")
+      ) {
         paraEl = node as Element;
         break;
       }
@@ -72,21 +78,32 @@ function SplitParagraph({
   const before = para.content.slice(0, localOffset);
   const after = para.content.slice(localOffset);
 
-  const selStart = Math.max(0, expandedState.selection.absoluteStart - para.start);
-  const selEnd = Math.min(before.length, expandedState.selection.absoluteEnd - para.start);
+  const selStart = Math.max(
+    0,
+    expandedState.selection.absoluteStart - para.start,
+  );
+  const selEnd = Math.min(
+    before.length,
+    expandedState.selection.absoluteEnd - para.start,
+  );
 
   return (
     <div>
-      <p data-para-index={paraIndex} className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}>
+      <p
+        data-para-index={paraIndex}
+        className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}
+      >
         {before.slice(0, selStart)}
         <span
           className="py-[0.4em] [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
           style={{ backgroundColor: "var(--selection-bg)" }}
-        >{before.slice(selStart, selEnd)}</span>
+        >
+          {before.slice(selStart, selEnd)}
+        </span>
         {before.slice(selEnd)}
       </p>
-      <div className="mt-5">
-        <LevelTwoPanel
+      <div className="mt-2">
+        <InlinePanel
           selection={expandedState.selection}
           language={language}
           onClose={onClose}
@@ -108,7 +125,11 @@ export default function Reader({
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const paraData = useMemo(() => buildParaData(doc.content), [doc.content]);
-  const { selection, clearSelection } = useTextSelection(articleRef, paraData, doc.content);
+  const { selection, clearSelection } = useTextSelection(
+    articleRef,
+    paraData,
+    doc.content,
+  );
   const [expandedState, setExpandedState] = useState<{
     selection: TextSelection;
     splitOffset: number;
@@ -120,7 +141,11 @@ export default function Reader({
 
   function handleExpand() {
     if (!selection || !articleRef.current) return;
-    const splitOffset = computeSplitOffset(selection, articleRef.current, paraData);
+    const splitOffset = computeSplitOffset(
+      selection,
+      articleRef.current,
+      paraData,
+    );
     setExpandedState({ selection, splitOffset });
     clearSelection();
   }
@@ -134,13 +159,19 @@ export default function Reader({
     ? paraData.findIndex(
         (_, i) =>
           expandedState.selection.absoluteEnd >= paraData[i].start &&
-          (i === paraData.length - 1 || expandedState.selection.absoluteEnd < paraData[i + 1].start)
+          (i === paraData.length - 1 ||
+            expandedState.selection.absoluteEnd < paraData[i + 1].start),
       )
     : -1;
 
   return (
     <div className="min-h-screen bg-[#faf9f6]">
-      <SelectionPopover selection={selection} language={language} onClose={clearSelection} onExpand={handleExpand} />
+      <SelectionPopover
+        selection={selection}
+        language={language}
+        onClose={clearSelection}
+        onExpand={handleExpand}
+      />
       <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
           {doc.title}
@@ -152,9 +183,21 @@ export default function Reader({
           onClick={() => onLanguageChange?.(language === "it" ? "en" : "it")}
           className="text-xs font-sans select-none"
         >
-          <span className={language === "it" ? "font-bold text-gray-900" : "text-gray-400"}>IT</span>
+          <span
+            className={
+              language === "it" ? "font-bold text-gray-900" : "text-gray-400"
+            }
+          >
+            IT
+          </span>
           <span className="text-gray-400"> / </span>
-          <span className={language === "en" ? "font-bold text-gray-900" : "text-gray-400"}>EN</span>
+          <span
+            className={
+              language === "en" ? "font-bold text-gray-900" : "text-gray-400"
+            }
+          >
+            EN
+          </span>
         </Button>
       </header>
 
@@ -182,7 +225,7 @@ export default function Reader({
                 <p key={i} data-para-index={i} className={PARA_CLASS}>
                   {para.content}
                 </p>
-              )
+              ),
             )}
           </div>
         </article>

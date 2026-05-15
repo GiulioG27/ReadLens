@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
+import { apiPost } from "../lib/api";
 
 export interface PracticePromptsResult {
   prompts: {
@@ -33,21 +34,16 @@ export function usePracticePrompts(
     setLoading(true);
     setResult(null);
     setError(false);
-    fetch("/api/practice-prompts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    apiPost<PracticePromptsResult>(
+      "/api/practice-prompts",
+      {
         selectedText,
         surroundingContext: context,
         category,
         ...(excludePrompts?.length ? { excludePrompts } : {}),
-      }),
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`practice-prompts API error ${res.status}`);
-        return res.json() as Promise<PracticePromptsResult>;
-      })
+      },
+      controller.signal,
+    )
       .then((data) => { if (!controller.signal.aborted) setResult(data); })
       .catch((err) => { if (!controller.signal.aborted && err.name !== "AbortError") setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
