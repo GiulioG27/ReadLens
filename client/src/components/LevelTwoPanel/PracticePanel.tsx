@@ -7,7 +7,7 @@ import type { UsePracticePromptsReturn } from "../../hooks/usePracticePrompts";
 import { onActivationKey } from "../../lib/a11y";
 import PromptBadgeList from "./PromptBadgeList";
 import CustomQuestionInput from "./CustomQuestionInput";
-import { ErrorText } from "./shared";
+import { ErrorText, MarkdownText } from "./shared";
 
 const MIN_ANSWER_LENGTH = 3;
 
@@ -94,9 +94,10 @@ export default function PracticePanel({
           {practice.phase === "loading-incipit" && <Skeleton count={2} />}
 
           {practice.incipit && (
-            <p className="font-sans text-sm text-gray-800 leading-relaxed">
-              {practice.incipit}
-            </p>
+            <MarkdownText
+              text={practice.incipit}
+              className="font-sans text-sm text-gray-800 leading-relaxed"
+            />
           )}
 
           {practice.messages.length > 0 && (
@@ -110,9 +111,10 @@ export default function PracticePanel({
                   </div>
                 ) : (
                   <div key={msg.key} className="flex justify-start">
-                    <p className="font-sans text-sm text-gray-800 leading-relaxed">
-                      {msg.text}
-                    </p>
+                    <MarkdownText
+                      text={msg.text}
+                      className="font-sans text-sm text-gray-800 leading-relaxed"
+                    />
                   </div>
                 )
               )}

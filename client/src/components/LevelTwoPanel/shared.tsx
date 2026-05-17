@@ -1,3 +1,4 @@
+import ReactMarkdown from "react-markdown";
 import type { Language } from "../../types";
 
 export type Mode = "comprehension" | "practice";
@@ -21,4 +22,24 @@ export function categoryLabel(cat: string, language: Language) {
 
 export function ErrorText({ language }: { language: Language }) {
   return <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>;
+}
+
+export function MarkdownText({ text, className }: { text: string; className?: string }) {
+  return (
+    <div className={className}>
+      <ReactMarkdown
+        components={{
+          p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
+          strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+          em: ({ children }) => <em className="italic">{children}</em>,
+          ul: ({ children }) => <ul className="list-disc list-inside mb-1 space-y-0.5">{children}</ul>,
+          ol: ({ children }) => <ol className="list-decimal list-inside mb-1 space-y-0.5">{children}</ol>,
+          li: ({ children }) => <li>{children}</li>,
+          code: ({ children }) => <code className="bg-gray-100 rounded px-1 text-xs">{children}</code>,
+        }}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
 }

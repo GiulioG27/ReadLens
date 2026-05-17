@@ -9,7 +9,7 @@ import { useTabScroller } from "../../hooks/useTabScroller";
 import { onActivationKey } from "../../lib/a11y";
 import PromptBadgeList from "./PromptBadgeList";
 import CustomQuestionInput from "./CustomQuestionInput";
-import { ErrorText } from "./shared";
+import { ErrorText, MarkdownText } from "./shared";
 
 function truncatePrompt(text: string, max = 22) {
   return text.length > max ? text.slice(0, max) + "…" : text;
@@ -38,9 +38,16 @@ export default function ComprehensionPanel({
   onPromptSubmit,
   pastInteractions,
 }: ComprehensionPanelProps) {
-  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(null);
-  const { containerRef, canScrollLeft, canScrollRight, updateScrollState, scrollTabs } =
-    useTabScroller(pastInteractions.length);
+  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(
+    null,
+  );
+  const {
+    containerRef,
+    canScrollLeft,
+    canScrollRight,
+    updateScrollState,
+    scrollTabs,
+  } = useTabScroller(pastInteractions.length);
 
   useEffect(() => {
     setSelectedPastIndex(null);
@@ -54,13 +61,14 @@ export default function ComprehensionPanel({
     <>
       {pastInteractions.length > 0 && (
         <div className="flex items-center gap-1 pb-0.5">
-          <button
-            onClick={() => scrollTabs("left")}
-            disabled={!canScrollLeft}
-            className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default"
-          >
-            <ChevronLeft className="h-3 w-3" />
-          </button>
+          {canScrollLeft && (
+            <button
+              onClick={() => scrollTabs("left")}
+              className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default"
+            >
+              <ChevronLeft className="h-3 w-3" />
+            </button>
+          )}
           <div
             ref={containerRef}
             onScroll={updateScrollState}
@@ -90,38 +98,48 @@ export default function ComprehensionPanel({
                   : "bg-muted text-muted-foreground border-transparent hover:border-border hover:bg-muted/80"
               }`}
             >
-              {respond.submittedPrompt ? truncatePrompt(respond.submittedPrompt) : "…"}
+              {respond.submittedPrompt
+                ? truncatePrompt(respond.submittedPrompt)
+                : "…"}
             </button>
           </div>
-          <button
-            onClick={() => scrollTabs("right")}
-            disabled={!canScrollRight}
-            className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default"
-          >
-            <ChevronRight className="h-3 w-3" />
-          </button>
+          {canScrollRight && (
+            <button
+              onClick={() => scrollTabs("right")}
+              className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default"
+            >
+              <ChevronRight className="h-3 w-3" />
+            </button>
+          )}
         </div>
       )}
 
       {selectedPastIndex !== null ? (
         <>
           <div>
-            <Badge variant="default" className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default">
+            <Badge
+              variant="default"
+              className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default"
+            >
               {pastInteractions[selectedPastIndex].prompt}
             </Badge>
           </div>
           <div className="font-sans text-sm text-gray-800 leading-relaxed">
-            {pastInteractions[selectedPastIndex].error
-              ? <ErrorText language={language} />
-              : <p>{pastInteractions[selectedPastIndex].result?.text}</p>
-            }
+            {pastInteractions[selectedPastIndex].error ? (
+              <ErrorText language={language} />
+            ) : (
+              <MarkdownText text={pastInteractions[selectedPastIndex].result?.text ?? ""} />
+            )}
           </div>
         </>
       ) : (
         <>
           {respond.submittedPrompt && (respond.loading || respond.result) && (
             <div>
-              <Badge variant="default" className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default">
+              <Badge
+                variant="default"
+                className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default"
+              >
                 {respond.submittedPrompt}
               </Badge>
             </div>
@@ -129,12 +147,15 @@ export default function ComprehensionPanel({
 
           {respond.loading && <Skeleton count={3} />}
 
-          {respond.error && !respond.loading && <ErrorText language={language} />}
+          {respond.error && !respond.loading && (
+            <ErrorText language={language} />
+          )}
 
           {respond.result && !respond.loading && (
-            <p className="font-sans text-sm text-gray-800 leading-relaxed">
-              {respond.result.text}
-            </p>
+            <MarkdownText
+              text={respond.result.text}
+              className="font-sans text-sm text-gray-800 leading-relaxed"
+            />
           )}
         </>
       )}
@@ -145,13 +166,15 @@ export default function ComprehensionPanel({
 
       {respond.result && !respond.loading && hasAnswerForCurrentCategory && (
         <PromptBadgeList
-          prompts={respond.result.followUpPrompts[language].map((label) => ({ label }))}
+          prompts={respond.result.followUpPrompts[language].map((label) => ({
+            label,
+          }))}
           onSelect={onPromptSubmit}
         />
       )}
 
-      {!respond.loading && (
-        !customQ.isOpen ? (
+      {!respond.loading &&
+        (!customQ.isOpen ? (
           <Badge
             variant="outline"
             role="button"
@@ -160,7 +183,9 @@ export default function ComprehensionPanel({
             onKeyDown={onActivationKey(customQ.open)}
             className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
           >
-            {language === "it" ? "Ho un'altra domanda…" : "I have a different question…"}
+            {language === "it"
+              ? "Ho un'altra domanda…"
+              : "I have a different question…"}
           </Badge>
         ) : (
           <CustomQuestionInput
@@ -172,8 +197,7 @@ export default function ComprehensionPanel({
             onSubmit={() => onPromptSubmit(customQ.value.trim())}
             onClose={customQ.close}
           />
-        )
-      )}
+        ))}
     </>
   );
 }

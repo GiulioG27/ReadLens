@@ -75,7 +75,7 @@ export function useTextSelection(
 
       const rawText = sel.toString();
       const selectedText = rawText.trim();
-      if (!selectedText) return;
+      if (!selectedText || !/\p{L}/u.test(selectedText)) return;
 
       const range = sel.getRangeAt(0);
       const articleEl = articleRef.current;
