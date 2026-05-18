@@ -1,8 +1,13 @@
+import { mockApiPost } from "./mockApi";
+
+const MOCK_API = true; // set to false to use the real backend
+
 export async function apiPost<T>(
   path: string,
   body: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
+  if (MOCK_API) return mockApiPost(path, body) as Promise<T>;
   const res = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

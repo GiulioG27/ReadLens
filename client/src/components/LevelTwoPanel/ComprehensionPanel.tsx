@@ -61,14 +61,12 @@ export default function ComprehensionPanel({
     <>
       {pastInteractions.length > 0 && (
         <div className="flex items-center gap-1 pb-0.5">
-          {canScrollLeft && (
-            <button
-              onClick={() => scrollTabs("left")}
-              className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default"
-            >
-              <ChevronLeft className="h-3 w-3" />
-            </button>
-          )}
+          <button
+            onClick={() => scrollTabs("left")}
+            className={`shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default ${canScrollLeft ? "" : "invisible"}`}
+          >
+            <ChevronLeft className="h-3 w-3" />
+          </button>
           <div
             ref={containerRef}
             onScroll={updateScrollState}
@@ -103,14 +101,12 @@ export default function ComprehensionPanel({
                 : "…"}
             </button>
           </div>
-          {canScrollRight && (
-            <button
-              onClick={() => scrollTabs("right")}
-              className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default"
-            >
-              <ChevronRight className="h-3 w-3" />
-            </button>
-          )}
+          <button
+            onClick={() => scrollTabs("right")}
+            className={`shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default ${canScrollRight ? "" : "invisible"}`}
+          >
+            <ChevronRight className="h-3 w-3" />
+          </button>
         </div>
       )}
 

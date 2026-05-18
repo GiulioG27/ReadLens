@@ -3,7 +3,7 @@ import type { TextSelection } from "./useTextSelection";
 import type { Language } from "../types";
 import { apiPost } from "../lib/api";
 
-type ChatMessage =
+export type ChatMessage =
   | { role: "user"; text: string; key: number }
   | { role: "feedback"; text: string; key: number };
 
@@ -17,7 +17,15 @@ interface PracticeSessionState {
   error: boolean;
 }
 
+export type PastPracticeSession = {
+  prompt: string;
+  incipit: string | null;
+  messages: ChatMessage[];
+  error: boolean;
+};
+
 export interface UsePracticeSessionReturn extends PracticeSessionState {
+  pastSessions: PastPracticeSession[];
   startExercise: (promptText: string, category: string) => Promise<void>;
   submitAnswer: (userAnswer: string) => Promise<void>;
   reset: () => void;
@@ -36,17 +44,28 @@ export function usePracticeSession(
   language: Language,
 ): UsePracticeSessionReturn {
   const [state, setState] = useState<PracticeSessionState>(INITIAL_STATE);
+  const [pastSessions, setPastSessions] = useState<PastPracticeSession[]>([]);
   const conversationIdRef = useRef<string | undefined>(undefined);
   const keyRef = useRef(0);
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
 
   const reset = useCallback(() => {
     conversationIdRef.current = undefined;
     keyRef.current = 0;
     setState(INITIAL_STATE);
+    setPastSessions([]);
   }, []);
 
   const startExercise = useCallback(
     async (promptText: string, category: string) => {
+      const current = latestStateRef.current;
+      if (current.submittedPrompt !== null) {
+        setPastSessions((prev) => [
+          ...prev,
+          { prompt: current.submittedPrompt!, incipit: current.incipit, messages: current.messages, error: current.error },
+        ]);
+      }
       conversationIdRef.current = undefined;
       setState({
         phase: "loading-incipit",
@@ -98,5 +117,5 @@ export function usePracticeSession(
     [language],
   );
 
-  return { ...state, startExercise, submitAnswer, reset };
+  return { ...state, pastSessions, startExercise, submitAnswer, reset };
 }

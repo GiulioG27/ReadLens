@@ -26,7 +26,12 @@ function computePosition(rect: DOMRect) {
   const vertical = showBelow
     ? { top: rect.bottom + GAP - HEADER_HEIGHT }
     : { bottom: window.innerHeight - rect.top + GAP };
-  return { position: "absolute" as const, left, width: POPOVER_WIDTH, ...vertical };
+  return {
+    position: "absolute" as const,
+    left,
+    width: POPOVER_WIDTH,
+    ...vertical,
+  };
 }
 
 export default function SelectionPopover({
@@ -42,7 +47,10 @@ export default function SelectionPopover({
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
-  const { response, loading, error } = useMinimalExplanation(selection, language);
+  const { response, loading, error } = useMinimalExplanation(
+    selection,
+    language,
+  );
 
   // Sync liveRect when selection changes
   useEffect(() => {
@@ -61,7 +69,7 @@ export default function SelectionPopover({
     return () => window.removeEventListener("scroll", handleScroll);
   }, [selection]);
 
-  useClickOutside(popoverRef, onClose, { enabled: !!selection });
+  useClickOutside(popoverRef, onClose, { enabled: !!selection }); //enables only if there's a selection
 
   if (!selection || !liveRect) return null;
 
@@ -80,7 +88,10 @@ export default function SelectionPopover({
       >
         <Card className="shadow-lg p-0">
           <CardContent className="p-3 flex flex-col gap-1.5">
-            <Badge variant="secondary" className="self-start text-xs uppercase tracking-wide">
+            <Badge
+              variant="secondary"
+              className="self-start text-xs uppercase tracking-wide"
+            >
               {label}
             </Badge>
             {loading ? (
