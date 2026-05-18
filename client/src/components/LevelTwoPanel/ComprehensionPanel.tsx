@@ -1,19 +1,14 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import type { Language } from "../../types";
 import type { UseRespondReturn, PastInteraction } from "../../hooks/useRespond";
 import type { UseCustomQuestionReturn } from "../../hooks/useCustomQuestion";
-import { useTabScroller } from "../../hooks/useTabScroller";
 import { onActivationKey } from "../../lib/a11y";
 import PromptBadgeList from "./PromptBadgeList";
 import CustomQuestionInput from "./CustomQuestionInput";
 import { ErrorText, MarkdownText } from "./shared";
-
-function truncatePrompt(text: string, max = 22) {
-  return text.length > max ? text.slice(0, max) + "…" : text;
-}
+import TabBar from "./TabBar";
 
 interface ComprehensionPanelProps {
   language: Language;
@@ -38,16 +33,7 @@ export default function ComprehensionPanel({
   onPromptSubmit,
   pastInteractions,
 }: ComprehensionPanelProps) {
-  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(
-    null,
-  );
-  const {
-    containerRef,
-    canScrollLeft,
-    canScrollRight,
-    updateScrollState,
-    scrollTabs,
-  } = useTabScroller(pastInteractions.length);
+  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(null);
 
   useEffect(() => {
     setSelectedPastIndex(null);
@@ -60,54 +46,12 @@ export default function ComprehensionPanel({
   return (
     <>
       {pastInteractions.length > 0 && (
-        <div className="flex items-center gap-1 pb-0.5">
-          <button
-            onClick={() => scrollTabs("left")}
-            className={`shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default ${canScrollLeft ? "" : "invisible"}`}
-          >
-            <ChevronLeft className="h-3 w-3" />
-          </button>
-          <div
-            ref={containerRef}
-            onScroll={updateScrollState}
-            className="flex gap-1 overflow-x-scroll flex-1 [&::-webkit-scrollbar]:hidden"
-            style={{ scrollbarWidth: "none" }}
-          >
-            {pastInteractions.map((item, i) => (
-              <button
-                key={i}
-                onClick={() => setSelectedPastIndex(i)}
-                title={item.prompt}
-                className={`shrink-0 px-2.5 py-1 text-xs rounded-t-md border border-b-0 max-w-[120px] truncate transition-colors ${
-                  selectedPastIndex === i
-                    ? "bg-background text-foreground border-border"
-                    : "bg-muted text-muted-foreground border-transparent hover:border-border hover:bg-muted/80"
-                }`}
-              >
-                {truncatePrompt(item.prompt)}
-              </button>
-            ))}
-            <button
-              onClick={() => setSelectedPastIndex(null)}
-              title={respond.submittedPrompt ?? ""}
-              className={`shrink-0 px-2.5 py-1 text-xs rounded-t-md border border-b-0 max-w-[120px] truncate transition-colors ${
-                selectedPastIndex === null
-                  ? "bg-background text-foreground border-border"
-                  : "bg-muted text-muted-foreground border-transparent hover:border-border hover:bg-muted/80"
-              }`}
-            >
-              {respond.submittedPrompt
-                ? truncatePrompt(respond.submittedPrompt)
-                : "…"}
-            </button>
-          </div>
-          <button
-            onClick={() => scrollTabs("right")}
-            className={`shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-default ${canScrollRight ? "" : "invisible"}`}
-          >
-            <ChevronRight className="h-3 w-3" />
-          </button>
-        </div>
+        <TabBar
+          tabs={pastInteractions.map((item) => ({ label: item.prompt }))}
+          currentLabel={respond.submittedPrompt ?? ""}
+          selectedIndex={selectedPastIndex}
+          onSelect={setSelectedPastIndex}
+        />
       )}
 
       {selectedPastIndex !== null ? (

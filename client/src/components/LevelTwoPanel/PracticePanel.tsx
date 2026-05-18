@@ -1,19 +1,14 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import type { Language } from "../../types";
 import type { UsePracticeSessionReturn } from "../../hooks/usePracticeSession";
 import type { UsePracticePromptsReturn } from "../../hooks/usePracticePrompts";
-import { useTabScroller } from "../../hooks/useTabScroller";
 import { onActivationKey } from "../../lib/a11y";
 import PromptBadgeList from "./PromptBadgeList";
 import CustomQuestionInput from "./CustomQuestionInput";
 import { ErrorText, MarkdownText } from "./shared";
-
-function truncatePrompt(text: string, max = 22) {
-  return text.length > max ? text.slice(0, max) + "…" : text;
-}
+import TabBar from "./TabBar";
 
 const MIN_ANSWER_LENGTH = 3;
 
@@ -51,9 +46,6 @@ export default function PracticePanel({
   const [showAlternativePrompts, setShowAlternativePrompts] = useState(false);
   const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(null);
 
-  const { containerRef, canScrollLeft, canScrollRight, updateScrollState, scrollTabs } =
-    useTabScroller(practice.pastSessions.length);
-
   useEffect(() => {
     setSelectedPastIndex(null);
   }, [practice.pastSessions.length]);
@@ -85,52 +77,12 @@ export default function PracticePanel({
   return (
     <>
       {practice.pastSessions.length > 0 && (
-        <div className="flex items-center gap-1 pb-0.5">
-          <button
-            onClick={() => scrollTabs("left")}
-            className={`shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors ${canScrollLeft ? "" : "invisible"}`}
-          >
-            <ChevronLeft className="h-3 w-3" />
-          </button>
-          <div
-            ref={containerRef}
-            onScroll={updateScrollState}
-            className="flex gap-1 overflow-x-scroll flex-1 [&::-webkit-scrollbar]:hidden"
-            style={{ scrollbarWidth: "none" }}
-          >
-            {practice.pastSessions.map((s, i) => (
-              <button
-                key={i}
-                onClick={() => setSelectedPastIndex(i)}
-                title={s.prompt}
-                className={`shrink-0 px-2.5 py-1 text-xs rounded-t-md border border-b-0 max-w-[120px] truncate transition-colors ${
-                  selectedPastIndex === i
-                    ? "bg-background text-foreground border-border"
-                    : "bg-muted text-muted-foreground border-transparent hover:border-border hover:bg-muted/80"
-                }`}
-              >
-                {truncatePrompt(s.prompt)}
-              </button>
-            ))}
-            <button
-              onClick={() => setSelectedPastIndex(null)}
-              title={practice.submittedPrompt ?? ""}
-              className={`shrink-0 px-2.5 py-1 text-xs rounded-t-md border border-b-0 max-w-[120px] truncate transition-colors ${
-                selectedPastIndex === null
-                  ? "bg-background text-foreground border-border"
-                  : "bg-muted text-muted-foreground border-transparent hover:border-border hover:bg-muted/80"
-              }`}
-            >
-              {practice.submittedPrompt ? truncatePrompt(practice.submittedPrompt) : "…"}
-            </button>
-          </div>
-          <button
-            onClick={() => scrollTabs("right")}
-            className={`shrink-0 p-0.5 text-muted-foreground hover:text-foreground transition-colors ${canScrollRight ? "" : "invisible"}`}
-          >
-            <ChevronRight className="h-3 w-3" />
-          </button>
-        </div>
+        <TabBar
+          tabs={practice.pastSessions.map((s) => ({ label: s.prompt }))}
+          currentLabel={practice.submittedPrompt ?? ""}
+          selectedIndex={selectedPastIndex}
+          onSelect={setSelectedPastIndex}
+        />
       )}
 
       {selectedPastIndex !== null ? (
