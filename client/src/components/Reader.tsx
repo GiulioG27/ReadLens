@@ -116,12 +116,14 @@ function SplitParagraph({
 
 export default function Reader({
   doc = text,
-  language = "it",
+  language = "en",
   onLanguageChange,
+  userId,
 }: {
   doc?: TextDocument;
   language?: Language;
   onLanguageChange?: (language: Language) => void;
+  userId?: string;
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const paraData = useMemo(() => buildParaData(doc.content), [doc.content]);

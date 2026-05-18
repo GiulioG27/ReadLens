@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// LLM conversation history (multi-turn comprehension chat)
+model Conversation {
+  id        String    @id
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  role           String
+  content        String
+  createdAt      DateTime     @default(now())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+}
+
+model Annotation {
+  id           String        @id @default(uuid())
+  userId       String
+  selection    String
+  startOffset  Int
+  endOffset    Int
+  createdAt    DateTime      @default(now())
+  interactions Interaction[]
+}
+
+model Interaction {
+  id           String     @id @default(uuid())
+  annotationId String
+  annotation   Annotation @relation(fields: [annotationId], references: [id], onDelete: Cascade)
+  mode         String     // "comprehension" | "practice"
+  prompt       String
+  response     String
+  userAnswer   String?    // practice mode only
+  feedback     String?    // practice mode only
+  createdAt    DateTime   @default(now())
+}

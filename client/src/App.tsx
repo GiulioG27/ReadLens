@@ -4,13 +4,27 @@ import type { Language } from "./types";
 
 export default function App() {
   const [language, setLanguage] = useState<Language>(
-    () => (sessionStorage.getItem("language") as Language) ?? "it"
+    () => (localStorage.getItem("language") as Language) ?? "en"
   );
 
+  const [userId] = useState<string>(() => {
+    const existing = localStorage.getItem("userId");
+    if (existing) return existing;
+    const id = crypto.randomUUID();
+    localStorage.setItem("userId", id);
+    return id;
+  });
+
   function handleLanguageChange(language: Language) {
-    sessionStorage.setItem("language", language);
+    localStorage.setItem("language", language);
     setLanguage(language);
   }
 
-  return <Reader language={language} onLanguageChange={handleLanguageChange} />;
+  return (
+    <Reader
+      language={language}
+      onLanguageChange={handleLanguageChange}
+      userId={userId}
+    />
+  );
 }

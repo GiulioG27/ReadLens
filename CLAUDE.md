@@ -15,6 +15,9 @@ The panel has two modes: **Comprensione** (comprehension) for exploration questi
 
 - **Backend**: Node.js + Express + TypeScript (`backend/`)
 - **Frontend**: React + TypeScript + Vite (`client/`)
+- **Database**: PostgreSQL — database name `readingtool`
+- **ORM**: Prisma (v7) — schema at `backend/prisma/schema.prisma`, generated client at `backend/src/generated/prisma/`
+- **LLM**: OpenAI API (model `gpt-4o-mini`)
 - **Package manager**: npm workspaces (root `package.json`)
 
 ## Commands
@@ -33,6 +36,18 @@ npm run dev:client
 npm run build --workspace=backend
 npm run build --workspace=client
 ```
+
+## Prisma
+
+```bash
+# After changing backend/prisma/schema.prisma:
+cd backend
+npx prisma migrate dev --name <description>   # applies migration + regenerates client
+npx prisma generate                            # regenerate client only (no migration)
+npx prisma studio                              # open database GUI
+```
+
+The Prisma config lives in `backend/prisma.config.ts`. The `DATABASE_URL` env var must be set in `backend/.env`.
 
 ## Documentation
 

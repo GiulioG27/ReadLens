@@ -187,4 +187,3 @@ Proporzionale alla complessità della domanda. Risponde alla domanda specifica s
 
 - Il sistema deve rilevare la selezione di una singola parola tramite doppio click
 - Per il prompt "Termini alternativi" il sistema deve generare bottoni di confronto per ciascuna alternativa menzionata nella risposta
-- **Navigazione tra interazioni — Tab**: il sistema deve mostrare una barra delle tab in cima al pannello a partire dalla prima interazione; ciascuna tab corrisponde a un prompt cliccato o a una domanda libera; la tab attiva mostra il nome completo, le inattive il nome abbreviato con `…`; le tab sono navigabili con scroll orizzontale quando eccedono lo spazio; il click su una tab inattiva mostra la risposta corrispondente
