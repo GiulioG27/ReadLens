@@ -173,6 +173,7 @@ export default function Reader({
         language={language}
         onClose={clearSelection}
         onExpand={handleExpand}
+        userId={userId ?? ""}
       />
       <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <span className="text-sm text-gray-500 font-sans tracking-wide truncate">

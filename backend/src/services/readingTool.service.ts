@@ -2,6 +2,7 @@ import { z } from "zod";
 import { randomUUID } from "crypto";
 import { llmClient } from "../llm/client";
 import { conversationRepository } from "../repositories/conversationRepository";
+import { annotationRepository } from "../repositories/annotationRepository";
 import minimalResp_template from "../llm/prompts/minimalResponse";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
@@ -178,16 +179,30 @@ Practice prompt: "${options.prompt}"`;
 
 export const readingToolService = {
   async getMinimalResponse(
-    minimalResponse: Pick<SelectionOptions, "selectedText" | "surroundingContext">,
-  ): Promise<MinimalResponseResult> {
-    return llmClient.generateStructured({
+    input: Pick<SelectionOptions, "selectedText" | "surroundingContext"> & {
+      userId: string;
+      startOffset: number;
+      endOffset: number;
+    },
+  ): Promise<MinimalResponseResult & { annotationId: string }> {
+    const minimalResponse = await llmClient.generateStructured({
       model: "gpt-4o-mini",
       systemPrompt: minimalResp_template,
-      userPrompt: buildMinimalPrompt(minimalResponse),
+      userPrompt: buildMinimalPrompt(input),
       schema: MinimalResponseSchema,
       schemaName: "minimal_response",
       temperature: 0.2,
     });
+
+    const annotation = await annotationRepository.create({
+      userId: input.userId,
+      selection: input.selectedText,
+      startOffset: input.startOffset,
+      endOffset: input.endOffset,
+      minimalResponse,
+    });
+
+    return { ...minimalResponse, annotationId: annotation.id };
   },
 
   async classify(options: SelectionOptions): Promise<ClassifyResult> {

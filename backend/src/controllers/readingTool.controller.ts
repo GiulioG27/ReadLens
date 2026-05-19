@@ -42,6 +42,9 @@ const ReadingToolRequestSchema = z.object({
 const MinimalRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
   surroundingContext: z.string().min(1).max(3000),
+  userId: z.string().min(1),
+  startOffset: z.number().int().nonnegative(),
+  endOffset: z.number().int().nonnegative(),
 });
 
 export async function minimalHandler(

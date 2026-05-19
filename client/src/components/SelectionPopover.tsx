@@ -39,15 +39,17 @@ export default function SelectionPopover({
   language,
   onClose,
   onExpand,
+  userId,
 }: {
   selection: TextSelection | null;
   language: Language;
   onClose: () => void;
   onExpand: () => void;
+  userId: string;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
-  const { responses, loading, error } = useMinimalExplanation(selection);
+  const { responses, loading, error } = useMinimalExplanation(selection, userId);
 
   // Sync liveRect when selection changes
   useEffect(() => {

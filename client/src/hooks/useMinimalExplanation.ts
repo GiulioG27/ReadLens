@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
 import { apiPost } from "../lib/api";
 
-interface MinimalApiResponse { it: string; en: string }
+interface MinimalApiResponse { it: string; en: string; annotationId: string }
 
 export function useMinimalExplanation(
   selection: TextSelection | null,
+  userId: string,
 ): { responses: MinimalApiResponse | null; loading: boolean; error: boolean } {
   const [responses, setResponses] = useState<MinimalApiResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -13,9 +14,11 @@ export function useMinimalExplanation(
 
   const selectedText = selection?.selectedText ?? null;
   const context = selection?.context ?? null;
+  const startOffset = selection?.absoluteStart ?? null;
+  const endOffset = selection?.absoluteEnd ?? null;
 
   useEffect(() => {
-    if (selectedText === null) {
+    if (selectedText === null || startOffset === null || endOffset === null) {
       setResponses(null);
       setError(false);
       return;
@@ -24,12 +27,18 @@ export function useMinimalExplanation(
     setLoading(true);
     setResponses(null);
     setError(false);
-    apiPost<MinimalApiResponse>("/api/minimal", { selectedText, surroundingContext: context })
+    apiPost<MinimalApiResponse>("/api/minimal", {
+      selectedText,
+      surroundingContext: context,
+      userId,
+      startOffset,
+      endOffset,
+    })
       .then((data) => { if (!cancelled) setResponses(data); })
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [selectedText, context]);
+  }, [selectedText, context, startOffset, endOffset, userId]);
 
   return { responses, loading, error };
 }
