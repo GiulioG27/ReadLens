@@ -117,7 +117,7 @@ function SplitParagraph({
 }: {
   para: { content: string; start: number };
   paraIndex: number;
-  expandedState: { selection: TextSelection; splitOffset: number };
+  expandedState: { selection: TextSelection; splitOffset: number; annotationId?: string };
   language: Language;
   annotations: AnnotationData[];
   onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
@@ -165,6 +165,7 @@ function SplitParagraph({
         <InlinePanel
           selection={expandedState.selection}
           language={language}
+          annotationId={expandedState.annotationId}
           onClose={onClose}
         />
       </div>
@@ -273,7 +274,7 @@ export default function Reader({
     paraData,
     doc.content,
   );
-  const { annotations, addAnnotation } = useAnnotations(userId ?? "");
+  const { annotations, addAnnotation, refetch } = useAnnotations(userId ?? "");
   const pendingAnnotationRef = useRef<AnnotationData | null>(null);
 
   const effectiveSelection = useMemo(() => {
@@ -288,6 +289,7 @@ export default function Reader({
   const [expandedState, setExpandedState] = useState<{
     selection: TextSelection;
     splitOffset: number;
+    annotationId?: string;
   } | null>(null);
   const [activeAnnotation, setActiveAnnotation] = useState<{
     annotation: AnnotationData;
@@ -322,7 +324,11 @@ export default function Reader({
       articleRef.current,
       paraData,
     );
-    setExpandedState({ selection: effectiveSelection, splitOffset });
+    setExpandedState({
+      selection: effectiveSelection,
+      splitOffset,
+      annotationId: pendingAnnotationRef.current?.id,
+    });
     clearSelection();
   }
 
@@ -334,6 +340,7 @@ export default function Reader({
   function handlePanelClose() {
     commitPending();
     setExpandedState(null);
+    refetch();
   }
 
   function handleAnnotationClick(annotation: AnnotationData, rect: DOMRect) {

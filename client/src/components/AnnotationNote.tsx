@@ -36,6 +36,20 @@ export default function AnnotationNote({
           <p className="font-sans text-sm text-gray-700 leading-relaxed">
             {annotation.minimalResponse[language]}
           </p>
+          {annotation.interactions && annotation.interactions.length > 0 && (
+            <div className="mt-1 flex flex-col gap-3 border-t border-gray-100 pt-3">
+              {annotation.interactions.map((interaction) => (
+                <div key={interaction.id} className="flex flex-col gap-1">
+                  <p className="font-sans text-xs text-gray-400 font-medium">
+                    {interaction.prompt}
+                  </p>
+                  <p className="font-sans text-sm text-gray-700 leading-relaxed">
+                    {interaction.response}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

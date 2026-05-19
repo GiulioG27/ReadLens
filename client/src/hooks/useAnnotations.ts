@@ -5,6 +5,16 @@ import type { AnnotationData } from "../types";
 export function useAnnotations(userId: string) {
   const [annotations, setAnnotations] = useState<AnnotationData[]>([]);
 
+  const refetch = useCallback(() => {
+    if (!userId) return;
+    apiGet<AnnotationData[]>(`/api/annotations?userId=${encodeURIComponent(userId)}`)
+      .then(setAnnotations)
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === "AbortError") return;
+        console.error("Failed to load annotations:", err);
+      });
+  }, [userId]);
+
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
@@ -24,5 +34,5 @@ export function useAnnotations(userId: string) {
     setAnnotations((prev) => [ann, ...prev]);
   }, []);
 
-  return { annotations, addAnnotation };
+  return { annotations, addAnnotation, refetch };
 }

@@ -107,7 +107,11 @@ export function useTextSelection(
 
       const rect = range.getBoundingClientRect();
       const newSelection: TextSelection = { selectedText, context, absoluteStart, absoluteEnd, rect };
-      setSelection(newSelection);
+      setSelection((prev) =>
+        prev?.absoluteStart === absoluteStart && prev?.absoluteEnd === absoluteEnd
+          ? prev
+          : newSelection,
+      );
       if (import.meta.env.DEV) console.log("selection:", newSelection);
     };
 

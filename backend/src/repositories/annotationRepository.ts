@@ -14,8 +14,17 @@ export const annotationRepository = {
   async findByUserId(userId: string) {
     return prisma.annotation.findMany({
       where: { userId },
-      include: { interactions: true },
+      include: { interactions: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
     });
+  },
+
+  async createInteraction(data: {
+    annotationId: string;
+    mode: string;
+    prompt: string;
+    response: string;
+  }) {
+    return prisma.interaction.create({ data });
   },
 };

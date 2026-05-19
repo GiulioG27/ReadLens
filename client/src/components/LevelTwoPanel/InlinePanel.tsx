@@ -18,10 +18,12 @@ import type { Mode } from "./shared";
 export default function LevelTwoPanel({
   selection,
   language,
+  annotationId,
   onClose,
 }: {
   selection: TextSelection;
   language: Language;
+  annotationId?: string;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -29,7 +31,7 @@ export default function LevelTwoPanel({
   const practiceInputRef = useRef<HTMLTextAreaElement>(null);
 
   const { result, loading, error: classifyError } = useClassification(selection, language);
-  const respond = useRespond(selection, language);
+  const respond = useRespond(selection, language, annotationId);
   const customQ = useCustomQuestion();
   const practice = usePracticeSession(selection, language);
 

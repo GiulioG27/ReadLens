@@ -73,6 +73,7 @@ export type RespondOptions = {
   category: ClassificationCategory;
   prompt: string;
   conversationId?: string;
+  annotationId?: string;
   language: Language;
 };
 
@@ -238,6 +239,15 @@ export const readingToolService = {
       { role: "user", content: userMessage },
       { role: "assistant", content: result.text },
     ]);
+
+    if (options.annotationId) {
+      await annotationRepository.createInteraction({
+        annotationId: options.annotationId,
+        mode: "comprehension",
+        prompt: options.prompt,
+        response: result.text,
+      });
+    }
 
     return { conversationId, ...result };
   },

@@ -33,6 +33,7 @@ export interface UseRespondReturn extends RespondState {
 export function useRespond(
   selection: TextSelection,
   language: Language,
+  annotationId?: string,
 ): UseRespondReturn {
   const [result, setResult] = useState<RespondResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -70,6 +71,7 @@ export function useRespond(
           category,
           prompt: promptText,
           conversationId: conversationIdRef.current,
+          annotationId,
           language,
         });
         conversationIdRef.current = data.conversationId;
@@ -80,7 +82,7 @@ export function useRespond(
         setLoading(false);
       }
     },
-    [selection, language, submittedPrompt, result, error, respondCategory],
+    [selection, language, annotationId, submittedPrompt, result, error, respondCategory],
   );
 
   return { result, loading, error, submittedPrompt, respondCategory, pastInteractions, submit, reset };
