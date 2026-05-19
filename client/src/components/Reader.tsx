@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { text } from "../data/text";
 import { useTextSelection } from "../hooks/useTextSelection";
 import type { TextSelection } from "../hooks/useTextSelection";
+import { useAnnotations } from "../hooks/useAnnotations";
 import SelectionPopover from "./SelectionPopover";
 import InlinePanel from "./LevelTwoPanel/InlinePanel";
+import AnnotationNote from "./AnnotationNote";
 import { Button } from "@/components/ui/button";
-import type { Language, TextDocument } from "../types";
+import type { AnnotationData, Language, TextDocument } from "../types";
 
 export type { Language, TextDocument };
 
@@ -26,15 +29,16 @@ function buildParaData(content: string): { content: string; start: number }[] {
 }
 
 function computeSplitOffset(
-  selection: TextSelection,
+  absoluteEnd: number,
+  rect: DOMRect,
   articleEl: HTMLElement,
   paraData: { content: string; start: number }[],
 ): number {
-  let splitOffset = selection.absoluteEnd;
+  let splitOffset = absoluteEnd;
   const articleRect = articleEl.getBoundingClientRect();
   const caretRange = document.caretRangeFromPoint(
     articleRect.right - 2,
-    selection.rect.bottom - 2,
+    rect.bottom - 2,
   );
   if (caretRange) {
     let node: Node | null = caretRange.startContainer;
@@ -55,10 +59,51 @@ function computeSplitOffset(
       r.setStart(paraEl, 0);
       r.setEnd(caretRange.startContainer, caretRange.startOffset);
       const computed = paraData[paraIndex].start + r.toString().length;
-      if (computed >= selection.absoluteEnd) splitOffset = computed;
+      if (computed >= absoluteEnd) splitOffset = computed;
     }
   }
   return splitOffset;
+}
+
+function renderAnnotatedText(
+  content: string,
+  contentAbsoluteStart: number,
+  annotations: AnnotationData[],
+  onClick: (ann: AnnotationData, rect: DOMRect) => void,
+  excludeId?: string,
+): ReactNode {
+  const contentEnd = contentAbsoluteStart + content.length;
+  const relevant = annotations
+    .filter(
+      (a) =>
+        a.id !== excludeId &&
+        a.startOffset < contentEnd &&
+        a.endOffset > contentAbsoluteStart,
+    )
+    .sort((a, b) => a.startOffset - b.startOffset);
+  if (relevant.length === 0) return content;
+  const nodes: ReactNode[] = [];
+  let pos = 0;
+  for (const ann of relevant) {
+    const localStart = Math.max(0, ann.startOffset - contentAbsoluteStart);
+    const localEnd = Math.min(
+      content.length,
+      ann.endOffset - contentAbsoluteStart,
+    );
+    if (localStart > pos) nodes.push(content.slice(pos, localStart));
+    nodes.push(
+      <span
+        key={ann.id}
+        className="underline decoration-1 decoration-gray-400 cursor-pointer hover:decoration-gray-700"
+        onClick={(e) => onClick(ann, e.currentTarget.getBoundingClientRect())}
+      >
+        {content.slice(localStart, localEnd)}
+      </span>,
+    );
+    pos = localEnd;
+  }
+  if (pos < content.length) nodes.push(content.slice(pos));
+  return nodes;
 }
 
 function SplitParagraph({
@@ -66,12 +111,16 @@ function SplitParagraph({
   paraIndex,
   expandedState,
   language,
+  annotations,
+  onAnnotationClick,
   onClose,
 }: {
   para: { content: string; start: number };
   paraIndex: number;
   expandedState: { selection: TextSelection; splitOffset: number };
   language: Language;
+  annotations: AnnotationData[];
+  onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
   onClose: () => void;
 }) {
   const localOffset = expandedState.splitOffset - para.start;
@@ -93,14 +142,24 @@ function SplitParagraph({
         data-para-index={paraIndex}
         className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}
       >
-        {before.slice(0, selStart)}
+        {renderAnnotatedText(
+          before.slice(0, selStart),
+          para.start,
+          annotations,
+          onAnnotationClick,
+        )}
         <span
           className="py-[0.4em] [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
           style={{ backgroundColor: "var(--selection-bg)" }}
         >
           {before.slice(selStart, selEnd)}
         </span>
-        {before.slice(selEnd)}
+        {renderAnnotatedText(
+          before.slice(selEnd),
+          para.start + selEnd,
+          annotations,
+          onAnnotationClick,
+        )}
       </p>
       <div className="mt-2">
         <InlinePanel
@@ -109,7 +168,89 @@ function SplitParagraph({
           onClose={onClose}
         />
       </div>
-      {after && <p className={`mt-5 ${PARA_CLASS}`}>{after}</p>}
+      {after && (
+        <p className={`mt-5 ${PARA_CLASS}`}>
+          {renderAnnotatedText(
+            after,
+            expandedState.splitOffset,
+            annotations,
+            onAnnotationClick,
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SplitParagraphWithAnnotation({
+  para,
+  paraIndex,
+  annotation,
+  splitOffset,
+  language,
+  annotations,
+  onAnnotationClick,
+  onClose,
+}: {
+  para: { content: string; start: number };
+  paraIndex: number;
+  annotation: AnnotationData;
+  splitOffset: number;
+  language: Language;
+  annotations: AnnotationData[];
+  onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
+  onClose: () => void;
+}) {
+  const localSplit = splitOffset - para.start;
+  const localAnnStart = annotation.startOffset - para.start;
+  const localAnnEnd = Math.min(localSplit, annotation.endOffset - para.start);
+  const before = para.content.slice(0, localSplit);
+  const after = para.content.slice(localSplit);
+
+  return (
+    <div>
+      <p
+        data-para-index={paraIndex}
+        className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}
+      >
+        {renderAnnotatedText(
+          before.slice(0, localAnnStart),
+          para.start,
+          annotations,
+          onAnnotationClick,
+          annotation.id,
+        )}
+        {localAnnEnd > localAnnStart && (
+          <span className="underline decoration-2 decoration-gray-700">
+            {before.slice(localAnnStart, localAnnEnd)}
+          </span>
+        )}
+        {renderAnnotatedText(
+          before.slice(localAnnEnd),
+          para.start + localAnnEnd,
+          annotations,
+          onAnnotationClick,
+          annotation.id,
+        )}
+      </p>
+      <div className="mt-2">
+        <AnnotationNote
+          annotation={annotation}
+          language={language}
+          onClose={onClose}
+        />
+      </div>
+      {after && (
+        <p className={`mt-5 ${PARA_CLASS}`}>
+          {renderAnnotatedText(
+            after,
+            splitOffset,
+            annotations,
+            onAnnotationClick,
+            annotation.id,
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -132,28 +273,87 @@ export default function Reader({
     paraData,
     doc.content,
   );
+  const { annotations, addAnnotation } = useAnnotations(userId ?? "");
+  const pendingAnnotationRef = useRef<AnnotationData | null>(null);
+
+  const effectiveSelection = useMemo(() => {
+    if (!selection) return null;
+    const overlaps = annotations.some(
+      (a) =>
+        selection.absoluteStart < a.endOffset &&
+        selection.absoluteEnd > a.startOffset,
+    );
+    return overlaps ? null : selection;
+  }, [selection, annotations]);
   const [expandedState, setExpandedState] = useState<{
     selection: TextSelection;
     splitOffset: number;
   } | null>(null);
+  const [activeAnnotation, setActiveAnnotation] = useState<{
+    annotation: AnnotationData;
+    paraIndex: number;
+    splitOffset: number;
+  } | null>(null);
+
+  const commitPending = useCallback(() => {
+    if (pendingAnnotationRef.current) {
+      addAnnotation(pendingAnnotationRef.current);
+      pendingAnnotationRef.current = null;
+    }
+  }, [addAnnotation]);
 
   useEffect(() => {
-    if (selection && expandedState) setExpandedState(null);
-  }, [selection]);
+    if (selection) {
+      commitPending();
+      setExpandedState(null);
+      setActiveAnnotation(null);
+    }
+  }, [selection, commitPending]);
+
+  const handleAnnotationCreated = useCallback((ann: AnnotationData) => {
+    pendingAnnotationRef.current = ann;
+  }, []);
 
   function handleExpand() {
-    if (!selection || !articleRef.current) return;
+    if (!effectiveSelection || !articleRef.current) return;
     const splitOffset = computeSplitOffset(
-      selection,
+      effectiveSelection.absoluteEnd,
+      effectiveSelection.rect,
       articleRef.current,
       paraData,
     );
-    setExpandedState({ selection, splitOffset });
+    setExpandedState({ selection: effectiveSelection, splitOffset });
+    clearSelection();
+  }
+
+  function handlePopoverClose() {
+    commitPending();
     clearSelection();
   }
 
   function handlePanelClose() {
+    commitPending();
     setExpandedState(null);
+  }
+
+  function handleAnnotationClick(annotation: AnnotationData, rect: DOMRect) {
+    clearSelection();
+    setExpandedState(null);
+    const paraIndex = paraData.findIndex(
+      (_, i) =>
+        annotation.endOffset > paraData[i].start &&
+        (i === paraData.length - 1 ||
+          annotation.endOffset <= paraData[i + 1].start),
+    );
+    const splitOffset = articleRef.current
+      ? computeSplitOffset(
+          annotation.endOffset,
+          rect,
+          articleRef.current,
+          paraData,
+        )
+      : annotation.endOffset;
+    setActiveAnnotation({ annotation, paraIndex, splitOffset });
   }
 
   // Uses index explicitly because look-ahead to paraData[i+1] is needed
@@ -169,11 +369,12 @@ export default function Reader({
   return (
     <div className="min-h-screen bg-[#faf9f6]">
       <SelectionPopover
-        selection={selection}
+        selection={effectiveSelection}
         language={language}
-        onClose={clearSelection}
+        onClose={handlePopoverClose}
         onExpand={handleExpand}
         userId={userId ?? ""}
+        onAnnotationCreated={handleAnnotationCreated}
       />
       <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
@@ -222,11 +423,30 @@ export default function Reader({
                   paraIndex={i}
                   expandedState={expandedState}
                   language={language}
+                  annotations={annotations}
+                  onAnnotationClick={handleAnnotationClick}
                   onClose={handlePanelClose}
+                />
+              ) : i === activeAnnotation?.paraIndex && activeAnnotation ? (
+                <SplitParagraphWithAnnotation
+                  key={i}
+                  para={para}
+                  paraIndex={i}
+                  annotation={activeAnnotation.annotation}
+                  splitOffset={activeAnnotation.splitOffset}
+                  language={language}
+                  annotations={annotations}
+                  onAnnotationClick={handleAnnotationClick}
+                  onClose={() => setActiveAnnotation(null)}
                 />
               ) : (
                 <p key={i} data-para-index={i} className={PARA_CLASS}>
-                  {para.content}
+                  {renderAnnotatedText(
+                    para.content,
+                    para.start,
+                    annotations,
+                    handleAnnotationClick,
+                  )}
                 </p>
               ),
             )}

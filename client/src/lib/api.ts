@@ -1,6 +1,6 @@
 import { mockApiPost } from "./mockApi";
 
-const MOCK_API = false; // set to false to use the real backend
+const MOCK_API = false;
 
 export async function apiPost<T>(
   path: string,
@@ -14,6 +14,12 @@ export async function apiPost<T>(
     body: JSON.stringify(body),
     signal,
   });
+  if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
+  return res.json() as Promise<T>;
+}
+
+export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(path, { signal });
   if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
   return res.json() as Promise<T>;
 }

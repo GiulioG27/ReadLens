@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
-import type { Language } from "../types";
+import type { AnnotationData, Language } from "../types";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { useMinimalExplanation } from "../hooks/useMinimalExplanation";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,16 +40,29 @@ export default function SelectionPopover({
   onClose,
   onExpand,
   userId,
+  onAnnotationCreated,
 }: {
   selection: TextSelection | null;
   language: Language;
   onClose: () => void;
   onExpand: () => void;
   userId: string;
+  onAnnotationCreated: (ann: AnnotationData) => void;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
   const { responses, loading, error } = useMinimalExplanation(selection, userId);
+
+  useEffect(() => {
+    if (!responses || !selection) return;
+    onAnnotationCreated({
+      id: responses.annotationId,
+      selection: selection.selectedText,
+      startOffset: selection.absoluteStart,
+      endOffset: selection.absoluteEnd,
+      minimalResponse: { it: responses.it, en: responses.en },
+    });
+  }, [responses, selection, onAnnotationCreated]);
 
   // Sync liveRect when selection changes
   useEffect(() => {
