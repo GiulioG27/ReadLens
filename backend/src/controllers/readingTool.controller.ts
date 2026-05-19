@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { readingToolService } from "../services/readingTool.service";
+import { annotationService } from "../services/annotationService";
 import { CategorySchema } from "../domain/classification";
 
 const ExerciseRequestSchema = z.object({
@@ -145,6 +146,30 @@ export async function practicePromptsHandler(
   try {
     const result = await readingToolService.practicePrompts(parsed.data);
     res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+const GetAnnotationsQuerySchema = z.object({
+  userId: z.string().min(1),
+});
+
+export async function getAnnotationsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const parsed = GetAnnotationsQuerySchema.safeParse(req.query);
+
+  if (!parsed.success) {
+    res.status(400).json({ error: "userId query param is required" });
+    return;
+  }
+
+  try {
+    const annotations = await annotationService.getByUserId(parsed.data.userId);
+    res.json(annotations);
   } catch (err) {
     next(err);
   }

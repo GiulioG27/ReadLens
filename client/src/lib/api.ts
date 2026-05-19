@@ -1,6 +1,6 @@
 import { mockApiPost } from "./mockApi";
 
-const MOCK_API = true; // set to false to use the real backend
+const MOCK_API = false; // set to false to use the real backend
 
 export async function apiPost<T>(
   path: string,

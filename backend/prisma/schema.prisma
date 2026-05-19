@@ -24,13 +24,14 @@ model Message {
 }
 
 model Annotation {
-  id           String        @id @default(uuid())
-  userId       String
-  selection    String
-  startOffset  Int
-  endOffset    Int
-  createdAt    DateTime      @default(now())
-  interactions Interaction[]
+  id              String        @id @default(uuid())
+  userId          String
+  selection       String
+  startOffset     Int
+  endOffset       Int
+  minimalResponse Json
+  createdAt       DateTime      @default(now())
+  interactions    Interaction[]
 }
 
 model Interaction {

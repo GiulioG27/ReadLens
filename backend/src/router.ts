@@ -7,6 +7,7 @@ import {
   exerciseHandler,
   feedbackHandler,
   practicePromptsHandler,
+  getAnnotationsHandler,
 } from "./controllers/readingTool.controller";
 
 const router = express.Router();
@@ -35,6 +36,8 @@ router.post("/api/feedback", feedbackHandler);
 
 // selezione + contesto + categoria + lingua → 3 prompt di pratica specifici per il testo selezionato
 router.post("/api/practice-prompts", practicePromptsHandler);
+
+router.get("/api/annotations", getAnnotationsHandler);
 
 // TODO: Logica di retry automatico lato backend (N tentativi configurabile via env)
 
