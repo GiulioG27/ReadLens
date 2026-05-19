@@ -38,7 +38,10 @@ const ReadingToolRequestSchema = z.object({
   language: z.enum(["it", "en"]),
 });
 
-const MinimalRequestSchema = ReadingToolRequestSchema;
+const MinimalRequestSchema = z.object({
+  selectedText: z.string().min(1).max(500),
+  surroundingContext: z.string().min(1).max(3000),
+});
 
 export async function minimalHandler(
   req: Request,

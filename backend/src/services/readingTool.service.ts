@@ -2,8 +2,7 @@ import { z } from "zod";
 import { randomUUID } from "crypto";
 import { llmClient } from "../llm/client";
 import { conversationRepository } from "../repositories/conversationRepository";
-import minimalResp_template_it from "../llm/prompts/minimalResponse_it";
-import minimalResp_template_en from "../llm/prompts/minimalResponse_en";
+import minimalResp_template from "../llm/prompts/minimalResponse";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
 import respondResp_template_it from "../llm/prompts/respond_it";
@@ -15,41 +14,19 @@ import feedback_template_en from "../llm/prompts/feedback_en";
 import { CategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
 import type { Language, SelectionOptions } from "../domain/types";
 
-const INSTRUCTIONS: Record<Language, string> = {
-  it: minimalResp_template_it,
-  en: minimalResp_template_en,
-};
-
-//da pensarci su
-function estimateMaxTokens(selectedText: string): number {
-  const words = selectedText.trim().split(/\s+/).length;
-  const inputTokens = Math.ceil(words / 0.75);
-  return Math.max(20, inputTokens * 2); // 2x l'input, minimo 20
-}
-
-const PROMPT_LABELS: Record<Language, { selected: string; context: string }> = {
-  it: {
-    selected: "Traduci solo questo",
-    context: "Contesto (non tradurre)",
-  },
-  en: {
-    selected: "Translate only this",
-    context: "Context (do not translate)",
-  },
-};
+const MinimalResponseSchema = z.object({
+  it: z.string(),
+  en: z.string(),
+});
+type MinimalResponseResult = z.infer<typeof MinimalResponseSchema>;
 
 function buildMinimalPrompt({
   selectedText,
   surroundingContext,
-  language,
-}: SelectionOptions): string {
-  const { selected, context } = PROMPT_LABELS[language];
-  return `${selected}: "${selectedText}"
-${context}: "${surroundingContext}"`;
+}: Pick<SelectionOptions, "selectedText" | "surroundingContext">): string {
+  return `Selected text: "${selectedText}"
+Context (do not translate): "${surroundingContext}"`;
 }
-type MinimalResponseResult = {
-  response: string;
-};
 
 // --- classify ---
 
@@ -201,17 +178,16 @@ Practice prompt: "${options.prompt}"`;
 
 export const readingToolService = {
   async getMinimalResponse(
-    minimalResponse: SelectionOptions,
+    minimalResponse: Pick<SelectionOptions, "selectedText" | "surroundingContext">,
   ): Promise<MinimalResponseResult> {
-    const response = await llmClient.generateText({
+    return llmClient.generateStructured({
       model: "gpt-4o-mini",
-      instructions: INSTRUCTIONS[minimalResponse.language],
-      prompt: buildMinimalPrompt(minimalResponse),
+      systemPrompt: minimalResp_template,
+      userPrompt: buildMinimalPrompt(minimalResponse),
+      schema: MinimalResponseSchema,
+      schemaName: "minimal_response",
       temperature: 0.2,
-      maxTokens: estimateMaxTokens(minimalResponse.selectedText),
     });
-
-    return { response: response.text };
   },
 
   async classify(options: SelectionOptions): Promise<ClassifyResult> {

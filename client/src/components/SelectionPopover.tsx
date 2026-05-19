@@ -47,10 +47,7 @@ export default function SelectionPopover({
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
-  const { response, loading, error } = useMinimalExplanation(
-    selection,
-    language,
-  );
+  const { responses, loading, error } = useMinimalExplanation(selection);
 
   // Sync liveRect when selection changes
   useEffect(() => {
@@ -98,7 +95,7 @@ export default function SelectionPopover({
               <Skeleton height={16} />
             ) : (
               <p className="font-sans text-sm text-gray-700 leading-relaxed">
-                {error ? "Errore di rete." : (response ?? "")}
+                {error ? "Errore di rete." : (responses?.[language] ?? "")}
               </p>
             )}
             <div className="flex justify-end">

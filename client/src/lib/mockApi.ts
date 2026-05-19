@@ -55,7 +55,7 @@ export async function mockApiPost(path: string, _body: unknown): Promise<unknown
       };
 
     case "/api/minimal":
-      return { response: "parola di esempio — mock translation" };
+      return { it: "parola di esempio — mock traduzione", en: "mock synonym" };
 
     case "/api/respond":
       return {
