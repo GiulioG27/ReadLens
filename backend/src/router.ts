@@ -1,5 +1,4 @@
 import express from "express";
-import type { Request, Response } from "express";
 import {
   minimalHandler,
   classifyHandler,
@@ -14,12 +13,6 @@ import {
 
 const router = express.Router();
 
-router.get("/", (req: Request, res: Response) => {
-  res.send("Hello World!");
-});
-router.get("/api/hello", (req: Request, res: Response) => {
-  res.json({ message: "Hello World!" });
-});
 //considera se usare modelli diversi per le due task
 //selezione + contesto → traduzione o sinonimo contestuale (Haiku)
 router.post("/api/minimal", minimalHandler);

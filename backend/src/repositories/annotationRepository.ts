@@ -28,11 +28,28 @@ export const annotationRepository = {
     return prisma.interaction.create({ data });
   },
 
-  async deleteAnnotationById(id: string) {
+  async deleteAnnotationById(id: string, userId: string) {
+    const annotation = await prisma.annotation.findUnique({ where: { id } });
+    if (!annotation) {
+      throw Object.assign(new Error("Annotation not found"), { status: 404 });
+    }
+    if (annotation.userId !== userId) {
+      throw Object.assign(new Error("Forbidden"), { status: 403 });
+    }
     await prisma.annotation.delete({ where: { id } });
   },
 
-  async deleteInteractionById(id: string) {
+  async deleteInteractionById(id: string, userId: string) {
+    const interaction = await prisma.interaction.findUnique({
+      where: { id },
+      include: { annotation: true },
+    });
+    if (!interaction) {
+      throw Object.assign(new Error("Interaction not found"), { status: 404 });
+    }
+    if (interaction.annotation.userId !== userId) {
+      throw Object.assign(new Error("Forbidden"), { status: 403 });
+    }
     await prisma.interaction.delete({ where: { id } });
   },
 };

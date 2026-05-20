@@ -1,5 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
+
+function isHttpError(err: unknown): err is Error & { status: number } {
+  return err instanceof Error && typeof (err as Error & { status?: number }).status === "number";
+}
 import { readingToolService } from "../services/readingTool.service";
 import { annotationService } from "../services/annotationService";
 import { CategorySchema } from "../domain/classification";
@@ -42,9 +46,12 @@ const ReadingToolRequestSchema = z.object({
 const MinimalRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
   surroundingContext: z.string().min(1).max(3000),
-  userId: z.string().min(1),
+  userId: z.string().uuid(),
   startOffset: z.number().int().nonnegative(),
   endOffset: z.number().int().nonnegative(),
+}).refine((data) => data.endOffset > data.startOffset, {
+  message: "endOffset must be greater than startOffset",
+  path: ["endOffset"],
 });
 
 export async function minimalHandler(
@@ -67,6 +74,8 @@ export async function minimalHandler(
   }
 }
 
+// TODO: conversationId is not ownership-checked — any client with a known UUID can append to
+// another user's conversation history. Fix by tying conversationId to a session/token.
 // TODO: prompt max length is provisional — revisit once we have data on typical prompt sizes
 const RespondRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
@@ -118,8 +127,8 @@ export async function feedbackHandler(
   try {
     const result = await readingToolService.feedback(parsed.data);
     res.json(result);
-  } catch (err: any) {
-    if (err.status === 404) {
+  } catch (err: unknown) {
+    if (isHttpError(err) && err.status === 404) {
       res.status(404).json({ error: err.message });
       return;
     }
@@ -156,7 +165,9 @@ export async function practicePromptsHandler(
 }
 
 const GetAnnotationsQuerySchema = z.object({
-  userId: z.string().min(1),
+  // TODO: userId comes from an untrusted client query param — any caller who knows a UUID can
+  // read another user's annotations. Fix by deriving userId from a session/token once auth exists.
+  userId: z.string().uuid(),
 });
 
 export async function getAnnotationsHandler(
@@ -167,7 +178,7 @@ export async function getAnnotationsHandler(
   const parsed = GetAnnotationsQuerySchema.safeParse(req.query);
 
   if (!parsed.success) {
-    res.status(400).json({ error: "userId query param is required" });
+    res.status(400).json({ error: "userId query param is required and must be a UUID" });
     return;
   }
 
@@ -179,20 +190,27 @@ export async function getAnnotationsHandler(
   }
 }
 
+const DeleteQuerySchema = z.object({ userId: z.string().uuid() });
+
 export async function deleteAnnotationHandler(
   req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   const { id } = req.params;
-  if (!id) {
-    res.status(400).json({ error: "id param is required" });
+  const queryParsed = DeleteQuerySchema.safeParse(req.query);
+  if (!id || !queryParsed.success) {
+    res.status(400).json({ error: "id path param and userId query param (UUID) are required" });
     return;
   }
   try {
-    await annotationService.deleteAnnotation(id);
+    await annotationService.deleteAnnotation(id, queryParsed.data.userId);
     res.status(204).send();
   } catch (err) {
+    if (isHttpError(err) && (err.status === 404 || err.status === 403)) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
     next(err);
   }
 }
@@ -203,14 +221,19 @@ export async function deleteInteractionHandler(
   next: NextFunction,
 ): Promise<void> {
   const { id } = req.params;
-  if (!id) {
-    res.status(400).json({ error: "id param is required" });
+  const queryParsed = DeleteQuerySchema.safeParse(req.query);
+  if (!id || !queryParsed.success) {
+    res.status(400).json({ error: "id path param and userId query param (UUID) are required" });
     return;
   }
   try {
-    await annotationService.deleteInteraction(id);
+    await annotationService.deleteInteraction(id, queryParsed.data.userId);
     res.status(204).send();
   } catch (err) {
+    if (isHttpError(err) && (err.status === 404 || err.status === 403)) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
     next(err);
   }
 }

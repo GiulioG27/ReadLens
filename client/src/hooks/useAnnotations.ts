@@ -35,13 +35,13 @@ export function useAnnotations(userId: string) {
   }, []);
 
   const removeAnnotation = useCallback(async (id: string) => {
-    await apiDelete(`/api/annotations/${encodeURIComponent(id)}`);
+    await apiDelete(`/api/annotations/${encodeURIComponent(id)}?userId=${encodeURIComponent(userId)}`);
     setAnnotations((prev) => prev.filter((a) => a.id !== id));
-  }, []);
+  }, [userId]);
 
   const removeInteraction = useCallback(
     async (annotationId: string, interactionId: string) => {
-      await apiDelete(`/api/interactions/${encodeURIComponent(interactionId)}`);
+      await apiDelete(`/api/interactions/${encodeURIComponent(interactionId)}?userId=${encodeURIComponent(userId)}`);
       setAnnotations((prev) =>
         prev.map((a) =>
           a.id === annotationId
@@ -50,7 +50,7 @@ export function useAnnotations(userId: string) {
         ),
       );
     },
-    [],
+    [userId],
   );
 
   return { annotations, addAnnotation, refetch, removeAnnotation, removeInteraction };
