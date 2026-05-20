@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import Skeleton from "react-loading-skeleton";
 import type { Language } from "../../types";
@@ -33,10 +33,16 @@ export default function ComprehensionPanel({
   onPromptSubmit,
   pastInteractions,
 }: ComprehensionPanelProps) {
-  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(null);
+  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(
+    pastInteractions.length > 0 ? pastInteractions.length - 1 : null,
+  );
+  const prevLengthRef = useRef(pastInteractions.length);
 
   useEffect(() => {
-    setSelectedPastIndex(null);
+    if (pastInteractions.length > prevLengthRef.current) {
+      setSelectedPastIndex(null);
+    }
+    prevLengthRef.current = pastInteractions.length;
   }, [pastInteractions.length]);
 
   useEffect(() => {

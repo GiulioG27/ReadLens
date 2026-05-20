@@ -10,6 +10,7 @@ import AnnotationNote from "./AnnotationNote";
 import { Button } from "@/components/ui/button";
 import type { AnnotationData, Language, TextDocument } from "../types";
 import type { Mode } from "./LevelTwoPanel/shared";
+import type { PastInteraction } from "../hooks/useRespond";
 
 export type { Language, TextDocument };
 
@@ -118,7 +119,7 @@ function SplitParagraph({
 }: {
   para: { content: string; start: number };
   paraIndex: number;
-  expandedState: { selection: TextSelection; splitOffset: number; annotationId?: string; initialMode?: Mode };
+  expandedState: { selection: TextSelection; splitOffset: number; annotationId?: string; initialMode?: Mode; initialPastInteractions?: PastInteraction[] };
   language: Language;
   annotations: AnnotationData[];
   onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
@@ -169,6 +170,7 @@ function SplitParagraph({
           annotationId={expandedState.annotationId}
           onClose={onClose}
           initialMode={expandedState.initialMode}
+          initialPastInteractions={expandedState.initialPastInteractions}
         />
       </div>
       {after && (
@@ -302,6 +304,7 @@ export default function Reader({
     splitOffset: number;
     annotationId?: string;
     initialMode?: Mode;
+    initialPastInteractions?: PastInteraction[];
   } | null>(null);
   const [activeAnnotation, setActiveAnnotation] = useState<{
     annotation: AnnotationData;
@@ -367,8 +370,16 @@ export default function Reader({
       absoluteEnd: annotation.endOffset,
       rect: new DOMRect(),
     };
+    const initialPastInteractions: PastInteraction[] = (annotation.interactions ?? [])
+      .filter((i) => i.mode === "comprehension")
+      .map((i) => ({
+        prompt: i.prompt,
+        result: { conversationId: null, text: i.response, followUpPrompts: { it: [], en: [] } },
+        error: false,
+        category: "",
+      }));
     setActiveAnnotation(null);
-    setExpandedState({ selection, splitOffset, annotationId: annotation.id, initialMode: "practice" });
+    setExpandedState({ selection, splitOffset, annotationId: annotation.id, initialMode: "practice", initialPastInteractions });
   }
 
   function handleAnnotationClick(annotation: AnnotationData, rect: DOMRect) {

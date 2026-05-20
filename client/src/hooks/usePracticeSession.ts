@@ -93,6 +93,7 @@ export function usePracticeSession(
 
   const submitAnswer = useCallback(
     async (userAnswer: string) => {
+      if (!conversationIdRef.current) return;
       setState((prev) => ({
         ...prev,
         phase: "loading-feedback",

@@ -36,6 +36,19 @@ function measureOffsetFromPara(
   return r.toString().length;
 }
 
+function findDomPosition(paraEl: Element, charOffset: number): { node: Node; offset: number } | null {
+  const walker = document.createTreeWalker(paraEl, NodeFilter.SHOW_TEXT);
+  let remaining = charOffset;
+  let node = walker.nextNode();
+  while (node) {
+    const len = node.textContent!.length;
+    if (remaining <= len) return { node, offset: remaining };
+    remaining -= len;
+    node = walker.nextNode();
+  }
+  return null;
+}
+
 export function useTextSelection(
   articleRef: RefObject<HTMLElement | null>,
   paraData: { content: string; start: number }[],
@@ -101,14 +114,33 @@ export function useTextSelection(
       const absoluteStart = rawStart + leadingSpaces;
       const absoluteEnd = rawEnd - trailingSpaces;
 
-      const contextStart = Math.max(0, absoluteStart - CONTEXT_CHARS);
-      const contextEnd = Math.min(textContent.length, absoluteEnd + CONTEXT_CHARS);
+      const isWordChar = (ch: string) => /[\p{L}\p{N}]/u.test(ch);
+      let finalStart = absoluteStart;
+      while (finalStart > 0 && isWordChar(textContent[finalStart - 1])) finalStart--;
+      let finalEnd = absoluteEnd;
+      while (finalEnd < textContent.length && isWordChar(textContent[finalEnd])) finalEnd++;
+      const finalText = textContent.slice(finalStart, finalEnd);
+
+      if (finalStart !== absoluteStart || finalEnd !== absoluteEnd) {
+        const startPos = findDomPosition(startParaEl, finalStart - paraData[startParaIndex].start);
+        const endPos = findDomPosition(endParaEl, finalEnd - paraData[endParaIndex].start);
+        if (startPos && endPos) {
+          const expandedRange = document.createRange();
+          expandedRange.setStart(startPos.node, startPos.offset);
+          expandedRange.setEnd(endPos.node, endPos.offset);
+          sel.removeAllRanges();
+          sel.addRange(expandedRange);
+        }
+      }
+
+      const contextStart = Math.max(0, finalStart - CONTEXT_CHARS);
+      const contextEnd = Math.min(textContent.length, finalEnd + CONTEXT_CHARS);
       const context = textContent.slice(contextStart, contextEnd);
 
       const rect = range.getBoundingClientRect();
-      const newSelection: TextSelection = { selectedText, context, absoluteStart, absoluteEnd, rect };
+      const newSelection: TextSelection = { selectedText: finalText, context, absoluteStart: finalStart, absoluteEnd: finalEnd, rect };
       setSelection((prev) =>
-        prev?.absoluteStart === absoluteStart && prev?.absoluteEnd === absoluteEnd
+        prev?.absoluteStart === finalStart && prev?.absoluteEnd === finalEnd
           ? prev
           : newSelection,
       );

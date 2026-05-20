@@ -47,13 +47,15 @@ export default function TabBar({ tabs, currentLabel, selectedIndex, onSelect }: 
             {truncatePrompt(tab.label)}
           </button>
         ))}
-        <button
-          onClick={() => onSelect(null)}
-          title={currentLabel}
-          className={tabClass(selectedIndex === null)}
-        >
-          {currentLabel ? truncatePrompt(currentLabel) : "…"}
-        </button>
+        {currentLabel && (
+          <button
+            onClick={() => onSelect(null)}
+            title={currentLabel}
+            className={tabClass(selectedIndex === null)}
+          >
+            {truncatePrompt(currentLabel)}
+          </button>
+        )}
       </div>
       <button
         onClick={() => scrollTabs("right")}

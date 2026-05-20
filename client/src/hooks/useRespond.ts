@@ -4,7 +4,7 @@ import type { Language } from "../types";
 import { apiPost } from "../lib/api";
 
 type RespondResult = {
-  conversationId: string;
+  conversationId: string | null;
   text: string;
   followUpPrompts: { it: string[]; en: string[] };
 };
@@ -34,13 +34,16 @@ export function useRespond(
   selection: TextSelection,
   language: Language,
   annotationId?: string,
+  initialPastInteractions?: PastInteraction[],
 ): UseRespondReturn {
   const [result, setResult] = useState<RespondResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
   const [respondCategory, setRespondCategory] = useState<string | null>(null);
-  const [pastInteractions, setPastInteractions] = useState<PastInteraction[]>([]);
+  const [pastInteractions, setPastInteractions] = useState<PastInteraction[]>(
+    initialPastInteractions ?? [],
+  );
   const conversationIdRef = useRef<string | undefined>(undefined);
 
   const reset = useCallback(() => {

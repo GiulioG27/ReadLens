@@ -9,7 +9,7 @@ datasource db {
 
 // LLM conversation history (multi-turn comprehension chat)
 model Conversation {
-  id        String    @id
+  id        String    @id @default(uuid())
   createdAt DateTime  @default(now())
   messages  Message[]
 }

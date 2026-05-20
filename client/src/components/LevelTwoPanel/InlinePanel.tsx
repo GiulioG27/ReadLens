@@ -5,6 +5,7 @@ import type { TextSelection } from "../../hooks/useTextSelection";
 import type { Language } from "../../types";
 import { useClassification } from "../../hooks/useClassification";
 import { useRespond } from "../../hooks/useRespond";
+import type { PastInteraction } from "../../hooks/useRespond";
 import { useCustomQuestion } from "../../hooks/useCustomQuestion";
 import { usePracticePrompts } from "../../hooks/usePracticePrompts";
 import { usePracticeSession } from "../../hooks/usePracticeSession";
@@ -21,19 +22,21 @@ export default function LevelTwoPanel({
   annotationId,
   onClose,
   initialMode,
+  initialPastInteractions,
 }: {
   selection: TextSelection;
   language: Language;
   annotationId?: string;
   onClose: () => void;
   initialMode?: Mode;
+  initialPastInteractions?: PastInteraction[];
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const practiceInputRef = useRef<HTMLTextAreaElement>(null);
 
   const { result, loading, error: classifyError } = useClassification(selection, language);
-  const respond = useRespond(selection, language, annotationId);
+  const respond = useRespond(selection, language, annotationId, initialPastInteractions);
   const customQ = useCustomQuestion();
   const practice = usePracticeSession(selection, language);
 
