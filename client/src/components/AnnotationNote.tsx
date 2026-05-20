@@ -2,17 +2,15 @@ import { useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useClickOutside } from "../hooks/useClickOutside";
-import type { AnnotationData, Language } from "../types";
+import type { AnnotationData } from "../types";
 
 export default function AnnotationNote({
   annotation,
-  language,
   onClose,
   onDeleteAnnotation,
   onDeleteInteraction,
 }: {
   annotation: AnnotationData;
-  language: Language;
   onClose: () => void;
   onDeleteAnnotation?: () => void;
   onDeleteInteraction?: (interactionId: string) => void;
@@ -34,9 +32,16 @@ export default function AnnotationNote({
       <Card className="shadow-md p-0">
         <CardContent className="p-4 flex flex-col gap-2">
           <div className="flex items-start justify-between gap-2">
-            <p className="font-serif text-sm italic text-gray-500 leading-snug">
-              "{annotation.selection}"
-            </p>
+            <div className="flex flex-col gap-1">
+              <p className="font-sans text-sm text-gray-700 leading-relaxed">
+                <span className="font-semibold">Meaning:</span>{" "}
+                {annotation.minimalResponse.en}
+              </p>
+              <p className="font-sans text-sm text-gray-700 leading-relaxed">
+                <span className="font-semibold">Traduzione:</span>{" "}
+                {annotation.minimalResponse.it}
+              </p>
+            </div>
             <Button
               variant="ghost"
               size="icon"
@@ -46,9 +51,6 @@ export default function AnnotationNote({
               ✕
             </Button>
           </div>
-          <p className="font-sans text-sm text-gray-700 leading-relaxed">
-            {annotation.minimalResponse[language]}
-          </p>
           {annotation.interactions && annotation.interactions.length > 0 && (
             <div className="mt-1 flex flex-col border-t border-gray-100 pt-3">
               {annotation.interactions.map((interaction) => {

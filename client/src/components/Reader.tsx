@@ -241,7 +241,6 @@ function SplitParagraphWithAnnotation({
       <div className="mt-2">
         <AnnotationNote
           annotation={annotation}
-          language={language}
           onClose={onClose}
           onDeleteAnnotation={onDeleteAnnotation}
           onDeleteInteraction={onDeleteInteraction}
