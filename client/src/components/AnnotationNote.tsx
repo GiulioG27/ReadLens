@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useClickOutside } from "../hooks/useClickOutside";
@@ -15,6 +15,15 @@ export default function AnnotationNote({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, onClose);
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+
+  function toggleInteraction(id: string) {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
 
   return (
     <div ref={ref} className="w-full">
@@ -37,17 +46,33 @@ export default function AnnotationNote({
             {annotation.minimalResponse[language]}
           </p>
           {annotation.interactions && annotation.interactions.length > 0 && (
-            <div className="mt-1 flex flex-col gap-3 border-t border-gray-100 pt-3">
-              {annotation.interactions.map((interaction) => (
-                <div key={interaction.id} className="flex flex-col gap-1">
-                  <p className="font-sans text-xs text-gray-400 font-medium">
-                    {interaction.prompt}
-                  </p>
-                  <p className="font-sans text-sm text-gray-700 leading-relaxed">
-                    {interaction.response}
-                  </p>
-                </div>
-              ))}
+            <div className="mt-1 flex flex-col border-t border-gray-100 pt-3">
+              {annotation.interactions.map((interaction) => {
+                const isOpen = openIds.has(interaction.id);
+                return (
+                  <div
+                    key={interaction.id}
+                    className="border-b border-gray-100 last:border-b-0"
+                  >
+                    <button
+                      className="w-full flex items-center justify-between gap-2 py-2 text-left"
+                      onClick={() => toggleInteraction(interaction.id)}
+                    >
+                      <span className="font-sans text-xs text-gray-500 font-medium leading-snug">
+                        {interaction.prompt}
+                      </span>
+                      <span className="text-gray-400 text-xl shrink-0">
+                        {isOpen ? "▾" : "▸"}
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <p className="font-sans text-sm text-gray-700 leading-relaxed pb-2">
+                        {interaction.response}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>
