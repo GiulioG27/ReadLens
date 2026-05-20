@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiGet } from "../lib/api";
+import { apiGet, apiDelete } from "../lib/api";
 import type { AnnotationData } from "../types";
 
 export function useAnnotations(userId: string) {
@@ -34,5 +34,24 @@ export function useAnnotations(userId: string) {
     setAnnotations((prev) => [ann, ...prev]);
   }, []);
 
-  return { annotations, addAnnotation, refetch };
+  const removeAnnotation = useCallback(async (id: string) => {
+    await apiDelete(`/api/annotations/${encodeURIComponent(id)}`);
+    setAnnotations((prev) => prev.filter((a) => a.id !== id));
+  }, []);
+
+  const removeInteraction = useCallback(
+    async (annotationId: string, interactionId: string) => {
+      await apiDelete(`/api/interactions/${encodeURIComponent(interactionId)}`);
+      setAnnotations((prev) =>
+        prev.map((a) =>
+          a.id === annotationId
+            ? { ...a, interactions: a.interactions?.filter((i) => i.id !== interactionId) }
+            : a,
+        ),
+      );
+    },
+    [],
+  );
+
+  return { annotations, addAnnotation, refetch, removeAnnotation, removeInteraction };
 }

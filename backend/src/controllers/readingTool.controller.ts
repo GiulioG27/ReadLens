@@ -172,8 +172,44 @@ export async function getAnnotationsHandler(
   }
 
   try {
-    const annotations = await annotationService.getByUserId(parsed.data.userId);
+    const annotations = await annotationService.getAnnotationsByUserId(parsed.data.userId);
     res.json(annotations);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteAnnotationHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const { id } = req.params;
+  if (!id) {
+    res.status(400).json({ error: "id param is required" });
+    return;
+  }
+  try {
+    await annotationService.deleteAnnotation(id);
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteInteractionHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const { id } = req.params;
+  if (!id) {
+    res.status(400).json({ error: "id param is required" });
+    return;
+  }
+  try {
+    await annotationService.deleteInteraction(id);
+    res.status(204).send();
   } catch (err) {
     next(err);
   }

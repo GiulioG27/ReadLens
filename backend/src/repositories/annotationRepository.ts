@@ -27,4 +27,12 @@ export const annotationRepository = {
   }) {
     return prisma.interaction.create({ data });
   },
+
+  async deleteAnnotationById(id: string) {
+    await prisma.annotation.delete({ where: { id } });
+  },
+
+  async deleteInteractionById(id: string) {
+    await prisma.interaction.delete({ where: { id } });
+  },
 };

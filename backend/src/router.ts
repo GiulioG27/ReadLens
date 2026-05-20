@@ -8,6 +8,8 @@ import {
   feedbackHandler,
   practicePromptsHandler,
   getAnnotationsHandler,
+  deleteAnnotationHandler,
+  deleteInteractionHandler,
 } from "./controllers/readingTool.controller";
 
 const router = express.Router();
@@ -38,6 +40,8 @@ router.post("/api/feedback", feedbackHandler);
 router.post("/api/practice-prompts", practicePromptsHandler);
 
 router.get("/api/annotations", getAnnotationsHandler);
+router.delete("/api/annotations/:id", deleteAnnotationHandler);
+router.delete("/api/interactions/:id", deleteInteractionHandler);
 
 // TODO: Logica di retry automatico lato backend (N tentativi configurabile via env)
 

@@ -192,6 +192,8 @@ function SplitParagraphWithAnnotation({
   annotations,
   onAnnotationClick,
   onClose,
+  onDeleteAnnotation,
+  onDeleteInteraction,
 }: {
   para: { content: string; start: number };
   paraIndex: number;
@@ -201,6 +203,8 @@ function SplitParagraphWithAnnotation({
   annotations: AnnotationData[];
   onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
   onClose: () => void;
+  onDeleteAnnotation?: () => void;
+  onDeleteInteraction?: (interactionId: string) => void;
 }) {
   const localSplit = splitOffset - para.start;
   const localAnnStart = annotation.startOffset - para.start;
@@ -239,6 +243,8 @@ function SplitParagraphWithAnnotation({
           annotation={annotation}
           language={language}
           onClose={onClose}
+          onDeleteAnnotation={onDeleteAnnotation}
+          onDeleteInteraction={onDeleteInteraction}
         />
       </div>
       {after && (
@@ -274,7 +280,7 @@ export default function Reader({
     paraData,
     doc.content,
   );
-  const { annotations, addAnnotation, refetch } = useAnnotations(userId ?? "");
+  const { annotations, addAnnotation, refetch, removeAnnotation, removeInteraction } = useAnnotations(userId ?? "");
   const pendingAnnotationRef = useRef<AnnotationData | null>(null);
 
   const effectiveSelection = useMemo(() => {
@@ -439,12 +445,19 @@ export default function Reader({
                   key={i}
                   para={para}
                   paraIndex={i}
-                  annotation={activeAnnotation.annotation}
+                  annotation={annotations.find((a) => a.id === activeAnnotation.annotation.id) ?? activeAnnotation.annotation}
                   splitOffset={activeAnnotation.splitOffset}
                   language={language}
                   annotations={annotations}
                   onAnnotationClick={handleAnnotationClick}
                   onClose={() => setActiveAnnotation(null)}
+                  onDeleteAnnotation={() => {
+                    removeAnnotation(activeAnnotation.annotation.id).catch(console.error);
+                    setActiveAnnotation(null);
+                  }}
+                  onDeleteInteraction={(interactionId) =>
+                    removeInteraction(activeAnnotation.annotation.id, interactionId).catch(console.error)
+                  }
                 />
               ) : (
                 <p key={i} data-para-index={i} className={PARA_CLASS}>
