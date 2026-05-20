@@ -20,11 +20,13 @@ export default function LevelTwoPanel({
   language,
   annotationId,
   onClose,
+  initialMode,
 }: {
   selection: TextSelection;
   language: Language;
   annotationId?: string;
   onClose: () => void;
+  initialMode?: Mode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -36,8 +38,8 @@ export default function LevelTwoPanel({
   const practice = usePracticeSession(selection, language);
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>("comprehension");
-  const [practiceEnabled, setPracticeEnabled] = useState(false);
+  const [mode, setMode] = useState<Mode>(initialMode ?? "comprehension");
+  const [practiceEnabled, setPracticeEnabled] = useState(initialMode === "practice");
   const [altPracticeEnabled, setAltPracticeEnabled] = useState(false);
 
   const activeCategory = selectedCategory ?? result?.category;

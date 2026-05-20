@@ -9,6 +9,7 @@ import InlinePanel from "./LevelTwoPanel/InlinePanel";
 import AnnotationNote from "./AnnotationNote";
 import { Button } from "@/components/ui/button";
 import type { AnnotationData, Language, TextDocument } from "../types";
+import type { Mode } from "./LevelTwoPanel/shared";
 
 export type { Language, TextDocument };
 
@@ -117,7 +118,7 @@ function SplitParagraph({
 }: {
   para: { content: string; start: number };
   paraIndex: number;
-  expandedState: { selection: TextSelection; splitOffset: number; annotationId?: string };
+  expandedState: { selection: TextSelection; splitOffset: number; annotationId?: string; initialMode?: Mode };
   language: Language;
   annotations: AnnotationData[];
   onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
@@ -167,6 +168,7 @@ function SplitParagraph({
           language={language}
           annotationId={expandedState.annotationId}
           onClose={onClose}
+          initialMode={expandedState.initialMode}
         />
       </div>
       {after && (
@@ -194,6 +196,7 @@ function SplitParagraphWithAnnotation({
   onClose,
   onDeleteAnnotation,
   onDeleteInteraction,
+  onExploreMore,
 }: {
   para: { content: string; start: number };
   paraIndex: number;
@@ -205,6 +208,7 @@ function SplitParagraphWithAnnotation({
   onClose: () => void;
   onDeleteAnnotation?: () => void;
   onDeleteInteraction?: (interactionId: string) => void;
+  onExploreMore?: () => void;
 }) {
   const localSplit = splitOffset - para.start;
   const localAnnStart = annotation.startOffset - para.start;
@@ -241,9 +245,11 @@ function SplitParagraphWithAnnotation({
       <div className="mt-2">
         <AnnotationNote
           annotation={annotation}
+          language={language}
           onClose={onClose}
           onDeleteAnnotation={onDeleteAnnotation}
           onDeleteInteraction={onDeleteInteraction}
+          onExploreMore={onExploreMore}
         />
       </div>
       {after && (
@@ -295,6 +301,7 @@ export default function Reader({
     selection: TextSelection;
     splitOffset: number;
     annotationId?: string;
+    initialMode?: Mode;
   } | null>(null);
   const [activeAnnotation, setActiveAnnotation] = useState<{
     annotation: AnnotationData;
@@ -346,6 +353,22 @@ export default function Reader({
     commitPending();
     setExpandedState(null);
     refetch();
+  }
+
+  function handleExploreMore() {
+    if (!activeAnnotation) return;
+    const { annotation, splitOffset } = activeAnnotation;
+    const contextStart = Math.max(0, annotation.startOffset - 60);
+    const contextEnd = Math.min(doc.content.length, annotation.endOffset + 60);
+    const selection: TextSelection = {
+      selectedText: annotation.selection,
+      context: doc.content.slice(contextStart, contextEnd),
+      absoluteStart: annotation.startOffset,
+      absoluteEnd: annotation.endOffset,
+      rect: new DOMRect(),
+    };
+    setActiveAnnotation(null);
+    setExpandedState({ selection, splitOffset, annotationId: annotation.id, initialMode: "practice" });
   }
 
   function handleAnnotationClick(annotation: AnnotationData, rect: DOMRect) {
@@ -457,6 +480,7 @@ export default function Reader({
                   onDeleteInteraction={(interactionId) =>
                     removeInteraction(activeAnnotation.annotation.id, interactionId).catch(console.error)
                   }
+                  onExploreMore={handleExploreMore}
                 />
               ) : (
                 <p key={i} data-para-index={i} className={PARA_CLASS}>

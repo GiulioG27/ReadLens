@@ -2,18 +2,22 @@ import { useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useClickOutside } from "../hooks/useClickOutside";
-import type { AnnotationData } from "../types";
+import type { AnnotationData, Language } from "../types";
 
 export default function AnnotationNote({
   annotation,
+  language,
   onClose,
   onDeleteAnnotation,
   onDeleteInteraction,
+  onExploreMore,
 }: {
   annotation: AnnotationData;
+  language: Language;
   onClose: () => void;
   onDeleteAnnotation?: () => void;
   onDeleteInteraction?: (interactionId: string) => void;
+  onExploreMore?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, onClose);
@@ -95,14 +99,26 @@ export default function AnnotationNote({
               })}
             </div>
           )}
-          {onDeleteAnnotation && (
-            <div className="flex justify-end border-t border-gray-100 pt-2">
-              <button
-                className="font-sans text-xs text-gray-300 hover:text-red-400"
-                onClick={onDeleteAnnotation}
-              >
-                Delete note
-              </button>
+          {(onExploreMore || onDeleteAnnotation) && (
+            <div className="flex justify-between items-center border-t border-gray-100 pt-2">
+              {onExploreMore ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"
+                  onClick={onExploreMore}
+                >
+                  {language === "it" ? "Esplora di più" : "Explore more"}
+                </Button>
+              ) : <span />}
+              {onDeleteAnnotation && (
+                <button
+                  className="font-sans text-xs text-gray-300 hover:text-red-400"
+                  onClick={onDeleteAnnotation}
+                >
+                  Delete note
+                </button>
+              )}
             </div>
           )}
         </CardContent>
