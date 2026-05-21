@@ -186,4 +186,5 @@ Proporzionale alla complessità della domanda. Risponde alla domanda specifica s
 ## Future features
 
 - Il sistema deve rilevare la selezione di una singola parola tramite doppio click
+  -Il sistema deve adattare l'inglese delle risposte a un livello autodichiarato dall'utente
 - Per il prompt "Termini alternativi" il sistema deve generare bottoni di confronto per ciascuna alternativa menzionata nella risposta

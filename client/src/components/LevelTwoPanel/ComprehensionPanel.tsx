@@ -33,9 +33,7 @@ export default function ComprehensionPanel({
   onPromptSubmit,
   pastInteractions,
 }: ComprehensionPanelProps) {
-  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(
-    pastInteractions.length > 0 ? pastInteractions.length - 1 : null,
-  );
+  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(null);
   const prevLengthRef = useRef(pastInteractions.length);
 
   useEffect(() => {

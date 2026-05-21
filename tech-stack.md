@@ -19,4 +19,4 @@
 
 ## LLM
 
-- **Provider**: Anthropic Claude API or OpenAI API
+- **Provider**: OpenAI API

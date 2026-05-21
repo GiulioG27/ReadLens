@@ -110,13 +110,15 @@ export default function AnnotationNote({
                 >
                   {language === "it" ? "Esplora di più" : "Explore more"}
                 </Button>
-              ) : <span />}
+              ) : (
+                <span />
+              )}
               {onDeleteAnnotation && (
                 <button
                   className="font-sans text-xs text-gray-300 hover:text-red-400"
                   onClick={onDeleteAnnotation}
                 >
-                  Delete note
+                  {language === "it" ? "Elimina nota" : "Delete note"}
                 </button>
               )}
             </div>

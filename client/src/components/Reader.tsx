@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import type { AnnotationData, Language, TextDocument } from "../types";
 import type { Mode } from "./LevelTwoPanel/shared";
 import type { PastInteraction } from "../hooks/useRespond";
+import { text2 } from "@/data/text2";
 
 export type { Language, TextDocument };
 
@@ -119,7 +120,13 @@ function SplitParagraph({
 }: {
   para: { content: string; start: number };
   paraIndex: number;
-  expandedState: { selection: TextSelection; splitOffset: number; annotationId?: string; initialMode?: Mode; initialPastInteractions?: PastInteraction[] };
+  expandedState: {
+    selection: TextSelection;
+    splitOffset: number;
+    annotationId?: string;
+    initialMode?: Mode;
+    initialPastInteractions?: PastInteraction[];
+  };
   language: Language;
   annotations: AnnotationData[];
   onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
@@ -270,7 +277,7 @@ function SplitParagraphWithAnnotation({
 }
 
 export default function Reader({
-  doc = text,
+  doc = text2,
   language = "en",
   onLanguageChange,
   userId,
@@ -287,7 +294,13 @@ export default function Reader({
     paraData,
     doc.content,
   );
-  const { annotations, addAnnotation, refetch, removeAnnotation, removeInteraction } = useAnnotations(userId ?? "");
+  const {
+    annotations,
+    addAnnotation,
+    refetch,
+    removeAnnotation,
+    removeInteraction,
+  } = useAnnotations(userId ?? "");
   const pendingAnnotationRef = useRef<AnnotationData | null>(null);
 
   const effectiveSelection = useMemo(() => {
@@ -370,16 +383,28 @@ export default function Reader({
       absoluteEnd: annotation.endOffset,
       rect: new DOMRect(),
     };
-    const initialPastInteractions: PastInteraction[] = (annotation.interactions ?? [])
+    const initialPastInteractions: PastInteraction[] = (
+      annotation.interactions ?? []
+    )
       .filter((i) => i.mode === "comprehension")
       .map((i) => ({
         prompt: i.prompt,
-        result: { conversationId: null, text: i.response, followUpPrompts: { it: [], en: [] } },
+        result: {
+          conversationId: null,
+          text: i.response,
+          followUpPrompts: { it: [], en: [] },
+        },
         error: false,
         category: "",
       }));
     setActiveAnnotation(null);
-    setExpandedState({ selection, splitOffset, annotationId: annotation.id, initialMode: "practice", initialPastInteractions });
+    setExpandedState({
+      selection,
+      splitOffset,
+      annotationId: annotation.id,
+      initialMode: "practice",
+      initialPastInteractions,
+    });
   }
 
   function handleAnnotationClick(annotation: AnnotationData, rect: DOMRect) {
@@ -478,18 +503,27 @@ export default function Reader({
                   key={i}
                   para={para}
                   paraIndex={i}
-                  annotation={annotations.find((a) => a.id === activeAnnotation.annotation.id) ?? activeAnnotation.annotation}
+                  annotation={
+                    annotations.find(
+                      (a) => a.id === activeAnnotation.annotation.id,
+                    ) ?? activeAnnotation.annotation
+                  }
                   splitOffset={activeAnnotation.splitOffset}
                   language={language}
                   annotations={annotations}
                   onAnnotationClick={handleAnnotationClick}
                   onClose={() => setActiveAnnotation(null)}
                   onDeleteAnnotation={() => {
-                    removeAnnotation(activeAnnotation.annotation.id).catch(console.error);
+                    removeAnnotation(activeAnnotation.annotation.id).catch(
+                      console.error,
+                    );
                     setActiveAnnotation(null);
                   }}
                   onDeleteInteraction={(interactionId) =>
-                    removeInteraction(activeAnnotation.annotation.id, interactionId).catch(console.error)
+                    removeInteraction(
+                      activeAnnotation.annotation.id,
+                      interactionId,
+                    ).catch(console.error)
                   }
                   onExploreMore={handleExploreMore}
                 />

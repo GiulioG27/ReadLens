@@ -36,14 +36,19 @@ export function useRespond(
   annotationId?: string,
   initialPastInteractions?: PastInteraction[],
 ): UseRespondReturn {
-  const [result, setResult] = useState<RespondResult | null>(null);
+  const initLast = initialPastInteractions?.length
+    ? initialPastInteractions[initialPastInteractions.length - 1]
+    : undefined;
+  const initPast = initialPastInteractions?.length
+    ? initialPastInteractions.slice(0, -1)
+    : [];
+
+  const [result, setResult] = useState<RespondResult | null>(initLast?.result ?? null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
-  const [respondCategory, setRespondCategory] = useState<string | null>(null);
-  const [pastInteractions, setPastInteractions] = useState<PastInteraction[]>(
-    initialPastInteractions ?? [],
-  );
+  const [error, setError] = useState(initLast?.error ?? false);
+  const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(initLast?.prompt ?? null);
+  const [respondCategory, setRespondCategory] = useState<string | null>(initLast?.category ?? null);
+  const [pastInteractions, setPastInteractions] = useState<PastInteraction[]>(initPast);
   const conversationIdRef = useRef<string | undefined>(undefined);
 
   const reset = useCallback(() => {
