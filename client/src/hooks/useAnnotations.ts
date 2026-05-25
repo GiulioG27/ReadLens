@@ -2,33 +2,38 @@ import { useCallback, useEffect, useState } from "react";
 import { apiGet, apiDelete } from "../lib/api";
 import type { AnnotationData } from "../types";
 
-export function useAnnotations(userId: string) {
+export function useAnnotations(userId: string, documentId?: string) {
   const [annotations, setAnnotations] = useState<AnnotationData[]>([]);
+
+  function annotationsUrl() {
+    let url = `/api/annotations?userId=${encodeURIComponent(userId)}`;
+    if (documentId) url += `&documentId=${encodeURIComponent(documentId)}`;
+    return url;
+  }
 
   const refetch = useCallback(() => {
     if (!userId) return;
-    apiGet<AnnotationData[]>(`/api/annotations?userId=${encodeURIComponent(userId)}`)
+    apiGet<AnnotationData[]>(annotationsUrl())
       .then(setAnnotations)
       .catch((err: unknown) => {
         if (err instanceof Error && err.name === "AbortError") return;
         console.error("Failed to load annotations:", err);
       });
-  }, [userId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, documentId]);
 
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
-    apiGet<AnnotationData[]>(
-      `/api/annotations?userId=${encodeURIComponent(userId)}`,
-      controller.signal,
-    )
+    apiGet<AnnotationData[]>(annotationsUrl(), controller.signal)
       .then(setAnnotations)
       .catch((err: unknown) => {
         if (err instanceof Error && err.name === "AbortError") return;
         console.error("Failed to load annotations:", err);
       });
     return () => controller.abort();
-  }, [userId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, documentId]);
 
   const addAnnotation = useCallback((ann: AnnotationData) => {
     setAnnotations((prev) => [ann, ...prev]);

@@ -10,6 +10,12 @@ import {
   deleteAnnotationHandler,
   deleteInteractionHandler,
 } from "./controllers/readingTool.controller";
+import {
+  createDocumentHandler,
+  listDocumentsHandler,
+  getDocumentHandler,
+  deleteDocumentHandler,
+} from "./controllers/document.controller";
 
 const router = express.Router();
 
@@ -31,6 +37,11 @@ router.post("/api/feedback", feedbackHandler);
 
 // selezione + contesto + categoria + lingua → 3 prompt di pratica specifici per il testo selezionato
 router.post("/api/practice-prompts", practicePromptsHandler);
+
+router.post("/api/documents", createDocumentHandler);
+router.get("/api/documents", listDocumentsHandler);
+router.get("/api/documents/:id", getDocumentHandler);
+router.delete("/api/documents/:id", deleteDocumentHandler);
 
 router.get("/api/annotations", getAnnotationsHandler);
 router.delete("/api/annotations/:id", deleteAnnotationHandler);

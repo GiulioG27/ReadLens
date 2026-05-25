@@ -1,8 +1,8 @@
 import { annotationRepository } from "../repositories/annotationRepository";
 
 export const annotationService = {
-  async getAnnotationsByUserId(userId: string) {
-    return annotationRepository.findByUserId(userId);
+  async getAnnotationsByUserId(userId: string, documentId?: string) {
+    return annotationRepository.findByUserId(userId, documentId);
   },
 
   async deleteAnnotation(id: string, userId: string) {

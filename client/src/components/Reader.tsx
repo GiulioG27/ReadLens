@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMinimalExplanation } from "../hooks/useMinimalExplanation";
 import type { ReactNode } from "react";
-import { text } from "../data/text";
 import { useTextSelection } from "../hooks/useTextSelection";
 import type { TextSelection } from "../hooks/useTextSelection";
 import { useAnnotations } from "../hooks/useAnnotations";
@@ -12,8 +11,6 @@ import { Button } from "@/components/ui/button";
 import type { AnnotationData, Language, TextDocument } from "../types";
 import type { Mode } from "./LevelTwoPanel/shared";
 import type { PastInteraction } from "../hooks/useRespond";
-import { text2 } from "@/data/text2";
-
 export type { Language, TextDocument };
 
 const PARA_CLASS =
@@ -277,16 +274,22 @@ function SplitParagraphWithAnnotation({
   );
 }
 
+// TODO: the state management logic (expandedState, activeAnnotation, minimalSelection and
+// their handlers) could be extracted into a useReaderState hook to reduce component size.
 export default function Reader({
-  doc = text2,
+  doc,
   language = "en",
   onLanguageChange,
   userId,
+  documentId,
+  onBack,
 }: {
-  doc?: TextDocument;
+  doc: TextDocument;
   language?: Language;
   onLanguageChange?: (language: Language) => void;
   userId?: string;
+  documentId?: string;
+  onBack?: () => void;
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const paraData = useMemo(() => buildParaData(doc.content), [doc.content]);
@@ -301,7 +304,7 @@ export default function Reader({
     refetch,
     removeAnnotation,
     removeInteraction,
-  } = useAnnotations(userId ?? "");
+  } = useAnnotations(userId ?? "", documentId);
   const pendingAnnotationRef = useRef<AnnotationData | null>(null);
   const [minimalSelection, setMinimalSelection] = useState<typeof selection>(null);
 
@@ -325,7 +328,7 @@ export default function Reader({
     responses: minimalResponses,
     loading: minimalLoading,
     error: minimalError,
-  } = useMinimalExplanation(minimalSelection, userId ?? "");
+  } = useMinimalExplanation(minimalSelection, userId ?? "", documentId);
 
   // When the /api/minimal response arrives, store the annotation and patch the panel's
   // annotationId if it was opened before the response came back.
@@ -479,10 +482,19 @@ export default function Reader({
         responses={minimalResponses}
         error={minimalError}
       />
-      <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between">
-        <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
-          {doc.title}
-        </span>
+      <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between gap-4">
+        {onBack ? (
+          <button
+            onClick={onBack}
+            className="text-sm text-gray-400 font-sans hover:text-gray-700 transition-colors shrink-0"
+          >
+            {language === "it" ? "← Libreria" : "← Library"}
+          </button>
+        ) : (
+          <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
+            {doc.title}
+          </span>
+        )}
         <Button
           variant="outline"
           size="sm"

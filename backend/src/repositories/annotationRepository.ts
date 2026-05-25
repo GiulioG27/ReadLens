@@ -3,6 +3,7 @@ import { prisma } from "../db";
 export const annotationRepository = {
   async create(data: {
     userId: string;
+    documentId: string;
     selection: string;
     startOffset: number;
     endOffset: number;
@@ -11,9 +12,9 @@ export const annotationRepository = {
     return prisma.annotation.create({ data });
   },
 
-  async findByUserId(userId: string) {
+  async findByUserId(userId: string, documentId?: string) {
     return prisma.annotation.findMany({
-      where: { userId },
+      where: documentId ? { userId, documentId } : { userId },
       include: { interactions: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
     });

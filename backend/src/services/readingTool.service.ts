@@ -186,6 +186,7 @@ export const readingToolService = {
   async getMinimalResponse(
     input: Pick<SelectionOptions, "selectedText" | "surroundingContext"> & {
       userId: string;
+      documentId: string;
       startOffset: number;
       endOffset: number;
     },
@@ -201,6 +202,7 @@ export const readingToolService = {
 
     const annotation = await annotationRepository.create({
       userId: input.userId,
+      documentId: input.documentId,
       selection: input.selectedText,
       startOffset: input.startOffset,
       endOffset: input.endOffset,

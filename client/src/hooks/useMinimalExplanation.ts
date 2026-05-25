@@ -7,6 +7,7 @@ export interface MinimalApiResponse { it: string; en: string; annotationId: stri
 export function useMinimalExplanation(
   selection: TextSelection | null,
   userId: string,
+  documentId?: string,
 ): { responses: MinimalApiResponse | null; loading: boolean; error: boolean } {
   const [responses, setResponses] = useState<MinimalApiResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -31,6 +32,7 @@ export function useMinimalExplanation(
       selectedText,
       surroundingContext: context,
       userId,
+      ...(documentId ? { documentId } : {}),
       startOffset,
       endOffset,
     })
@@ -38,7 +40,7 @@ export function useMinimalExplanation(
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [selectedText, context, startOffset, endOffset, userId]);
+  }, [selectedText, context, startOffset, endOffset, userId, documentId]);
 
   return { responses, loading, error };
 }

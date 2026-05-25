@@ -47,6 +47,7 @@ const MinimalRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
   surroundingContext: z.string().min(1).max(3000),
   userId: z.string().uuid(),
+  documentId: z.string().uuid(),
   startOffset: z.number().int().nonnegative(),
   endOffset: z.number().int().nonnegative(),
 }).refine((data) => data.endOffset > data.startOffset, {
@@ -168,6 +169,7 @@ const GetAnnotationsQuerySchema = z.object({
   // TODO: userId comes from an untrusted client query param — any caller who knows a UUID can
   // read another user's annotations. Fix by deriving userId from a session/token once auth exists.
   userId: z.string().uuid(),
+  documentId: z.string().uuid().optional(),
 });
 
 export async function getAnnotationsHandler(
@@ -183,7 +185,7 @@ export async function getAnnotationsHandler(
   }
 
   try {
-    const annotations = await annotationService.getAnnotationsByUserId(parsed.data.userId);
+    const annotations = await annotationService.getAnnotationsByUserId(parsed.data.userId, parsed.data.documentId);
     res.json(annotations);
   } catch (err) {
     next(err);

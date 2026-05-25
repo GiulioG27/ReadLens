@@ -1,6 +1,9 @@
 import { useState } from "react";
 import Reader from "./components/Reader";
-import type { Language } from "./types";
+import Library from "./components/Library";
+import type { Language, TextDocument } from "./types";
+
+type StoredDoc = TextDocument & { id: string };
 
 export default function App() {
   const [language, setLanguage] = useState<Language>(
@@ -15,16 +18,32 @@ export default function App() {
     return id;
   });
 
+  const [currentDoc, setCurrentDoc] = useState<StoredDoc | null>(null);
+
   function handleLanguageChange(language: Language) {
     localStorage.setItem("language", language);
     setLanguage(language);
   }
 
+  if (!currentDoc) {
+    return (
+      <Library
+        userId={userId}
+        language={language}
+        onLanguageChange={handleLanguageChange}
+        onOpen={setCurrentDoc}
+      />
+    );
+  }
+
   return (
     <Reader
+      doc={currentDoc}
+      documentId={currentDoc.id}
       language={language}
       onLanguageChange={handleLanguageChange}
       userId={userId}
+      onBack={() => setCurrentDoc(null)}
     />
   );
 }
