@@ -27,6 +27,10 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 3001;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
+// Prevent stale keep-alive connections from Vite's proxy causing ECONNRESET on first
+// request after idle: keep connections alive longer than the proxy expects.
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;

@@ -10,6 +10,15 @@ export const CategorySchema = z.enum([
 
 export type ClassificationCategory = z.infer<typeof CategorySchema>;
 
+export const LLMCategorySchema = z.enum([
+  "vocabulary",
+  "idiomatic_expression",
+  "verbal_phrasal_form",
+  "cultural_reference",
+]);
+
+export type LLMCategory = z.infer<typeof LLMCategorySchema>;
+
 export type SuggestedPrompt = {
   id: string;
   label: string;

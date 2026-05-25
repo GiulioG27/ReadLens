@@ -12,7 +12,7 @@ import exercise_template from "../llm/prompts/exercise";
 import practicePrompts_template from "../llm/prompts/practicePrompts";
 import feedback_template_it from "../llm/prompts/feedback_it";
 import feedback_template_en from "../llm/prompts/feedback_en";
-import { CategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
+import { LLMCategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
 import type { Language, SelectionOptions } from "../domain/types";
 
 const MinimalResponseSchema = z.object({
@@ -51,17 +51,21 @@ function buildClassifyPrompt({
 ${context}: "${surroundingContext}"`;
 }
 
+const CONFUSING_PASSAGE_WORD_THRESHOLD = 8;
+
 const ClassifyResponseSchema = z.object({
-  category: CategorySchema,
+  category: LLMCategorySchema,
   rankedCategories: z.array(
     z.object({
-      category: CategorySchema,
+      category: LLMCategorySchema,
       score: z.number(),
     }),
   ),
 });
 
-export type ClassifyResult = z.infer<typeof ClassifyResponseSchema> & {
+export type ClassifyResult = {
+  category: ClassificationCategory;
+  rankedCategories: Array<{ category: ClassificationCategory; score: number }>;
   prompts: Record<"it" | "en", PromptsByCategory>;
 };
 
@@ -207,6 +211,20 @@ export const readingToolService = {
   },
 
   async classify(options: SelectionOptions): Promise<ClassifyResult> {
+    const wordCount = options.selectedText.trim().split(/\s+/).length;
+    if (wordCount >= CONFUSING_PASSAGE_WORD_THRESHOLD) {
+      return {
+        category: "confusing_passage",
+        rankedCategories: [
+          { category: "confusing_passage", score: 1 },
+          { category: "vocabulary", score: 0 },
+          { category: "idiomatic_expression", score: 0 },
+          { category: "verbal_phrasal_form", score: 0 },
+          { category: "cultural_reference", score: 0 },
+        ],
+        prompts: PROMPTS_BY_CATEGORY,
+      };
+    }
     const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
       systemPrompt: CLASSIFY_INSTRUCTIONS[options.language],
