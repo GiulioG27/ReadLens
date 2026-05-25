@@ -52,7 +52,6 @@ const PROMPTS_IT: PromptsByCategory = {
   ],
   confusing_passage: [
     { id: "detailed_explanation", label: "Spiegazione dettagliata" },
-    { id: "comprehension_questions", label: "Domande di comprensione" },
   ],
 };
 
@@ -81,7 +80,6 @@ const PROMPTS_EN: PromptsByCategory = {
   ],
   confusing_passage: [
     { id: "detailed_explanation", label: "Detailed explanation" },
-    { id: "comprehension_questions", label: "Comprehension questions" },
   ],
 };
 
