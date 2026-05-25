@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
 import { apiPost } from "../lib/api";
 
-interface MinimalApiResponse { it: string; en: string; annotationId: string }
+export interface MinimalApiResponse { it: string; en: string; annotationId: string }
 
 export function useMinimalExplanation(
   selection: TextSelection | null,

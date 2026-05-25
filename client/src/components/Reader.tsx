@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMinimalExplanation } from "../hooks/useMinimalExplanation";
 import type { ReactNode } from "react";
 import { text } from "../data/text";
 import { useTextSelection } from "../hooks/useTextSelection";
@@ -302,6 +303,7 @@ export default function Reader({
     removeInteraction,
   } = useAnnotations(userId ?? "");
   const pendingAnnotationRef = useRef<AnnotationData | null>(null);
+  const [minimalSelection, setMinimalSelection] = useState<typeof selection>(null);
 
   const effectiveSelection = useMemo(() => {
     if (!selection) return null;
@@ -312,6 +314,37 @@ export default function Reader({
     );
     return overlaps ? null : selection;
   }, [selection, annotations]);
+
+  // Keep minimalSelection alive through expand (clearSelection sets selection to null but we
+  // don't reset minimalSelection there, so the in-flight /api/minimal request can still complete).
+  useEffect(() => {
+    if (effectiveSelection) setMinimalSelection(effectiveSelection);
+  }, [effectiveSelection]);
+
+  const {
+    responses: minimalResponses,
+    loading: minimalLoading,
+    error: minimalError,
+  } = useMinimalExplanation(minimalSelection, userId ?? "");
+
+  // When the /api/minimal response arrives, store the annotation and patch the panel's
+  // annotationId if it was opened before the response came back.
+  useEffect(() => {
+    if (!minimalResponses || !minimalSelection) return;
+    const ann: AnnotationData = {
+      id: minimalResponses.annotationId,
+      selection: minimalSelection.selectedText,
+      startOffset: minimalSelection.absoluteStart,
+      endOffset: minimalSelection.absoluteEnd,
+      minimalResponse: { it: minimalResponses.it, en: minimalResponses.en },
+    };
+    pendingAnnotationRef.current = ann;
+    setExpandedState((prev) => {
+      if (prev && !prev.annotationId) return { ...prev, annotationId: ann.id };
+      return prev;
+    });
+  }, [minimalResponses, minimalSelection]);
+
   const [expandedState, setExpandedState] = useState<{
     selection: TextSelection;
     splitOffset: number;
@@ -340,10 +373,6 @@ export default function Reader({
     }
   }, [selection, commitPending]);
 
-  const handleAnnotationCreated = useCallback((ann: AnnotationData) => {
-    pendingAnnotationRef.current = ann;
-  }, []);
-
   function handleExpand() {
     if (!effectiveSelection || !articleRef.current) return;
     const splitOffset = computeSplitOffset(
@@ -363,11 +392,13 @@ export default function Reader({
   function handlePopoverClose() {
     commitPending();
     clearSelection();
+    setMinimalSelection(null);
   }
 
   function handlePanelClose() {
     commitPending();
     setExpandedState(null);
+    setMinimalSelection(null);
     refetch();
   }
 
@@ -444,8 +475,9 @@ export default function Reader({
         language={language}
         onClose={handlePopoverClose}
         onExpand={handleExpand}
-        userId={userId ?? ""}
-        onAnnotationCreated={handleAnnotationCreated}
+        loading={minimalLoading}
+        responses={minimalResponses}
+        error={minimalError}
       />
       <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
