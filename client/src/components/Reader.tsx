@@ -423,10 +423,10 @@ export default function Reader({
         result: {
           conversationId: null,
           text: i.response,
-          followUpPrompts: { it: [], en: [] },
+          followUpPrompts: { it: i.followUpPromptsIt, en: i.followUpPromptsEn },
         },
         error: false,
-        category: "",
+        category: i.category,
       }));
     setActiveAnnotation(null);
     setExpandedState({

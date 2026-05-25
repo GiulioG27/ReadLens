@@ -24,6 +24,9 @@ export const annotationRepository = {
     mode: string;
     prompt: string;
     response: string;
+    category?: string;
+    followUpPromptsIt?: string[];
+    followUpPromptsEn?: string[];
   }) {
     return prisma.interaction.create({ data });
   },

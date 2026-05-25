@@ -264,6 +264,9 @@ export const readingToolService = {
         mode: "comprehension",
         prompt: options.prompt,
         response: result.text,
+        category: options.category,
+        followUpPromptsIt: result.followUpPrompts.it,
+        followUpPromptsEn: result.followUpPrompts.en,
       });
     }
 

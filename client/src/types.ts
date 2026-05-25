@@ -6,6 +6,9 @@ export interface InteractionData {
   mode: string;
   prompt: string;
   response: string;
+  category: string;
+  followUpPromptsIt: string[];
+  followUpPromptsEn: string[];
   createdAt: string;
 }
 
