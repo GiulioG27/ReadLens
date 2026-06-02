@@ -1,16 +1,17 @@
 import { useState } from "react";
 import Reader from "./components/Reader";
-import Library from "./components/Library";
+import Library from "./components/LibraryComponents/Library";
 import type { Language, TextDocument } from "./types";
 
 type StoredDoc = TextDocument & { id: string };
 
 export default function App() {
   const [language, setLanguage] = useState<Language>(
-    () => (localStorage.getItem("language") as Language) ?? "en"
+    () => (localStorage.getItem("language") as Language) ?? "en",
   );
 
   const [userId] = useState<string>(() => {
+    //per adesso lo userID non importa molto, manca autenticazione
     const existing = localStorage.getItem("userId");
     if (existing) return existing;
     const id = crypto.randomUUID();

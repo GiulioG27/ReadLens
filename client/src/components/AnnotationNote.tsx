@@ -15,13 +15,13 @@ export default function AnnotationNote({
   annotation: AnnotationData;
   language: Language;
   onClose: () => void;
-  onDeleteAnnotation?: () => void;
-  onDeleteInteraction?: (interactionId: string) => void;
-  onExploreMore?: () => void;
+  onDeleteAnnotation: () => void;
+  onDeleteInteraction: (interactionId: string) => void;
+  onExploreMore: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, onClose);
-  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set()); //to allow multiple interactions to be open
 
   function toggleInteraction(id: string) {
     setOpenIds((prev) => {
@@ -76,18 +76,16 @@ export default function AnnotationNote({
                           {isOpen ? "▾" : "▸"}
                         </span>
                       </button>
-                      {onDeleteInteraction && (
-                        <button
-                          className="shrink-0 text-gray-300 hover:text-red-400 text-xs px-1"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteInteraction(interaction.id);
-                          }}
-                          aria-label="Delete interaction"
-                        >
-                          ✕
-                        </button>
-                      )}
+                      <button
+                        className="shrink-0 text-gray-300 hover:text-red-400 text-xs px-1"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteInteraction(interaction.id);
+                        }}
+                        aria-label="Delete interaction"
+                      >
+                        ✕
+                      </button>
                     </div>
                     {isOpen && (
                       <p className="font-sans text-sm text-gray-700 leading-relaxed pb-2">
@@ -99,30 +97,22 @@ export default function AnnotationNote({
               })}
             </div>
           )}
-          {(onExploreMore || onDeleteAnnotation) && (
-            <div className="flex justify-between items-center border-t border-gray-100 pt-2">
-              {onExploreMore ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"
-                  onClick={onExploreMore}
-                >
-                  {language === "it" ? "Esplora di più" : "Explore more"}
-                </Button>
-              ) : (
-                <span />
-              )}
-              {onDeleteAnnotation && (
-                <button
-                  className="font-sans text-xs text-gray-300 hover:text-red-400"
-                  onClick={onDeleteAnnotation}
-                >
-                  {language === "it" ? "Elimina nota" : "Delete note"}
-                </button>
-              )}
-            </div>
-          )}
+          <div className="flex justify-between items-center border-t border-gray-100 pt-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"
+              onClick={onExploreMore}
+            >
+              {language === "it" ? "Esplora di più" : "Explore more"}
+            </Button>
+            <button
+              className="font-sans text-xs text-gray-300 hover:text-red-400"
+              onClick={onDeleteAnnotation}
+            >
+              {language === "it" ? "Elimina nota" : "Delete note"}
+            </button>
+          </div>
         </CardContent>
       </Card>
     </div>

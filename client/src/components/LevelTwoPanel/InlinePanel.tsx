@@ -69,7 +69,30 @@ export default function LevelTwoPanel({
   }, [practice.phase]);
 
   useEffect(() => {
-    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!panelRef.current) return;
+    const HEADER_HEIGHT = 64;
+    const MARGIN = 8;
+    const panelRect = panelRef.current.getBoundingClientRect();
+    const viewportHeight = window.innerHeight;
+
+    if (panelRect.top < HEADER_HEIGHT) {
+      window.scrollBy({ top: panelRect.top - HEADER_HEIGHT - MARGIN, behavior: "smooth" });
+      return;
+    }
+
+    if (panelRect.bottom > viewportHeight - MARGIN) {
+      const scrollNeeded = panelRect.bottom - viewportHeight + MARGIN;
+      // The sibling <p> before the panel wrapper contains the highlighted selection.
+      const prevPara = panelRef.current.parentElement?.previousElementSibling;
+      let maxAllowed = scrollNeeded;
+      if (prevPara) {
+        const prevRect = prevPara.getBoundingClientRect();
+        maxAllowed = Math.max(0, prevRect.top - HEADER_HEIGHT - MARGIN);
+      }
+      if (maxAllowed > 0) {
+        window.scrollBy({ top: Math.min(scrollNeeded, maxAllowed), behavior: "smooth" });
+      }
+    }
   }, []);
 
   useClickOutside(panelRef, onClose);

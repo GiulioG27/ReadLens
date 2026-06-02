@@ -4,7 +4,7 @@ import type { Language } from "../types";
 import { apiPost } from "../lib/api";
 
 type RespondResult = {
-  conversationId: string | null;
+  conversationId: string | undefined;
   text: string;
   followUpPrompts: { it: string[]; en: string[] };
 };
