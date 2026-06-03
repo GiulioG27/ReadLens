@@ -252,7 +252,7 @@ export default function Reader({
       </header>
 
       <main className="pt-16 pb-20 px-6 flex justify-center">
-        <article ref={articleRef} className="w-full max-w-[65ch]">
+        <article ref={articleRef} className="w-full max-w-[65ch] [overflow-anchor:none]">
           <div className="mt-10 mb-8">
             <h1 className="font-serif text-2xl font-bold text-gray-900 mb-1">
               {doc.title}

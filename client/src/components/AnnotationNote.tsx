@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { usePanelScroll } from "../hooks/usePanelScroll";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useClickOutside } from "../hooks/useClickOutside";
@@ -20,6 +21,7 @@ export default function AnnotationNote({
   onExploreMore: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  usePanelScroll(ref);
   useClickOutside(ref, onClose);
   const [openIds, setOpenIds] = useState<Set<string>>(new Set()); //to allow multiple interactions to be open
 
