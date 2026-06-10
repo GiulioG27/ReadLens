@@ -205,7 +205,7 @@ export function useReaderState({
       selection: syntheticSelection,
       splitOffset,
       annotationId: annotation.id,
-      initialMode: "practice",
+      initialMode: "comprehension",
       initialPastInteractions,
     });
   }

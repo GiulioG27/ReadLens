@@ -53,14 +53,6 @@ export default function PanelHeader({
       <div className="flex items-center gap-1">
         <Button
           variant="ghost"
-          size="sm"
-          className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"
-          onClick={onModeSwitch}
-        >
-          {SWITCH_LABEL[mode][language]}
-        </Button>
-        <Button
-          variant="ghost"
           size="icon"
           className="h-6 w-6 shrink-0 text-gray-400"
           onClick={onCloseOrBack}
