@@ -1,11 +1,10 @@
 import { useRef, useState } from "react";
 import { createDocument } from "../../lib/documents";
-import { extractPdfText } from "../../lib/pdf";
 import { Button } from "@/components/ui/button";
 import type { DocumentMeta, Language, TextDocument } from "../../types";
 import { LABELS } from "./libraryLabels";
 
-type ImportTab = "paste" | "txt" | "pdf";
+type ImportTab = "paste" | "txt";
 
 export function ImportForm({
   userId,
@@ -32,14 +31,9 @@ export function ImportForm({
     if (!file) return;
     setError(null);
     try {
-      let text: string;
-      if (tab === "pdf") {
-        text = await extractPdfText(file);
-      } else {
-        text = await file.text();
-      }
+      const text = await file.text();
       setContent(text.replace(/\r\n/g, "\n").replace(/\r/g, "\n"));
-      if (!title) setTitle(file.name.replace(/\.(txt|pdf)$/i, ""));
+      if (!title) setTitle(file.name.replace(/\.txt$/i, ""));
     } catch {
       setError(L.fileError);
     }
@@ -80,7 +74,6 @@ export function ImportForm({
   const tabs: { id: ImportTab; label: string }[] = [
     { id: "paste", label: L.tabs.paste },
     { id: "txt", label: L.tabs.txt },
-    { id: "pdf", label: L.tabs.pdf },
   ];
 
   return (
@@ -158,12 +151,12 @@ export function ImportForm({
           />
         )}
 
-        {(tab === "txt" || tab === "pdf") && (
+        {tab === "txt" && (
           <div>
             <input
               ref={fileInputRef}
               type="file"
-              accept={tab === "pdf" ? ".pdf" : ".txt"}
+              accept=".txt"
               onChange={handleFile}
               className="hidden"
             />
@@ -172,9 +165,7 @@ export function ImportForm({
               onClick={() => fileInputRef.current?.click()}
               className="w-full border-2 border-dashed border-gray-200 rounded-md py-8 text-sm font-sans text-gray-400 hover:border-gray-300 hover:text-gray-500 transition-colors"
             >
-              {content
-                ? L.fileLoaded(content.length)
-                : L.filePrompt(tab === "pdf" ? "PDF" : ".txt")}
+              {content ? L.fileLoaded(content.length) : L.filePrompt(".txt")}
             </button>
           </div>
         )}
