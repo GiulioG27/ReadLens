@@ -3,9 +3,9 @@ import {
   minimalHandler,
   classifyHandler,
   respondHandler,
-  exerciseHandler,
-  feedbackHandler,
-  practicePromptsHandler,
+  // exerciseHandler,      // practice mode deferred — see backend/src/_future/practice/
+  // feedbackHandler,
+  // practicePromptsHandler,
   getAnnotationsHandler,
   deleteAnnotationHandler,
   deleteInteractionHandler,
@@ -29,14 +29,10 @@ router.post("/api/classify", classifyHandler);
 // selezione + contesto + categoria + prompt utente + storia conversazione → risposta + 2-3 prompt di esplorazione suggeriti
 router.post("/api/respond", respondHandler);
 
-// selezione + contesto + categoria + prompt pratica → incipit in inglese per l'attività
-router.post("/api/exercise", exerciseHandler);
-
-// risposta utente + conversationId + lingua → feedback in lingua
-router.post("/api/feedback", feedbackHandler);
-
-// selezione + contesto + categoria + lingua → 3 prompt di pratica specifici per il testo selezionato
-router.post("/api/practice-prompts", practicePromptsHandler);
+// practice mode deferred — routes commented out, code in backend/src/_future/practice/
+// router.post("/api/exercise", exerciseHandler);
+// router.post("/api/feedback", feedbackHandler);
+// router.post("/api/practice-prompts", practicePromptsHandler);
 
 router.post("/api/documents", createDocumentHandler);
 router.get("/api/documents", listDocumentsHandler);

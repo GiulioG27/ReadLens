@@ -8,33 +8,32 @@ import { readingToolService } from "../services/readingTool.service";
 import { annotationService } from "../services/annotationService";
 import { CategorySchema } from "../domain/classification";
 
-const ExerciseRequestSchema = z.object({
-  selectedText: z.string().min(1).max(500),
-  surroundingContext: z.string().min(1).max(3000),
-  category: CategorySchema,
-  prompt: z.string().min(1).max(500),
-  language: z.enum(["it", "en"]),
-});
-
-export async function exerciseHandler(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const parsed = ExerciseRequestSchema.safeParse(req.body);
-
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.flatten() });
-    return;
-  }
-
-  try {
-    const result = await readingToolService.exercise(parsed.data);
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-}
+// practice mode deferred — see backend/src/_future/practice/
+// const ExerciseRequestSchema = z.object({
+//   selectedText: z.string().min(1).max(500),
+//   surroundingContext: z.string().min(1).max(3000),
+//   category: CategorySchema,
+//   prompt: z.string().min(1).max(500),
+//   language: z.enum(["it", "en"]),
+// });
+//
+// export async function exerciseHandler(
+//   req: Request,
+//   res: Response,
+//   next: NextFunction,
+// ): Promise<void> {
+//   const parsed = ExerciseRequestSchema.safeParse(req.body);
+//   if (!parsed.success) {
+//     res.status(400).json({ error: parsed.error.flatten() });
+//     return;
+//   }
+//   try {
+//     const result = await readingToolService.exercise(parsed.data);
+//     res.json(result);
+//   } catch (err) {
+//     next(err);
+//   }
+// }
 
 // TODO: max lengths are provisional — revisit once we have data on typical selection sizes
 const ReadingToolRequestSchema = z.object({
@@ -108,62 +107,60 @@ export async function respondHandler(
   }
 }
 
-const FeedbackRequestSchema = z.object({
-  conversationId: z.string().uuid(),
-  userAnswer: z.string().min(1).max(2000),
-  language: z.enum(["it", "en"]),
-});
-
-export async function feedbackHandler(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const parsed = FeedbackRequestSchema.safeParse(req.body);
-
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.flatten() });
-    return;
-  }
-  try {
-    const result = await readingToolService.feedback(parsed.data);
-    res.json(result);
-  } catch (err: unknown) {
-    if (isHttpError(err) && err.status === 404) {
-      res.status(404).json({ error: err.message });
-      return;
-    }
-    next(err);
-  }
-}
-
-// No `language` field: the LLM returns prompts in both languages in a single call;
-// the client selects the appropriate language.
-const PracticePromptsRequestSchema = z.object({
-  selectedText: z.string().min(1).max(500),
-  surroundingContext: z.string().min(1).max(3000),
-  category: CategorySchema,
-  excludePrompts: z.array(z.string()).optional(),
-});
-
-export async function practicePromptsHandler(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const parsed = PracticePromptsRequestSchema.safeParse(req.body);
-
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.flatten() });
-    return;
-  }
-  try {
-    const result = await readingToolService.practicePrompts(parsed.data);
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-}
+// const FeedbackRequestSchema = z.object({
+//   conversationId: z.string().uuid(),
+//   userAnswer: z.string().min(1).max(2000),
+//   language: z.enum(["it", "en"]),
+// });
+//
+// export async function feedbackHandler(
+//   req: Request,
+//   res: Response,
+//   next: NextFunction,
+// ): Promise<void> {
+//   const parsed = FeedbackRequestSchema.safeParse(req.body);
+//   if (!parsed.success) {
+//     res.status(400).json({ error: parsed.error.flatten() });
+//     return;
+//   }
+//   try {
+//     const result = await readingToolService.feedback(parsed.data);
+//     res.json(result);
+//   } catch (err: unknown) {
+//     if (isHttpError(err) && err.status === 404) {
+//       res.status(404).json({ error: err.message });
+//       return;
+//     }
+//     next(err);
+//   }
+// }
+//
+// // No `language` field: the LLM returns prompts in both languages in a single call;
+// // the client selects the appropriate language.
+// const PracticePromptsRequestSchema = z.object({
+//   selectedText: z.string().min(1).max(500),
+//   surroundingContext: z.string().min(1).max(3000),
+//   category: CategorySchema,
+//   excludePrompts: z.array(z.string()).optional(),
+// });
+//
+// export async function practicePromptsHandler(
+//   req: Request,
+//   res: Response,
+//   next: NextFunction,
+// ): Promise<void> {
+//   const parsed = PracticePromptsRequestSchema.safeParse(req.body);
+//   if (!parsed.success) {
+//     res.status(400).json({ error: parsed.error.flatten() });
+//     return;
+//   }
+//   try {
+//     const result = await readingToolService.practicePrompts(parsed.data);
+//     res.json(result);
+//   } catch (err) {
+//     next(err);
+//   }
+// }
 
 const GetAnnotationsQuerySchema = z.object({
   // TODO: userId comes from an untrusted client query param — any caller who knows a UUID can

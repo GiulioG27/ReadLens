@@ -8,10 +8,11 @@ import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
 import respondResp_template_it from "../llm/prompts/respond_it";
 import respondResp_template_en from "../llm/prompts/respond_en";
-import exercise_template from "../llm/prompts/exercise";
-import practicePrompts_template from "../llm/prompts/practicePrompts";
-import feedback_template_it from "../llm/prompts/feedback_it";
-import feedback_template_en from "../llm/prompts/feedback_en";
+// practice mode deferred — prompts archived in backend/src/_future/practice/
+// import exercise_template from "../llm/prompts/exercise";
+// import practicePrompts_template from "../llm/prompts/practicePrompts";
+// import feedback_template_it from "../llm/prompts/feedback_it";
+// import feedback_template_en from "../llm/prompts/feedback_en";
 import { LLMCategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
 import type { Language, SelectionOptions } from "../domain/types";
 
@@ -117,70 +118,70 @@ ${question}: ${options.prompt}`;
   return `${question}: ${options.prompt}`;
 }
 
-export type ExerciseOptions = {
-  selectedText: string;
-  surroundingContext: string;
-  category: ClassificationCategory;
-  prompt: string;
-  language: Language;
-};
-
-export type ExerciseResult = {
-  incipit: string;
-  conversationId: string;
-};
-
-export type PracticePromptsOptions = {
-  selectedText: string;
-  surroundingContext: string;
-  category: ClassificationCategory;
-  excludePrompts?: string[];
-};
-
-export type PracticePromptsResult = {
-  prompts: {
-    it: { label: string }[];
-    en: { label: string }[];
-  };
-};
-
-const promptList = z.array(z.object({ label: z.string() })).length(3);
-const PracticePromptsResponseSchema = z.object({
-  prompts: z.object({ it: promptList, en: promptList }),
-});
-
-export type FeedbackOptions = {
-  conversationId: string;
-  userAnswer: string;
-  language: Language;
-};
-
-export type FeedbackResult = {
-  feedback: string;
-};
-
-const FeedbackResponseSchema = z.object({ feedback: z.string() });
-
-const FEEDBACK_INSTRUCTIONS: Record<Language, string> = {
-  it: feedback_template_it,
-  en: feedback_template_en,
-};
-
-function buildPracticePromptsPrompt(options: PracticePromptsOptions): string {
-  let prompt = `Selected text: "${options.selectedText}"\nContext: "${options.surroundingContext}"\nCategory: ${options.category}`;
-  if (options.excludePrompts?.length) {
-    prompt += `\nAlready used (avoid semantically similar activities): ${options.excludePrompts.map((p) => `"${p}"`).join(", ")}`;
-  }
-  return prompt;
-}
-
-// NOTE: language is accepted but not used — the system prompt enforces English output
-function buildExercisePrompt(options: ExerciseOptions): string {
-  return `Selected text: "${options.selectedText}"
-Context: "${options.surroundingContext}"
-Category: ${options.category}
-Practice prompt: "${options.prompt}"`;
-}
+// export type ExerciseOptions = {
+//   selectedText: string;
+//   surroundingContext: string;
+//   category: ClassificationCategory;
+//   prompt: string;
+//   language: Language;
+// };
+//
+// export type ExerciseResult = {
+//   incipit: string;
+//   conversationId: string;
+// };
+//
+// export type PracticePromptsOptions = {
+//   selectedText: string;
+//   surroundingContext: string;
+//   category: ClassificationCategory;
+//   excludePrompts?: string[];
+// };
+//
+// export type PracticePromptsResult = {
+//   prompts: {
+//     it: { label: string }[];
+//     en: { label: string }[];
+//   };
+// };
+//
+// const promptList = z.array(z.object({ label: z.string() })).length(3);
+// const PracticePromptsResponseSchema = z.object({
+//   prompts: z.object({ it: promptList, en: promptList }),
+// });
+//
+// export type FeedbackOptions = {
+//   conversationId: string;
+//   userAnswer: string;
+//   language: Language;
+// };
+//
+// export type FeedbackResult = {
+//   feedback: string;
+// };
+//
+// const FeedbackResponseSchema = z.object({ feedback: z.string() });
+//
+// const FEEDBACK_INSTRUCTIONS: Record<Language, string> = {
+//   it: feedback_template_it,
+//   en: feedback_template_en,
+// };
+//
+// function buildPracticePromptsPrompt(options: PracticePromptsOptions): string {
+//   let prompt = `Selected text: "${options.selectedText}"\nContext: "${options.surroundingContext}"\nCategory: ${options.category}`;
+//   if (options.excludePrompts?.length) {
+//     prompt += `\nAlready used (avoid semantically similar activities): ${options.excludePrompts.map((p) => `"${p}"`).join(", ")}`;
+//   }
+//   return prompt;
+// }
+//
+// // NOTE: language is accepted but not used — the system prompt enforces English output
+// function buildExercisePrompt(options: ExerciseOptions): string {
+//   return `Selected text: "${options.selectedText}"
+// Context: "${options.surroundingContext}"
+// Category: ${options.category}
+// Practice prompt: "${options.prompt}"`;
+// }
 
 export const readingToolService = {
   async getMinimalResponse(
@@ -275,56 +276,53 @@ export const readingToolService = {
     return { conversationId, ...result };
   },
 
-  async practicePrompts(options: PracticePromptsOptions): Promise<PracticePromptsResult> {
-    return llmClient.generateStructured({
-      model: "gpt-4o-mini",
-      systemPrompt: practicePrompts_template,
-      userPrompt: buildPracticePromptsPrompt(options),
-      schema: PracticePromptsResponseSchema,
-      schemaName: "practice_prompts_result",
-      temperature: 0.6,
-    });
-  },
-
-  async exercise(options: ExerciseOptions): Promise<ExerciseResult> {
-    const conversationId = randomUUID();
-    const userMessage = buildExercisePrompt(options);
-
-    const response = await llmClient.generateText({
-      model: "gpt-4o-mini",
-      instructions: exercise_template,
-      prompt: userMessage,
-      temperature: 0.6,
-    });
-
-    await conversationRepository.appendMessages(conversationId, [
-      { role: "user", content: userMessage },
-      { role: "assistant", content: response.text },
-    ]);
-
-    return { incipit: response.text, conversationId };
-  },
-
-  async feedback(options: FeedbackOptions): Promise<FeedbackResult> {
-    const history = await conversationRepository.getHistory(options.conversationId);
-    if (history.length === 0) {
-      const err = Object.assign(new Error("Exercise session not found"), { status: 404 });
-      throw err;
-    }
-    const userPrompt = `Student's answer: "${options.userAnswer}"`;
-    const result = await llmClient.generateStructured({
-      model: "gpt-4o-mini",
-      systemPrompt: FEEDBACK_INSTRUCTIONS[options.language],
-      userPrompt,
-      history,
-      schema: FeedbackResponseSchema,
-      schemaName: "feedback_result",
-      temperature: 0.4,
-    });
-    await conversationRepository.appendMessages(options.conversationId, [
-      { role: "user", content: userPrompt },
-      { role: "assistant", content: result.feedback },
-    ]);
-    return result;
-  },
+  // async practicePrompts(options: PracticePromptsOptions): Promise<PracticePromptsResult> {
+  //   return llmClient.generateStructured({
+  //     model: "gpt-4o-mini",
+  //     systemPrompt: practicePrompts_template,
+  //     userPrompt: buildPracticePromptsPrompt(options),
+  //     schema: PracticePromptsResponseSchema,
+  //     schemaName: "practice_prompts_result",
+  //     temperature: 0.6,
+  //   });
+  // },
+  //
+  // async exercise(options: ExerciseOptions): Promise<ExerciseResult> {
+  //   const conversationId = randomUUID();
+  //   const userMessage = buildExercisePrompt(options);
+  //   const response = await llmClient.generateText({
+  //     model: "gpt-4o-mini",
+  //     instructions: exercise_template,
+  //     prompt: userMessage,
+  //     temperature: 0.6,
+  //   });
+  //   await conversationRepository.appendMessages(conversationId, [
+  //     { role: "user", content: userMessage },
+  //     { role: "assistant", content: response.text },
+  //   ]);
+  //   return { incipit: response.text, conversationId };
+  // },
+  //
+  // async feedback(options: FeedbackOptions): Promise<FeedbackResult> {
+  //   const history = await conversationRepository.getHistory(options.conversationId);
+  //   if (history.length === 0) {
+  //     const err = Object.assign(new Error("Exercise session not found"), { status: 404 });
+  //     throw err;
+  //   }
+  //   const userPrompt = `Student's answer: "${options.userAnswer}"`;
+  //   const result = await llmClient.generateStructured({
+  //     model: "gpt-4o-mini",
+  //     systemPrompt: FEEDBACK_INSTRUCTIONS[options.language],
+  //     userPrompt,
+  //     history,
+  //     schema: FeedbackResponseSchema,
+  //     schemaName: "feedback_result",
+  //     temperature: 0.4,
+  //   });
+  //   await conversationRepository.appendMessages(options.conversationId, [
+  //     { role: "user", content: userPrompt },
+  //     { role: "assistant", content: result.feedback },
+  //   ]);
+  //   return result;
+  // },
 };
