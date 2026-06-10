@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
-import type { Language } from "../types";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +34,6 @@ function computePosition(rect: DOMRect) {
 
 export default function SelectionPopover({
   selection,
-  language,
   onClose,
   onExpand,
   loading,
@@ -43,11 +41,10 @@ export default function SelectionPopover({
   error,
 }: {
   selection: TextSelection | null;
-  language: Language;
   onClose: () => void;
   onExpand: () => void;
   loading: boolean;
-  responses: { it: string; en: string } | null;
+  responses: { it: string } | null;
   error: boolean;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -74,8 +71,6 @@ export default function SelectionPopover({
 
   if (!selection || !liveRect) return null;
 
-  const label = language === "it" ? "Traduzione:" : "Meaning:";
-
   return (
     <div
       className="fixed z-50 overflow-hidden pointer-events-none"
@@ -93,13 +88,13 @@ export default function SelectionPopover({
               variant="secondary"
               className="self-start text-xs uppercase tracking-wide"
             >
-              {label}
+              Traduzione:
             </Badge>
             {loading ? (
               <Skeleton height={16} />
             ) : (
               <p className="font-sans text-sm text-gray-700 leading-relaxed">
-                {error ? "Errore di rete." : (responses?.[language] ?? "")}
+                {error ? "Errore di rete." : (responses?.it ?? "")}
               </p>
             )}
             <div className="flex justify-end">

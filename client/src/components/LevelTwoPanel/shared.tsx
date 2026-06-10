@@ -1,13 +1,8 @@
 import ReactMarkdown from "react-markdown";
-import type { Language } from "../../types";
 
 export type Mode = "comprehension" | "practice";
 
-export const ERROR_MSG: Record<Language, string> = {
-  it: "Qualcosa è andato storto.",
-  en: "Something went wrong.",
-};
-
+// Bilingual labels kept for future EN support
 export const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
   vocabulary: { it: "Vocabolario", en: "Vocabulary" },
   idiomatic_expression: { it: "Espressione idiomatica", en: "Idiomatic expression" },
@@ -16,12 +11,12 @@ export const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
   confusing_passage: { it: "Passaggio difficile", en: "Confusing passage" },
 };
 
-export function categoryLabel(cat: string, language: Language) {
-  return CATEGORY_LABELS[cat]?.[language] ?? cat;
+export function categoryLabel(cat: string) {
+  return CATEGORY_LABELS[cat]?.it ?? cat;
 }
 
-export function ErrorText({ language }: { language: Language }) {
-  return <p className="font-sans text-sm text-red-500">{ERROR_MSG[language]}</p>;
+export function ErrorText() {
+  return <p className="font-sans text-sm text-red-500">Qualcosa è andato storto.</p>;
 }
 
 export function MarkdownText({ text, className }: { text: string; className?: string }) {

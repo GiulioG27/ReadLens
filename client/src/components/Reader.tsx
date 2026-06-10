@@ -7,9 +7,8 @@ import SelectionPopover from "./SelectionPopover";
 import InlinePanel from "./LevelTwoPanel/InlinePanel";
 import AnnotationNote from "./AnnotationNote";
 import { Button } from "@/components/ui/button";
-import type { AnnotationData, Language, TextDocument } from "../types";
-import { LanguageToggle } from "./LanguageToggle";
-export type { Language, TextDocument };
+import type { AnnotationData, TextDocument } from "../types";
+export type { TextDocument };
 
 const PARA_CLASS =
   "font-serif text-[1.125rem] leading-[1.8] text-gray-800 text-justify";
@@ -166,15 +165,11 @@ function SplitParagraph({
 
 export default function Reader({
   doc,
-  language = "en",
-  onLanguageChange,
   userId,
   documentId,
   onBack,
 }: {
   doc: TextDocument;
-  language?: Language;
-  onLanguageChange?: (language: Language) => void;
   userId?: string;
   documentId?: string;
   onBack?: () => void;
@@ -225,7 +220,6 @@ export default function Reader({
     <div className="min-h-screen bg-[#faf9f6]">
       <SelectionPopover
         selection={effectiveSelection}
-        language={language}
         onClose={handlePopoverClose}
         onExpand={handleExpand}
         loading={minimalLoading}
@@ -238,17 +232,13 @@ export default function Reader({
             onClick={onBack}
             className="text-sm text-gray-400 font-sans hover:text-gray-700 transition-colors shrink-0"
           >
-            {language === "it" ? "← Libreria" : "← Library"}
+            ← Libreria
           </button>
         ) : (
           <span className="text-sm text-gray-500 font-sans tracking-wide truncate">
             {doc.title}
           </span>
         )}
-        <LanguageToggle
-          language={language}
-          onChange={(lang) => onLanguageChange?.(lang)}
-        />
       </header>
 
       <main className="pt-16 pb-20 px-6 flex justify-center">
@@ -278,7 +268,6 @@ export default function Reader({
                   panel={
                     <InlinePanel
                       selection={expandedState.selection}
-                      language={language}
                       annotationId={expandedState.annotationId}
                       onClose={handlePanelClose}
                       initialMode={expandedState.initialMode}
@@ -309,7 +298,6 @@ export default function Reader({
                           (a) => a.id === activeAnnotation.annotation.id,
                         ) ?? activeAnnotation.annotation
                       }
-                      language={language}
                       onClose={() => setActiveAnnotation(null)}
                       onDeleteAnnotation={() => {
                         removeAnnotation(

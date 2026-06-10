@@ -1,12 +1,11 @@
 import { useCallback, useRef, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
-import type { Language } from "../types";
 import { apiPost } from "../lib/api";
 
 type RespondResult = {
   conversationId: string | undefined;
   text: string;
-  followUpPrompts: { it: string[]; en: string[] };
+  followUpPrompts: { it: string[] };
 };
 
 export type PastInteraction = {
@@ -32,7 +31,6 @@ export interface UseRespondReturn extends RespondState {
 
 export function useRespond(
   selection: TextSelection,
-  language: Language,
   annotationId?: string,
   initialPastInteractions?: PastInteraction[],
 ): UseRespondReturn {
@@ -80,7 +78,6 @@ export function useRespond(
           prompt: promptText,
           conversationId: conversationIdRef.current,
           annotationId,
-          language,
         });
         conversationIdRef.current = data.conversationId;
         setResult(data);
@@ -90,7 +87,7 @@ export function useRespond(
         setLoading(false);
       }
     },
-    [selection, language, annotationId, submittedPrompt, result, error, respondCategory],
+    [selection, annotationId, submittedPrompt, result, error, respondCategory],
   );
 
   return { result, loading, error, submittedPrompt, respondCategory, pastInteractions, submit, reset };

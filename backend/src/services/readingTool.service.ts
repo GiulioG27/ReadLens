@@ -5,20 +5,17 @@ import { conversationRepository } from "../repositories/conversationRepository";
 import { annotationRepository } from "../repositories/annotationRepository";
 import minimalResp_template from "../llm/prompts/minimalResponse";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
-import classifyResp_template_en from "../llm/prompts/classifyResponse_en";
 import respondResp_template_it from "../llm/prompts/respond_it";
-import respondResp_template_en from "../llm/prompts/respond_en";
 // practice mode deferred — prompts archived in backend/src/_future/practice/
 // import exercise_template from "../llm/prompts/exercise";
 // import practicePrompts_template from "../llm/prompts/practicePrompts";
 // import feedback_template_it from "../llm/prompts/feedback_it";
 // import feedback_template_en from "../llm/prompts/feedback_en";
 import { LLMCategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
-import type { Language, SelectionOptions } from "../domain/types";
+import type { SelectionOptions } from "../domain/types";
 
 const MinimalResponseSchema = z.object({
   it: z.string(),
-  en: z.string(),
 });
 type MinimalResponseResult = z.infer<typeof MinimalResponseSchema>;
 
@@ -32,24 +29,12 @@ Context (do not translate): "${surroundingContext}"`;
 
 // --- classify ---
 
-const CLASSIFY_INSTRUCTIONS: Record<Language, string> = {
-  it: classifyResp_template_it,
-  en: classifyResp_template_en,
-};
-
-const CLASSIFY_PROMPT_LABELS: Record<Language, { selected: string; context: string }> = {
-  it: { selected: "Classifica solo questo", context: "Contesto" },
-  en: { selected: "Classify only this", context: "Context" },
-};
-
 function buildClassifyPrompt({
   selectedText,
   surroundingContext,
-  language,
 }: SelectionOptions): string {
-  const { selected, context } = CLASSIFY_PROMPT_LABELS[language];
-  return `${selected}: "${selectedText}"
-${context}: "${surroundingContext}"`;
+  return `Classifica solo questo: "${selectedText}"
+Contesto: "${surroundingContext}"`;
 }
 
 const CONFUSING_PASSAGE_WORD_THRESHOLD = 8;
@@ -79,43 +64,30 @@ export type RespondOptions = {
   prompt: string;
   conversationId?: string;
   annotationId?: string;
-  language: Language;
 };
 
 export type RespondResult = {
   conversationId: string;
   text: string;
-  followUpPrompts: { it: string[]; en: string[] };
-};
-
-const RESPOND_INSTRUCTIONS: Record<Language, string> = {
-  it: respondResp_template_it,
-  en: respondResp_template_en,
-};
-
-const RESPOND_LABELS: Record<Language, { selected: string; context: string; category: string; question: string }> = {
-  it: { selected: "Testo selezionato", context: "Contesto circostante", category: "Categoria", question: "Domanda" },
-  en: { selected: "Selected text", context: "Surrounding context", category: "Category", question: "Question" },
+  followUpPrompts: { it: string[] };
 };
 
 const RespondResponseSchema = z.object({
   text: z.string(),
   followUpPrompts: z.object({
     it: z.array(z.string()).min(2).max(3),
-    en: z.array(z.string()).min(2).max(3),
   }),
 });
 
 function buildRespondMessage(options: RespondOptions, isFirst: boolean): string {
-  const { selected, context, category, question } = RESPOND_LABELS[options.language];
   if (isFirst) {
-    return `${selected}: "${options.selectedText}"
-${context}: "${options.surroundingContext}"
-${category}: ${options.category}
+    return `Testo selezionato: "${options.selectedText}"
+Contesto circostante: "${options.surroundingContext}"
+Categoria: ${options.category}
 
-${question}: ${options.prompt}`;
+Domanda: ${options.prompt}`;
   }
-  return `${question}: ${options.prompt}`;
+  return `Domanda: ${options.prompt}`;
 }
 
 // export type ExerciseOptions = {
@@ -230,7 +202,7 @@ export const readingToolService = {
     }
     const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
-      systemPrompt: CLASSIFY_INSTRUCTIONS[options.language],
+      systemPrompt: classifyResp_template_it,
       userPrompt: buildClassifyPrompt(options),
       schema: ClassifyResponseSchema,
       schemaName: "classify_result",
@@ -248,7 +220,7 @@ export const readingToolService = {
 
     const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
-      systemPrompt: RESPOND_INSTRUCTIONS[options.language],
+      systemPrompt: respondResp_template_it,
       userPrompt: userMessage,
       history,
       schema: RespondResponseSchema,
@@ -269,7 +241,6 @@ export const readingToolService = {
         response: result.text,
         category: options.category,
         followUpPromptsIt: result.followUpPrompts.it,
-        followUpPromptsEn: result.followUpPrompts.en,
       });
     }
 

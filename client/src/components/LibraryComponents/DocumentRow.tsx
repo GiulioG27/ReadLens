@@ -1,20 +1,17 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { DocumentMeta, Language } from "../../types";
+import type { DocumentMeta } from "../../types";
 import { LABELS } from "./libraryLabels";
 
 export function DocumentRow({
   doc,
-  language,
   onOpen,
   onDelete,
 }: {
   doc: DocumentMeta;
-  language: Language;
   onOpen: () => void;
   onDelete: () => Promise<void>;
 }) {
-  const L = LABELS[language];
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -40,14 +37,14 @@ export function DocumentRow({
           </p>
         )}
         <p className="text-xs text-gray-400 font-sans mt-0.5">
-          {L.chars(doc.charCount)} · {L.date(doc.createdAt)}
+          {LABELS.chars(doc.charCount)} · {LABELS.date(doc.createdAt)}
         </p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         {confirming ? (
           <>
             <span className="text-xs text-gray-500 font-sans">
-              {L.confirmPrompt}
+              {LABELS.confirmPrompt}
             </span>
             <Button
               size="sm"
@@ -56,7 +53,7 @@ export function DocumentRow({
               disabled={deleting}
               onClick={handleDelete}
             >
-              {deleting ? "…" : L.confirmDelete}
+              {deleting ? "…" : LABELS.confirmDelete}
             </Button>
             <Button
               size="sm"
@@ -64,7 +61,7 @@ export function DocumentRow({
               className="text-xs h-7 px-2"
               onClick={() => setConfirming(false)}
             >
-              {L.cancel}
+              {LABELS.cancel}
             </Button>
           </>
         ) : (
@@ -75,12 +72,12 @@ export function DocumentRow({
               className="text-xs h-7"
               onClick={onOpen}
             >
-              {L.read}
+              {LABELS.read}
             </Button>
             <button
               onClick={() => setConfirming(true)}
               className="text-gray-300 hover:text-red-400 transition-colors text-lg leading-none"
-              title={L.deleteTitle}
+              title={LABELS.deleteTitle}
             >
               ×
             </button>

@@ -128,7 +128,7 @@ export function useReaderState({
       selection: minimalSelection.selectedText,
       startOffset: minimalSelection.absoluteStart,
       endOffset: minimalSelection.absoluteEnd,
-      minimalResponse: { it: minimalResponses.it, en: minimalResponses.en },
+      minimalResponse: { it: minimalResponses.it },
     };
     pendingAnnotationRef.current = ann;
     setExpandedState((prev) => {
@@ -195,7 +195,7 @@ export function useReaderState({
         result: {
           conversationId: undefined,
           text: i.response,
-          followUpPrompts: { it: i.followUpPromptsIt, en: i.followUpPromptsEn },
+          followUpPrompts: { it: i.followUpPromptsIt },
         },
         error: false,
         category: i.category,

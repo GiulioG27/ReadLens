@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import Skeleton from "react-loading-skeleton";
-import type { Language } from "../../types";
 import type { UsePracticeSessionReturn } from "../../hooks/usePracticeSession";
 import type { UsePracticePromptsReturn } from "../../hooks/usePracticePrompts";
 import { onActivationKey } from "../../lib/a11y";
@@ -23,7 +22,6 @@ function PromptListSkeleton() {
 }
 
 interface PracticePanelProps {
-  language: Language;
   practice: UsePracticeSessionReturn;
   practicePromptsData: UsePracticePromptsReturn;
   altPromptsData: UsePracticePromptsReturn;
@@ -33,7 +31,6 @@ interface PracticePanelProps {
 }
 
 export default function PracticePanel({
-  language,
   practice,
   practicePromptsData,
   altPromptsData,
@@ -98,7 +95,7 @@ export default function PracticePanel({
               className="font-sans text-sm text-gray-800 leading-relaxed"
             />
           )}
-          {practice.pastSessions[selectedPastIndex].error && <ErrorText language={language} />}
+          {practice.pastSessions[selectedPastIndex].error && <ErrorText />}
           {practice.pastSessions[selectedPastIndex].messages.length > 0 && (
             <div className="flex flex-col gap-2">
               {practice.pastSessions[selectedPastIndex].messages.map((msg) =>
@@ -126,10 +123,10 @@ export default function PracticePanel({
             practicePromptsData.loading ? (
               <PromptListSkeleton />
             ) : practicePromptsData.error ? (
-              <ErrorText language={language} />
+              <ErrorText />
             ) : (
               <PromptBadgeList
-                prompts={practicePromptsData.result?.prompts[language] ?? []}
+                prompts={practicePromptsData.result?.prompts.it ?? []}
                 onSelect={onPromptSelect}
               />
             )
@@ -176,16 +173,15 @@ export default function PracticePanel({
               {practice.phase === "loading-feedback" && <Skeleton count={2} />}
 
               {practice.error && practice.phase !== "loading-feedback" && (
-                <ErrorText language={language} />
+                <ErrorText />
               )}
 
               {practice.phase === "awaiting-answer" && (practice.messages.length === 0 || followUpInputOpen) && (
                 <CustomQuestionInput
-                  language={language}
                   value={answer}
                   canSubmit={answer.trim().length >= MIN_ANSWER_LENGTH}
                   inputRef={practiceInputRef}
-                  placeholder={language === "it" ? "Scrivi qui…" : "Write here…"}
+                  placeholder="Scrivi qui…"
                   onChange={setAnswer}
                   onSubmit={() => {
                     const trimmed = answer.trim();
@@ -209,7 +205,7 @@ export default function PracticePanel({
                       onKeyDown={onActivationKey(() => setFollowUpInputOpen(true))}
                       className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
                     >
-                      {language === "it" ? "Ci riprovo / Non ho capito qualcosa" : "Let me try again / Something is not clear"}
+                      Ci riprovo / Non ho capito qualcosa
                     </Badge>
                     {!showAlternativePrompts && (
                       <Badge
@@ -220,7 +216,7 @@ export default function PracticePanel({
                         onKeyDown={onActivationKey(() => { setShowAlternativePrompts(true); onNewActivity(); })}
                         className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
                       >
-                        {language === "it" ? "Nuova attività" : "New activity"}
+                        Nuova attività
                       </Badge>
                     )}
                   </div>
@@ -229,10 +225,10 @@ export default function PracticePanel({
                     altPromptsData.loading ? (
                       <PromptListSkeleton />
                     ) : altPromptsData.error ? (
-                      <ErrorText language={language} />
+                      <ErrorText />
                     ) : (
                       <PromptBadgeList
-                        prompts={(altPromptsData.result?.prompts[language] ?? []).filter(
+                        prompts={(altPromptsData.result?.prompts.it ?? []).filter(
                           (p) => p.label !== practice.submittedPrompt,
                         )}
                         onSelect={onPromptSelect}

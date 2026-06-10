@@ -4,20 +4,17 @@ import { Badge } from "@/components/ui/badge";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { onActivationKey } from "../../lib/a11y";
 import { categoryLabel } from "./shared";
-import type { Language } from "../../types";
 import type { ClassifyApiResponse } from "../../hooks/useClassification";
 
 interface CategoryDropdownProps {
   activeCategory: string;
   rankedCategories: ClassifyApiResponse["rankedCategories"];
-  language: Language;
   onChange: (cat: string) => void;
 }
 
 export default function CategoryDropdown({
   activeCategory,
   rankedCategories,
-  language,
   onChange,
 }: CategoryDropdownProps) {
   const [open, setOpen] = useState(false);
@@ -27,10 +24,6 @@ export default function CategoryDropdown({
 
   const activeScore = rankedCategories.find((r) => r.category === activeCategory)?.score ?? 1;
   const showWarning = activeScore < 0.3;
-  const warningText =
-    language === "it"
-      ? "La categoria selezionata potrebbe non essere molto pertinente"
-      : "The selected category may not be very pertinent";
 
   return (
     <div ref={menuRef} className="relative">
@@ -43,13 +36,13 @@ export default function CategoryDropdown({
           onKeyDown={onActivationKey(() => setOpen((o) => !o))}
           className="cursor-pointer select-none text-xs uppercase tracking-wide hover:bg-muted transition-colors w-[14rem]"
         >
-          {categoryLabel(activeCategory, language)} ▾
+          {categoryLabel(activeCategory)} ▾
         </Badge>
         {showWarning && (
           <span className="relative group flex items-center">
             <AlertCircle size={12} className="text-red-500 cursor-default" />
             <span className="absolute left-full ml-1.5 top-1/2 -translate-y-1/2 z-30 w-48 rounded bg-gray-800 px-2 py-1 text-xs text-white invisible group-hover:visible whitespace-normal pointer-events-none">
-              {warningText}
+              La categoria selezionata potrebbe non essere molto pertinente
             </span>
           </span>
         )}
@@ -67,7 +60,7 @@ export default function CategoryDropdown({
                 category === activeCategory ? "font-semibold text-gray-900" : "text-gray-600"
               }`}
             >
-              {categoryLabel(category, language)}
+              {categoryLabel(category)}
             </button>
           ))}
         </div>

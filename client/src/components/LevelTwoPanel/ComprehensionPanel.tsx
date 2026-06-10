@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import Skeleton from "react-loading-skeleton";
-import type { Language } from "../../types";
 import type { UseRespondReturn, PastInteraction } from "../../hooks/useRespond";
 import type { UseCustomQuestionReturn } from "../../hooks/useCustomQuestion";
 import { onActivationKey } from "../../lib/a11y";
@@ -11,7 +10,6 @@ import { ErrorText, MarkdownText } from "./shared";
 import TabBar from "./TabBar";
 
 interface ComprehensionPanelProps {
-  language: Language;
   respond: UseRespondReturn;
   customQ: UseCustomQuestionReturn;
   suggestedPrompts: { id?: string; label: string }[];
@@ -23,7 +21,6 @@ interface ComprehensionPanelProps {
 }
 
 export default function ComprehensionPanel({
-  language,
   respond,
   customQ,
   suggestedPrompts,
@@ -70,7 +67,7 @@ export default function ComprehensionPanel({
           </div>
           <div className="font-sans text-sm text-gray-800 leading-relaxed">
             {pastInteractions[selectedPastIndex].error ? (
-              <ErrorText language={language} />
+              <ErrorText />
             ) : (
               <MarkdownText text={pastInteractions[selectedPastIndex].result?.text ?? ""} />
             )}
@@ -92,7 +89,7 @@ export default function ComprehensionPanel({
           {respond.loading && <Skeleton count={3} />}
 
           {respond.error && !respond.loading && (
-            <ErrorText language={language} />
+            <ErrorText />
           )}
 
           {respond.result && !respond.loading && (
@@ -110,7 +107,7 @@ export default function ComprehensionPanel({
 
       {respond.result && !respond.loading && hasAnswerForCurrentCategory && (
         <PromptBadgeList
-          prompts={respond.result.followUpPrompts[language].map((label) => ({
+          prompts={respond.result.followUpPrompts.it.map((label) => ({
             label,
           }))}
           onSelect={onPromptSubmit}
@@ -127,13 +124,10 @@ export default function ComprehensionPanel({
             onKeyDown={onActivationKey(customQ.open)}
             className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
           >
-            {language === "it"
-              ? "Ho un'altra domanda…"
-              : "I have a different question…"}
+            Ho un&apos;altra domanda…
           </Badge>
         ) : (
           <CustomQuestionInput
-            language={language}
             value={customQ.value}
             canSubmit={customQ.canSubmit}
             inputRef={inputRef}

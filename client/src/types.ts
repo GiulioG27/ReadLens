@@ -16,7 +16,6 @@ export interface InteractionData {
   response: string;
   category: string;
   followUpPromptsIt: string[];
-  followUpPromptsEn: string[];
   createdAt: string;
 }
 
@@ -25,6 +24,6 @@ export interface AnnotationData {
   selection: string;
   startOffset: number;
   endOffset: number;
-  minimalResponse: { it: string; en: string };
+  minimalResponse: { it: string };
   interactions?: InteractionData[];
 }

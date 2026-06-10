@@ -1,8 +1,6 @@
 import { X, SendHorizontal } from "lucide-react";
-import type { Language } from "../../types";
 
 interface CustomQuestionInputProps {
-  language: Language;
   value: string;
   canSubmit: boolean;
   inputRef: React.RefObject<HTMLTextAreaElement>;
@@ -13,7 +11,6 @@ interface CustomQuestionInputProps {
 }
 
 export default function CustomQuestionInput({
-  language,
   value,
   canSubmit,
   inputRef,
@@ -35,9 +32,7 @@ export default function CustomQuestionInput({
           }
           if (e.key === "Escape") onClose();
         }}
-        placeholder={
-          placeholder ?? (language === "it" ? "Scrivi la tua domanda…" : "Type your question…")
-        }
+        placeholder={placeholder ?? "Scrivi la tua domanda…"}
         rows={2}
         className="w-full resize-none rounded-md border border-gray-200 bg-white px-3 py-2 font-sans text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
       />

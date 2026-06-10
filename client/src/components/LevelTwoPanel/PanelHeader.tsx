@@ -1,18 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
-import type { Language } from "../../types";
 import type { ClassifyApiResponse } from "../../hooks/useClassification";
 import CategoryDropdown from "./CategoryDropdown";
 import type { Mode } from "./shared";
 
-const SWITCH_LABEL: Record<Mode, Record<Language, string>> = {
-  comprehension: { it: "Esercitati", en: "Practice" },
-  practice: { it: "Comprensione", en: "Comprehension" },
-};
-
 interface PanelHeaderProps {
   mode: Mode;
-  language: Language;
   activeCategory: string;
   rankedCategories: ClassifyApiResponse["rankedCategories"];
   onCategoryChange: (cat: string) => void;
@@ -22,7 +15,6 @@ interface PanelHeaderProps {
 
 export default function PanelHeader({
   mode,
-  language,
   activeCategory,
   rankedCategories,
   onCategoryChange,
@@ -34,17 +26,16 @@ export default function PanelHeader({
       <div className="flex items-center gap-2">
         {mode === "practice" ? (
           <span className="font-sans text-xs text-gray-400">
-            {language === "it" ? "Scegli un'attività per esercitarti:" : "Choose an activity to practice:"}
+            Scegli un&apos;attività per esercitarti:
           </span>
         ) : (
           <>
             <span className="font-sans text-xs text-gray-400">
-              {language === "it" ? "Esplora come:" : "Explore as:"}
+              Esplora come:
             </span>
             <CategoryDropdown
               activeCategory={activeCategory}
               rankedCategories={rankedCategories}
-              language={language}
               onChange={onCategoryChange}
             />
           </>

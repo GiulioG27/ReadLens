@@ -1,23 +1,20 @@
 import { useRef, useState } from "react";
 import { createDocument } from "../../lib/documents";
 import { Button } from "@/components/ui/button";
-import type { DocumentMeta, Language, TextDocument } from "../../types";
+import type { DocumentMeta, TextDocument } from "../../types";
 import { LABELS } from "./libraryLabels";
 
 type ImportTab = "paste" | "txt";
 
 export function ImportForm({
   userId,
-  language,
   onSave,
   onCancel,
 }: {
   userId: string;
-  language: Language;
   onSave: (doc: TextDocument & { id: string }, meta: DocumentMeta) => void;
   onCancel: () => void;
 }) {
-  const L = LABELS[language];
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [tab, setTab] = useState<ImportTab>("paste");
@@ -35,7 +32,7 @@ export function ImportForm({
       setContent(text.replace(/\r\n/g, "\n").replace(/\r/g, "\n"));
       if (!title) setTitle(file.name.replace(/\.txt$/i, ""));
     } catch {
-      setError(L.fileError);
+      setError(LABELS.fileError);
     }
     e.target.value = "";
   }
@@ -44,7 +41,7 @@ export function ImportForm({
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
     if (content.trim().length > 500_000) {
-      setError(L.tooLong);
+      setError(LABELS.tooLong);
       return;
     }
     setSubmitting(true);
@@ -66,14 +63,14 @@ export function ImportForm({
         meta,
       );
     } catch {
-      setError(L.saveError);
+      setError(LABELS.saveError);
       setSubmitting(false);
     }
   }
 
   const tabs: { id: ImportTab; label: string }[] = [
-    { id: "paste", label: L.tabs.paste },
-    { id: "txt", label: L.tabs.txt },
+    { id: "paste", label: LABELS.tabs.paste },
+    { id: "txt", label: LABELS.tabs.txt },
   ];
 
   return (
@@ -84,23 +81,23 @@ export function ImportForm({
           onClick={onCancel}
           className="text-sm text-gray-400 hover:text-gray-700 transition-colors"
         >
-          {L.breadcrumbBack}
+          {LABELS.breadcrumbBack}
         </button>
         <span className="text-gray-300">/</span>
         <span className="text-sm text-gray-600 font-sans">
-          {L.breadcrumbCurrent}
+          {LABELS.breadcrumbCurrent}
         </span>
       </div>
 
       <div>
         <label className="block text-xs font-sans text-gray-500 mb-1">
-          {L.titleLabel}
+          {LABELS.titleLabel}
         </label>
         <input
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={L.titlePlaceholder}
+          placeholder={LABELS.titlePlaceholder}
           required
           className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm font-sans text-gray-800 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
         />
@@ -108,14 +105,14 @@ export function ImportForm({
 
       <div>
         <label className="block text-xs font-sans text-gray-500 mb-1">
-          {L.authorLabel}{" "}
-          <span className="text-gray-400">{L.authorOptional}</span>
+          {LABELS.authorLabel}{" "}
+          <span className="text-gray-400">{LABELS.authorOptional}</span>
         </label>
         <input
           type="text"
           value={author}
           onChange={(e) => setAuthor(e.target.value)}
-          placeholder={L.authorPlaceholder}
+          placeholder={LABELS.authorPlaceholder}
           className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm font-sans text-gray-800 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
         />
       </div>
@@ -145,7 +142,7 @@ export function ImportForm({
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder={L.pastePlaceholder}
+            placeholder={LABELS.pastePlaceholder}
             rows={12}
             className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm font-sans text-gray-800 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400 resize-none"
           />
@@ -165,7 +162,7 @@ export function ImportForm({
               onClick={() => fileInputRef.current?.click()}
               className="w-full border-2 border-dashed border-gray-200 rounded-md py-8 text-sm font-sans text-gray-400 hover:border-gray-300 hover:text-gray-500 transition-colors"
             >
-              {content ? L.fileLoaded(content.length) : L.filePrompt(".txt")}
+              {content ? LABELS.fileLoaded(content.length) : LABELS.filePrompt(".txt")}
             </button>
           </div>
         )}
@@ -175,14 +172,14 @@ export function ImportForm({
 
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          {L.cancel}
+          {LABELS.cancel}
         </Button>
         <Button
           type="submit"
           size="sm"
           disabled={submitting || !title.trim() || !content.trim()}
         >
-          {submitting ? L.saving : L.saveRead}
+          {submitting ? LABELS.saving : LABELS.saveRead}
         </Button>
       </div>
     </form>

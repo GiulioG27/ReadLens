@@ -3,18 +3,16 @@ import { usePanelScroll } from "../hooks/usePanelScroll";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useClickOutside } from "../hooks/useClickOutside";
-import type { AnnotationData, Language } from "../types";
+import type { AnnotationData } from "../types";
 
 export default function AnnotationNote({
   annotation,
-  language,
   onClose,
   onDeleteAnnotation,
   onDeleteInteraction,
   onExploreMore,
 }: {
   annotation: AnnotationData;
-  language: Language;
   onClose: () => void;
   onDeleteAnnotation: () => void;
   onDeleteInteraction: (interactionId: string) => void;
@@ -39,10 +37,6 @@ export default function AnnotationNote({
         <CardContent className="p-4 flex flex-col gap-2">
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col gap-1">
-              <p className="font-sans text-sm text-gray-700 leading-relaxed">
-                <span className="font-semibold">Meaning:</span>{" "}
-                {annotation.minimalResponse.en}
-              </p>
               <p className="font-sans text-sm text-gray-700 leading-relaxed">
                 <span className="font-semibold">Traduzione:</span>{" "}
                 {annotation.minimalResponse.it}
@@ -106,13 +100,13 @@ export default function AnnotationNote({
               className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"
               onClick={onExploreMore}
             >
-              {language === "it" ? "Esplora di più" : "Explore more"}
+              Esplora di più
             </Button>
             <button
               className="font-sans text-xs text-gray-300 hover:text-red-400"
               onClick={onDeleteAnnotation}
             >
-              {language === "it" ? "Elimina nota" : "Delete note"}
+              Elimina nota
             </button>
           </div>
         </CardContent>

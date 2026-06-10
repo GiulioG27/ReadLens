@@ -58,7 +58,6 @@ model Interaction {
   response          String
   category          String     @default("")
   followUpPromptsIt String[]   @default([])
-  followUpPromptsEn String[]   @default([])
   userAnswer        String?    // practice mode only
   feedback          String?    // practice mode only
   createdAt         DateTime   @default(now())

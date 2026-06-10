@@ -3,7 +3,6 @@ import { usePanelScroll } from "../../hooks/usePanelScroll";
 import { Card, CardContent } from "@/components/ui/card";
 import Skeleton from "react-loading-skeleton";
 import type { TextSelection } from "../../hooks/useTextSelection";
-import type { Language } from "../../types";
 import { useClassification } from "../../hooks/useClassification";
 import { useRespond } from "../../hooks/useRespond";
 import type { PastInteraction } from "../../hooks/useRespond";
@@ -19,14 +18,12 @@ import type { Mode } from "./shared";
 
 export default function LevelTwoPanel({
   selection,
-  language,
   annotationId,
   onClose,
   initialMode,
   initialPastInteractions,
 }: {
   selection: TextSelection;
-  language: Language;
   annotationId?: string;
   onClose: () => void;
   initialMode?: Mode;
@@ -36,10 +33,10 @@ export default function LevelTwoPanel({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const practiceInputRef = useRef<HTMLTextAreaElement>(null);
 
-  const { result, loading, error: classifyError } = useClassification(selection, language);
-  const respond = useRespond(selection, language, annotationId, initialPastInteractions);
+  const { result, loading, error: classifyError } = useClassification(selection);
+  const respond = useRespond(selection, annotationId, initialPastInteractions);
   const customQ = useCustomQuestion();
-  const practice = usePracticeSession(selection, language);
+  const practice = usePracticeSession(selection);
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(initialMode ?? "comprehension");
@@ -118,13 +115,12 @@ export default function LevelTwoPanel({
             </div>
           )}
 
-          {classifyError && <ErrorText language={language} />}
+          {classifyError && <ErrorText />}
 
           {result && activeCategory && (
             <>
               <PanelHeader
                 mode={mode}
-                language={language}
                 activeCategory={activeCategory}
                 rankedCategories={result.rankedCategories}
                 onCategoryChange={setSelectedCategory}
@@ -134,10 +130,9 @@ export default function LevelTwoPanel({
 
               {mode === "comprehension" && (
                 <ComprehensionPanel
-                  language={language}
                   respond={respond}
                   customQ={customQ}
-                  suggestedPrompts={result.prompts[language]?.[activeCategory] ?? []}
+                  suggestedPrompts={result.prompts["it"]?.[activeCategory] ?? []}
                   showSuggestedPrompts={showSuggestedPrompts}
                   hasAnswerForCurrentCategory={hasAnswerForCurrentCategory}
                   inputRef={inputRef}
@@ -148,7 +143,6 @@ export default function LevelTwoPanel({
 
               {mode === "practice" && (
                 <PracticePanel
-                  language={language}
                   practice={practice}
                   practicePromptsData={practicePromptsData}
                   altPromptsData={altPromptsData}

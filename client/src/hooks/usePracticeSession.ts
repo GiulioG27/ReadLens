@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
-import type { Language } from "../types";
 import { apiPost } from "../lib/api";
 
 export type ChatMessage =
@@ -41,7 +40,6 @@ const INITIAL_STATE: PracticeSessionState = {
 
 export function usePracticeSession(
   selection: TextSelection,
-  language: Language,
 ): UsePracticeSessionReturn {
   const [state, setState] = useState<PracticeSessionState>(INITIAL_STATE);
   const [pastSessions, setPastSessions] = useState<PastPracticeSession[]>([]);
@@ -80,7 +78,6 @@ export function usePracticeSession(
           surroundingContext: selection.context,
           category,
           prompt: promptText,
-          language,
         });
         conversationIdRef.current = data.conversationId;
         setState((prev) => ({ ...prev, phase: "awaiting-answer", incipit: data.incipit }));
@@ -88,7 +85,7 @@ export function usePracticeSession(
         setState((prev) => ({ ...prev, phase: "idle", error: true }));
       }
     },
-    [selection, language],
+    [selection],
   );
 
   const submitAnswer = useCallback(
@@ -104,7 +101,6 @@ export function usePracticeSession(
         const data = await apiPost<{ feedback: string }>("/api/feedback", {
           conversationId: conversationIdRef.current,
           userAnswer,
-          language,
         });
         setState((prev) => ({
           ...prev,
@@ -115,7 +111,7 @@ export function usePracticeSession(
         setState((prev) => ({ ...prev, phase: "awaiting-answer", error: true }));
       }
     },
-    [language],
+    [],
   );
 
   return { ...state, pastSessions, startExercise, submitAnswer, reset };

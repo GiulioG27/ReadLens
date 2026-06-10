@@ -39,7 +39,6 @@ import { CategorySchema } from "../domain/classification";
 const ReadingToolRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
   surroundingContext: z.string().min(1).max(3000),
-  language: z.enum(["it", "en"]),
 });
 
 const MinimalRequestSchema = z.object({
@@ -84,7 +83,6 @@ const RespondRequestSchema = z.object({
   prompt: z.string().min(1).max(500),
   conversationId: z.string().uuid().optional(),
   annotationId: z.string().uuid().optional(),
-  language: z.enum(["it", "en"]),
 });
 
 export async function respondHandler(
