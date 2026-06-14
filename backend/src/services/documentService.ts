@@ -1,7 +1,7 @@
 import { documentRepository } from "../repositories/documentRepository";
 
 export const documentService = {
-  async createDocument(data: { userId: string; title: string; author: string; content: string; charCount: number }) {
+  async createDocument(data: { userId: string; title: string; content: string; charCount: number }) {
     return documentRepository.create(data);
   },
 

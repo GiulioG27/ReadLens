@@ -1,10 +1,9 @@
 export type Language = "it" | "en";
-export type TextDocument = { title: string; author: string; content: string };
+export type TextDocument = { title: string; content: string };
 
 export interface DocumentMeta {
   id: string;
   title: string;
-  author: string;
   createdAt: string;
   charCount: number;
 }

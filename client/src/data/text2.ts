@@ -1,6 +1,5 @@
 export const text2 = {
   title: "",
-  author: "",
   content: `To weep or not to weep? It’s not so much a question as it is an inevitability in Chloé Zhao’s profoundly moving adaptation of Hamnet. Drawn from the equally affecting novel by Maggie O’Farrell, who takes joint credit for the film’s screenplay with Zhao herself, Hamnet draws woozily on the tragic 1596 death of the only son of William Shakespeare and Anne – here referred to as Agnes – Hathaway. In the sixteenth century, an opening epitaph advises, the names Hamnet and Hamlet were interchangeable. Hamnet’s supposition has Hamlet a tragedie born of truth. There’s no doubting, at least, the film’s emotional honesty in its exploration of the loss.
 
 Much of this is born, of course, of Zhao’s pitch perfect casting. Paul Mescal is Shakespeare himself, all lust, ambition and sorrow, but serves in support of an extraordinary Jessie Buckley, whose Agnes Hathaway ascends from earthly sprite to potent principal though the course of the film. Communicating the grief of her own maternal loss before we even know it is there – never mind the rollercoaster of motherhood that we do know lies ahead of her – Buckley delivers an Agnes of immediate, instinctive full realisation. It’s no wonder the Bard to be finds himself mesmerised at first sight. We all are.

@@ -9,7 +9,6 @@ function isHttpError(err: unknown): err is Error & { status: number } {
 const CreateDocumentSchema = z.object({
   userId: z.string().uuid(),
   title: z.string().min(1).max(200),
-  author: z.string().max(200).optional().default(""),
   content: z.string().min(1).max(500_000),
 });
 
@@ -26,12 +25,11 @@ export async function createDocumentHandler(
     return;
   }
   try {
-    const { userId, title, author, content } = parsed.data;
-    const doc = await documentService.createDocument({ userId, title, author, content, charCount: content.length });
+    const { userId, title, content } = parsed.data;
+    const doc = await documentService.createDocument({ userId, title, content, charCount: content.length });
     res.status(201).json({
       id: doc.id,
       title: doc.title,
-      author: doc.author,
       createdAt: doc.createdAt,
       charCount: doc.charCount,
     });

@@ -1,14 +1,14 @@
 import { prisma } from "../db";
 
 export const documentRepository = {
-  async create(data: { userId: string; title: string; author: string; content: string; charCount: number }) {
+  async create(data: { userId: string; title: string; content: string; charCount: number }) {
     return prisma.document.create({ data });
   },
 
   async findByUserId(userId: string) {
     return prisma.document.findMany({
       where: { userId },
-      select: { id: true, title: true, author: true, createdAt: true, charCount: true },
+      select: { id: true, title: true, createdAt: true, charCount: true },
       orderBy: { createdAt: "desc" },
     });
   },

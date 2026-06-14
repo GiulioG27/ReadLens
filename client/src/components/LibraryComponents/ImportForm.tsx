@@ -16,7 +16,6 @@ export function ImportForm({
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
   const [tab, setTab] = useState<ImportTab>("paste");
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -50,14 +49,12 @@ export function ImportForm({
       const meta = await createDocument(
         userId,
         title.trim(),
-        author.trim(),
         content.trim(),
       );
       onSave(
         {
           id: meta.id,
           title: meta.title,
-          author: meta.author,
           content: content.trim(),
         },
         meta,
@@ -99,20 +96,6 @@ export function ImportForm({
           onChange={(e) => setTitle(e.target.value)}
           placeholder={LABELS.titlePlaceholder}
           required
-          className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm font-sans text-gray-800 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
-        />
-      </div>
-
-      <div>
-        <label className="block text-xs font-sans text-gray-500 mb-1">
-          {LABELS.authorLabel}{" "}
-          <span className="text-gray-400">{LABELS.authorOptional}</span>
-        </label>
-        <input
-          type="text"
-          value={author}
-          onChange={(e) => setAuthor(e.target.value)}
-          placeholder={LABELS.authorPlaceholder}
           className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm font-sans text-gray-800 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
         />
       </div>

@@ -31,11 +31,6 @@ export function DocumentRow({
         <p className="font-serif text-gray-900 text-[1.05rem] truncate">
           {doc.title}
         </p>
-        {doc.author && (
-          <p className="text-sm text-gray-500 font-sans truncate">
-            {doc.author}
-          </p>
-        )}
         <p className="text-xs text-gray-400 font-sans mt-0.5">
           {LABELS.chars(doc.charCount)} · {LABELS.date(doc.createdAt)}
         </p>

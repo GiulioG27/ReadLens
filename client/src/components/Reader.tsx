@@ -248,7 +248,6 @@ export default function Reader({
             <h1 className="font-serif text-2xl font-bold text-gray-900 mb-1">
               {doc.title}
             </h1>
-            <p className="font-sans text-sm text-gray-500">{doc.author}</p>
           </div>
 
           <div className="space-y-5">
