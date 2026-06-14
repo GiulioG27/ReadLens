@@ -103,18 +103,18 @@ export default function SelectionPopover({
         className="pointer-events-auto"
       >
         <Card className="shadow-md p-0">
-          <CardContent className="px-2  flex flex-row items-center ">
+          <CardContent className="px-2 relative">
             {loading ? (
               <Skeleton height={14} width={skeletonWidth} />
             ) : (
-              <p className="font-serif text-base leading-[1.8] text-gray-700 min-w-0">
+              <p className="font-serif text-base leading-[1.8] text-gray-700 pr-7">
                 {error ? "Errore di rete." : (responses?.it ?? "")}
               </p>
             )}
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 text-gray-400 flex-shrink-0"
+              className="absolute bottom-0 right-1 h-6 w-6 text-gray-400"
               title="Approfondisci"
               onClick={onExpand}
             >

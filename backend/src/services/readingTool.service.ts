@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { llmClient } from "../llm/client";
 import { conversationRepository } from "../repositories/conversationRepository";
 import { annotationRepository } from "../repositories/annotationRepository";
-import minimalResp_template from "../llm/prompts/minimalResponse";
+import { minimalPromptShort, minimalPromptLong } from "../llm/prompts/minimalResponse";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import respondResp_template_it from "../llm/prompts/respond_it";
 // practice mode deferred — prompts archived in backend/src/_future/practice/
@@ -11,7 +11,12 @@ import respondResp_template_it from "../llm/prompts/respond_it";
 // import practicePrompts_template from "../llm/prompts/practicePrompts";
 // import feedback_template_it from "../llm/prompts/feedback_it";
 // import feedback_template_en from "../llm/prompts/feedback_en";
-import { LLMCategorySchema, PROMPTS_BY_CATEGORY, type ClassificationCategory, type PromptsByCategory } from "../domain/classification";
+import {
+  LLMCategorySchema,
+  PROMPTS_BY_CATEGORY,
+  type ClassificationCategory,
+  type PromptsByCategory,
+} from "../domain/classification";
 import type { SelectionOptions } from "../domain/types";
 
 const MinimalResponseSchema = z.object({
@@ -41,12 +46,14 @@ const CONFUSING_PASSAGE_WORD_THRESHOLD = 8;
 
 const ClassifyResponseSchema = z.object({
   category: LLMCategorySchema,
-  rankedCategories: z.array(
-    z.object({
-      category: LLMCategorySchema,
-      score: z.number(),
-    }),
-  ).length(4),
+  rankedCategories: z
+    .array(
+      z.object({
+        category: LLMCategorySchema,
+        score: z.number(),
+      }),
+    )
+    .length(4),
 });
 
 export type ClassifyResult = {
@@ -79,7 +86,10 @@ const RespondResponseSchema = z.object({
   }),
 });
 
-function buildRespondMessage(options: RespondOptions, isFirst: boolean): string {
+function buildRespondMessage(
+  options: RespondOptions,
+  isFirst: boolean,
+): string {
   if (isFirst) {
     return `Testo selezionato: "${options.selectedText}"
 Contesto circostante: "${options.surroundingContext}"
@@ -164,9 +174,14 @@ export const readingToolService = {
       endOffset: number;
     },
   ): Promise<MinimalResponseResult & { annotationId: string }> {
+    const wordCount = input.selectedText.trim().split(/\s+/).length;
+    const systemPrompt = wordCount >= CONFUSING_PASSAGE_WORD_THRESHOLD
+      ? minimalPromptLong
+      : minimalPromptShort;
+
     const minimalResponse = await llmClient.generateStructured({
       model: "gpt-4o-mini",
-      systemPrompt: minimalResp_template,
+      systemPrompt,
       userPrompt: buildMinimalPrompt(input),
       schema: MinimalResponseSchema,
       schemaName: "minimal_response",
