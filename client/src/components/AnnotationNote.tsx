@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { usePanelScroll } from "../hooks/usePanelScroll";
+import { Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useClickOutside } from "../hooks/useClickOutside";
 import type { AnnotationData } from "../types";
 
 export default function AnnotationNote({
@@ -20,7 +20,6 @@ export default function AnnotationNote({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   usePanelScroll(ref);
-  useClickOutside(ref, onClose);
   const [openIds, setOpenIds] = useState<Set<string>>(new Set()); //to allow multiple interactions to be open
 
   function toggleInteraction(id: string) {
@@ -32,13 +31,20 @@ export default function AnnotationNote({
   }
 
   return (
-    <div ref={ref} className="w-full">
-      <Card className="shadow-md p-0">
-        <CardContent className="p-4 flex flex-col gap-2">
+    <div ref={ref} data-annotation-note className="w-full">
+      <Card
+        className="shadow-sm border border-gray-200 border-l-4 p-0"
+        style={{ borderLeftColor: "var(--ann-active)" }}
+      >
+        <CardContent className="p-3 flex flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col gap-1">
-              <p className="font-sans text-sm text-gray-700 leading-relaxed">
-                <span className="font-semibold">Traduzione:</span>{" "}
+              {annotation.selection.length <= 60 && (
+                <p className="font-serif text-sm italic text-gray-400 leading-snug">
+                  "{annotation.selection}"
+                </p>
+              )}
+              <p className="font-serif text-[0.95rem] text-gray-700 leading-relaxed">
                 {annotation.minimalResponse.it}
               </p>
             </div>
@@ -47,6 +53,8 @@ export default function AnnotationNote({
               size="icon"
               className="h-6 w-6 shrink-0 text-gray-400"
               onClick={onClose}
+              title="Chiudi nota"
+              aria-label="Chiudi nota"
             >
               ✕
             </Button>
@@ -62,6 +70,8 @@ export default function AnnotationNote({
                   >
                     <div className="flex items-center gap-1 py-2">
                       <button
+                        title={isOpen ? "Riduci" : "Espandi"}
+                        aria-label={isOpen ? "Riduci" : "Espandi"}
                         className="flex-1 flex items-center justify-between gap-2 text-left"
                         onClick={() => toggleInteraction(interaction.id)}
                       >
@@ -73,12 +83,13 @@ export default function AnnotationNote({
                         </span>
                       </button>
                       <button
+                        title="Rimuovi da nota"
                         className="shrink-0 text-gray-300 hover:text-red-400 text-xs px-1"
                         onClick={(e) => {
                           e.stopPropagation();
                           onDeleteInteraction(interaction.id);
                         }}
-                        aria-label="Delete interaction"
+                        aria-label="Rimuovi da nota"
                       >
                         ✕
                       </button>
@@ -100,13 +111,15 @@ export default function AnnotationNote({
               className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"
               onClick={onExploreMore}
             >
-              Esplora di più
+              Approfondisci
             </Button>
             <button
-              className="font-sans text-xs text-gray-300 hover:text-red-400"
+              title="Elimina nota"
+              aria-label="Elimina nota"
+              className="text-gray-300 hover:text-red-400 transition-colors"
               onClick={onDeleteAnnotation}
             >
-              Elimina nota
+              <Trash2 size={18} />
             </button>
           </div>
         </CardContent>

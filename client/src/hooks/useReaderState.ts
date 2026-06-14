@@ -18,6 +18,8 @@ export type ActiveAnnotation = {
   annotation: AnnotationData;
   paraIndex: number;
   splitOffset: number;
+  side: "left" | "right";
+  cardTop: number;
 };
 
 function computeSplitOffset(
@@ -227,7 +229,13 @@ export function useReaderState({
           paraData,
         )
       : annotation.endOffset;
-    setActiveAnnotation({ annotation, paraIndex, splitOffset });
+    const articleRect = articleRef.current?.getBoundingClientRect();
+    const articleCenterX = articleRect
+      ? articleRect.left + articleRect.width / 2
+      : window.innerWidth / 2;
+    const side: "left" | "right" = rect.right > articleCenterX ? "right" : "left";
+    const cardTop = articleRect ? rect.top - articleRect.top : rect.top;
+    setActiveAnnotation({ annotation, paraIndex, splitOffset, side, cardTop });
   }
 
   // Uses index explicitly because look-ahead to paraData[i+1] is needed
