@@ -24,7 +24,10 @@ export type SuggestedPrompt = {
   label: string;
 };
 
-export type PromptsByCategory = Record<ClassificationCategory, SuggestedPrompt[]>;
+export type PromptsByCategory = Record<
+  ClassificationCategory,
+  SuggestedPrompt[]
+>;
 
 //dovremmo embeddare in qualche modo i termini
 const PROMPTS_IT: PromptsByCategory = {
@@ -52,6 +55,7 @@ const PROMPTS_IT: PromptsByCategory = {
   ],
   confusing_passage: [
     { id: "detailed_explanation", label: "Spiegazione dettagliata" },
+    { id: "rephrase_explanation", label: "Riformula" },
   ],
 };
 

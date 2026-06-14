@@ -20,23 +20,31 @@ export default function CategoryDropdown({
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const isConfusingPassage = activeCategory === "confusing_passage";
+
   useClickOutside(menuRef, () => setOpen(false), { enabled: open });
 
   const activeScore = rankedCategories.find((r) => r.category === activeCategory)?.score ?? 1;
-  const showWarning = activeScore < 0.3;
+  const showWarning = !isConfusingPassage && activeScore < 0.3;
+
+  const toggle = () => {
+    if (!isConfusingPassage) setOpen((o) => !o);
+  };
 
   return (
     <div ref={menuRef} className="relative">
       <div className="flex items-center gap-1">
         <Badge
           variant="secondary"
-          role="button"
-          tabIndex={0}
-          onClick={() => setOpen((o) => !o)}
-          onKeyDown={onActivationKey(() => setOpen((o) => !o))}
-          className="cursor-pointer select-none text-xs uppercase tracking-wide hover:bg-muted transition-colors w-[14rem]"
+          role={isConfusingPassage ? undefined : "button"}
+          tabIndex={isConfusingPassage ? undefined : 0}
+          onClick={toggle}
+          onKeyDown={isConfusingPassage ? undefined : onActivationKey(toggle)}
+          className={`select-none text-xs uppercase tracking-wide transition-colors w-[14rem] ${
+            isConfusingPassage ? "cursor-default" : "cursor-pointer hover:bg-muted"
+          }`}
         >
-          {categoryLabel(activeCategory)} ▾
+          {categoryLabel(activeCategory)}{!isConfusingPassage && " ▾"}
         </Badge>
         {showWarning && (
           <span className="relative group flex items-center">
