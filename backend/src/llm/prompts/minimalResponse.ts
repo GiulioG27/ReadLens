@@ -4,5 +4,5 @@ Dato il testo selezionato e il contesto circostante, restituisci un oggetto JSON
 
 Regole:
 - Traduci solo il testo selezionato, mai il contesto
-- Se il testo selezionato è un singolo termine, "it" è la sua traduzione
+- Prima di tradurre, identifica la funzione grammaticale del frammento nel contesto della frase completa. Poi fornisci la traduzione italiana che preserva quella funzione grammaticale — non la traduzione letterale del frammento isolato
 - Nessun preambolo, nessuna spiegazione — solo l'oggetto JSON`;
