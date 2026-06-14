@@ -2,26 +2,51 @@ import { mockApiPost } from "./mockApi";
 
 const MOCK_API = false;
 
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  signal?: AbortSignal,
+  maxRetries = 2,
+): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") throw err;
+      if (signal?.aborted) throw err;
+      lastError = err;
+      if (attempt < maxRetries) {
+        await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastError;
+}
+
 export async function apiPost<T>(
   path: string,
   body: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
   if (MOCK_API) return mockApiPost(path, body) as Promise<T>;
-  const res = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
-  if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
-  return res.json() as Promise<T>;
+  return withRetry(async () => {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
+    return res.json() as Promise<T>;
+  }, signal);
 }
 
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(path, { signal });
-  if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
-  return res.json() as Promise<T>;
+  return withRetry(async () => {
+    const res = await fetch(path, { signal });
+    if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
+    return res.json() as Promise<T>;
+  }, signal);
 }
 
 export async function apiDelete(path: string): Promise<void> {
