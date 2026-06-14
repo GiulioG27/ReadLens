@@ -6,6 +6,7 @@ import { annotationRepository } from "../repositories/annotationRepository";
 import { minimalPromptShort, minimalPromptLong } from "../llm/prompts/minimalResponse";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import respondResp_template_it from "../llm/prompts/respond_it";
+import rephraseEn_template from "../llm/prompts/rephrase_en";
 // practice mode deferred — prompts archived in backend/src/_future/practice/
 // import exercise_template from "../llm/prompts/exercise";
 // import practicePrompts_template from "../llm/prompts/practicePrompts";
@@ -89,7 +90,11 @@ const RespondResponseSchema = z.object({
 function buildRespondMessage(
   options: RespondOptions,
   isFirst: boolean,
+  isRephrase: boolean,
 ): string {
+  if (isFirst && isRephrase) {
+    return `Selected text: "${options.selectedText}"\nSurrounding context: "${options.surroundingContext}"`;
+  }
   if (isFirst) {
     return `Testo selezionato: "${options.selectedText}"
 Contesto circostante: "${options.surroundingContext}"
@@ -231,11 +236,14 @@ export const readingToolService = {
     const history = await conversationRepository.getHistory(conversationId);
     const isFirstMessage = history.length === 0;
 
-    const userMessage = buildRespondMessage(options, isFirstMessage);
+    const isRephrase =
+      options.category === "confusing_passage" && options.prompt === "Parafrasi";
+    const userMessage = buildRespondMessage(options, isFirstMessage, isRephrase);
+    const systemPrompt = isRephrase ? rephraseEn_template : respondResp_template_it;
 
     const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
-      systemPrompt: respondResp_template_it,
+      systemPrompt,
       userPrompt: userMessage,
       history,
       schema: RespondResponseSchema,

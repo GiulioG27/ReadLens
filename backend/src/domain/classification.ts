@@ -55,7 +55,7 @@ const PROMPTS_IT: PromptsByCategory = {
   ],
   confusing_passage: [
     { id: "detailed_explanation", label: "Spiegazione dettagliata" },
-    { id: "rephrase_explanation", label: "Riformula" },
+    { id: "rephrase_explanation", label: "Parafrasi" },
   ],
 };
 
