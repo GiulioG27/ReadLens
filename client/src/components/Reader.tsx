@@ -225,6 +225,7 @@ export default function Reader({
         loading={minimalLoading}
         responses={minimalResponses}
         error={minimalError}
+        containerRef={articleRef}
       />
       <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between gap-4">
         {onBack ? (

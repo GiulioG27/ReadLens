@@ -46,7 +46,7 @@ const ClassifyResponseSchema = z.object({
       category: LLMCategorySchema,
       score: z.number(),
     }),
-  ),
+  ).length(4),
 });
 
 export type ClassifyResult = {

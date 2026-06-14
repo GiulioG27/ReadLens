@@ -9,4 +9,5 @@ Categorie:
 
 Assegna a ogni categoria un punteggio di confidenza da 0 a 1. I punteggi non devono sommare a 1.
 Una selezione può appartenere a più categorie — riflettilo nei punteggi.
+Restituisci SEMPRE tutte e 4 le categorie nell'array rankedCategories, anche se il punteggio è 0.
 Restituisci come categoria principale quella con il punteggio più alto.`;

@@ -1,33 +1,37 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type React from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HEADER_HEIGHT } from "../lib/layout";
 import Skeleton from "react-loading-skeleton";
 
-const POPOVER_WIDTH = 288;
-const POPOVER_HEIGHT_ESTIMATE = 120;
 const GAP = 8;
 const MARGIN = 12;
 
-function computePosition(rect: DOMRect) {
-  const centerX = rect.left + rect.width / 2;
+function computePosition(
+  rect: DOMRect,
+  flipAbove: boolean,
+  containerRef?: React.RefObject<HTMLElement | null>,
+) {
+  const columnWidth =
+    containerRef?.current?.getBoundingClientRect().width ??
+    window.innerWidth - 2 * MARGIN;
+  const minWidth = Math.min(rect.width, columnWidth);
   const left = Math.min(
-    Math.max(centerX - POPOVER_WIDTH / 2, MARGIN),
-    window.innerWidth - POPOVER_WIDTH - MARGIN,
+    Math.max(rect.left, MARGIN),
+    window.innerWidth - minWidth - MARGIN,
   );
-  const showBelow =
-    rect.bottom + POPOVER_HEIGHT_ESTIMATE + GAP < window.innerHeight;
-  // top/bottom are relative to the clipping container (which starts at HEADER_HEIGHT)
-  const vertical = showBelow
-    ? { top: rect.bottom + GAP - HEADER_HEIGHT }
-    : { bottom: window.innerHeight - rect.top + GAP };
+  // top/bottom are relative to the container which starts at HEADER_HEIGHT
+  const vertical = flipAbove
+    ? { bottom: window.innerHeight - rect.top + GAP }
+    : { top: rect.bottom + GAP - HEADER_HEIGHT };
   return {
     position: "absolute" as const,
     left,
-    width: POPOVER_WIDTH,
+    minWidth,
+    maxWidth: columnWidth,
     ...vertical,
   };
 }
@@ -39,6 +43,7 @@ export default function SelectionPopover({
   loading,
   responses,
   error,
+  containerRef,
 }: {
   selection: TextSelection | null;
   onClose: () => void;
@@ -46,16 +51,16 @@ export default function SelectionPopover({
   loading: boolean;
   responses: { it: string } | null;
   error: boolean;
+  containerRef?: React.RefObject<HTMLElement | null>;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
+  const [flipAbove, setFlipAbove] = useState(false);
 
-  // Sync liveRect when selection changes
   useEffect(() => {
     setLiveRect(selection ? selection.rect : null);
   }, [selection]);
 
-  // Re-read rect from the live DOM range on scroll so the popover follows the text
   useEffect(() => {
     if (!selection) return;
     const handleScroll = () => {
@@ -67,9 +72,24 @@ export default function SelectionPopover({
     return () => window.removeEventListener("scroll", handleScroll);
   }, [selection]);
 
-  useClickOutside(popoverRef, onClose, { enabled: !!selection }); //enables only if there's a selection
+  // Reset to below whenever a new selection is made
+  useLayoutEffect(() => {
+    setFlipAbove(false);
+  }, [selection]);
+
+  // After each render while positioned below, check if the chip clips the viewport bottom
+  useLayoutEffect(() => {
+    if (!popoverRef.current || flipAbove) return;
+    const { bottom } = popoverRef.current.getBoundingClientRect();
+    if (bottom > window.innerHeight - GAP) setFlipAbove(true);
+  }, [flipAbove, liveRect, loading, responses]);
+
+  useClickOutside(popoverRef, onClose, { enabled: !!selection });
 
   if (!selection || !liveRect) return null;
+
+  // card px-3 (24px) + gap-2 (8px) + button w-6 (24px) = 56px of non-text horizontal space
+  const skeletonWidth = Math.max(20, liveRect.width - 56);
 
   return (
     <div
@@ -79,35 +99,27 @@ export default function SelectionPopover({
       <div
         ref={popoverRef}
         onMouseDown={(e) => e.preventDefault()}
-        style={computePosition(liveRect)}
+        style={computePosition(liveRect, flipAbove, containerRef)}
         className="pointer-events-auto"
       >
-        <Card className="shadow-lg p-0">
-          <CardContent className="p-3 flex flex-col gap-1.5">
-            <Badge
-              variant="secondary"
-              className="self-start text-xs uppercase tracking-wide"
-            >
-              Traduzione:
-            </Badge>
+        <Card className="shadow-md p-0">
+          <CardContent className="px-2  flex flex-row items-center ">
             {loading ? (
-              <Skeleton height={16} />
+              <Skeleton height={14} width={skeletonWidth} />
             ) : (
-              <p className="font-sans text-sm text-gray-700 leading-relaxed">
+              <p className="font-serif text-base leading-[1.8] text-gray-700 min-w-0">
                 {error ? "Errore di rete." : (responses?.it ?? "")}
               </p>
             )}
-            <div className="flex justify-end">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 text-gray-400"
-                title="Expand panel"
-                onClick={onExpand}
-              >
-                ⤢
-              </Button>
-            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 text-gray-400 flex-shrink-0"
+              title="Approfondisci"
+              onClick={onExpand}
+            >
+              ⤢
+            </Button>
           </CardContent>
         </Card>
       </div>
