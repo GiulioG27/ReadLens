@@ -13,8 +13,7 @@ export const LABELS = {
   chars: (n: number) => n.toLocaleString("it-IT") + " caratteri",
   date: (iso: string) =>
     new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }),
-  breadcrumbBack: "← Libreria",
-  breadcrumbCurrent: "Aggiungi testo",
+  importHeading: "Aggiungi un testo",
   titleLabel: "Titolo *",
   titlePlaceholder: "Titolo del testo",
   tabs: { paste: "Incolla testo", txt: "File .txt" },

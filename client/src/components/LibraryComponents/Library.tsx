@@ -32,9 +32,18 @@ export default function Library({
   return (
     <div className="min-h-screen bg-[#faf9f6]">
       <header className="fixed top-0 left-0 right-0 z-10 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between">
-        <span className="text-sm text-gray-500 font-sans tracking-wide">
-          {LABELS.header}
-        </span>
+        {view === "import" ? (
+          <button
+            onClick={() => setView("list")}
+            className="text-sm text-gray-400 font-sans hover:text-gray-700 transition-colors"
+          >
+            ← {LABELS.header}
+          </button>
+        ) : (
+          <span className="text-sm text-gray-500 font-sans tracking-wide">
+            {LABELS.header}
+          </span>
+        )}
       </header>
 
       <main className="pt-16 pb-20 px-6 flex justify-center">
