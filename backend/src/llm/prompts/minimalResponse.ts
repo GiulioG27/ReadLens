@@ -6,7 +6,7 @@ Regole:
 - Traduci solo il testo selezionato, mai il contesto`;
 
 export const minimalPromptShort = base + `
-- Prima di tradurre, identifica la funzione grammaticale del frammento nel contesto della frase completa. Poi fornisci la traduzione italiana che preserva quella funzione grammaticale — non la traduzione letterale del frammento isolato
+- Prima di tradurre, identifica la funzione grammaticale del frammento nel contesto della frase completa, per scegliere la forma italiana corretta (es. "che" vs "chi" per i pronomi relativi) — il campo "it" deve contenere solo la traduzione del testo selezionato, non della frase intera
 - Nessun preambolo, nessuna spiegazione — solo l'oggetto JSON`;
 
 export const minimalPromptLong = base + `
