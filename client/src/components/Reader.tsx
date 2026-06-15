@@ -456,7 +456,7 @@ export default function Reader({
 
           {noteMode === "margin" && activeAnnotation && (
             <div
-              className={`absolute z-10 w-72 ${
+              className={`absolute z-10 w-96 ${
                 activeAnnotation.side === "right"
                   ? "left-[calc(100%+1.5rem)]"
                   : "right-[calc(100%+1.5rem)]"
