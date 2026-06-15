@@ -6,7 +6,7 @@ export const LABELS = {
   emptyAction: "Aggiungi il tuo primo testo",
   loading: "Caricamento…",
   read: "Leggi",
-  confirmPrompt: "Sicuro?",
+  confirmPrompt: "Confermi?",
   confirmDelete: "Elimina",
   cancel: "Annulla",
   deleteTitle: "Elimina",

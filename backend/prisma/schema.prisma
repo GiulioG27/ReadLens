@@ -28,9 +28,10 @@ model Document {
   userId      String
   title       String
   content     String
-  charCount   Int          @default(0)
-  createdAt   DateTime     @default(now())
-  annotations Annotation[]
+  charCount      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  lastAccessedAt DateTime     @default(now())
+  annotations    Annotation[]
 
   @@index([userId])
 }

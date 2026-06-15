@@ -9,7 +9,7 @@ export const documentRepository = {
     return prisma.document.findMany({
       where: { userId },
       select: { id: true, title: true, createdAt: true, charCount: true },
-      orderBy: { createdAt: "desc" },
+      orderBy: { lastAccessedAt: "desc" },
     });
   },
 
@@ -17,6 +17,7 @@ export const documentRepository = {
     const doc = await prisma.document.findUnique({ where: { id } });
     if (!doc) throw Object.assign(new Error("Document not found"), { status: 404 });
     if (doc.userId !== userId) throw Object.assign(new Error("Forbidden"), { status: 403 });
+    await prisma.document.update({ where: { id }, data: { lastAccessedAt: new Date() } });
     return doc;
   },
 
