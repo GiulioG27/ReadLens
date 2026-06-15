@@ -31,6 +31,13 @@ export const annotationRepository = {
     return prisma.interaction.create({ data });
   },
 
+  async updateInteraction(id: string, data: {
+    response: string;
+    followUpPromptsIt: string[];
+  }) {
+    return prisma.interaction.update({ where: { id }, data });
+  },
+
   async deleteAnnotationById(id: string, userId: string) {
     const annotation = await prisma.annotation.findUnique({ where: { id } });
     if (!annotation) {

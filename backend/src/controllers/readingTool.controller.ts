@@ -83,6 +83,9 @@ const RespondRequestSchema = z.object({
   prompt: z.string().min(1).max(500),
   conversationId: z.string().uuid().optional(),
   annotationId: z.string().uuid().optional(),
+  interactionId: z.string().uuid().optional(),
+  previousAnswer: z.string().max(2000).optional(),
+  userFeedback: z.string().max(500).optional(),
 });
 
 export async function respondHandler(

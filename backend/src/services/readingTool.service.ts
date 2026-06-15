@@ -72,10 +72,14 @@ export type RespondOptions = {
   prompt: string;
   conversationId?: string;
   annotationId?: string;
+  interactionId?: string;
+  previousAnswer?: string;
+  userFeedback?: string;
 };
 
 export type RespondResult = {
   conversationId: string;
+  interactionId: string | undefined;
   text: string;
   followUpPrompts: { it: string[] };
 };
@@ -96,11 +100,21 @@ function buildRespondMessage(
     return `Selected text: "${options.selectedText}"\nSurrounding context: "${options.surroundingContext}"`;
   }
   if (isFirst) {
-    return `Testo selezionato: "${options.selectedText}"
+    let message = `Testo selezionato: "${options.selectedText}"
 Contesto circostante: "${options.surroundingContext}"
 Categoria: ${options.category}
 
 Domanda: ${options.prompt}`;
+
+    if (options.previousAnswer) {
+      message += `\n\nNota: questa è una rigenerazione. La tua risposta precedente era:\n"${options.previousAnswer}"`;
+      if (options.userFeedback) {
+        message += `\nFeedback dell'utente sulla risposta precedente: "${options.userFeedback}"`;
+      }
+      message += `\nFornisci una risposta diversa, migliorata tenendo conto del feedback se presente.`;
+    }
+
+    return message;
   }
   return `Domanda: ${options.prompt}`;
 }
@@ -256,8 +270,15 @@ export const readingToolService = {
       { role: "assistant", content: result.text },
     ]);
 
-    if (options.annotationId) {
-      await annotationRepository.createInteraction({
+    let interactionId: string | undefined;
+    if (options.interactionId) {
+      await annotationRepository.updateInteraction(options.interactionId, {
+        response: result.text,
+        followUpPromptsIt: result.followUpPrompts.it,
+      });
+      interactionId = options.interactionId;
+    } else if (options.annotationId) {
+      const interaction = await annotationRepository.createInteraction({
         annotationId: options.annotationId,
         mode: "comprehension",
         prompt: options.prompt,
@@ -265,9 +286,10 @@ export const readingToolService = {
         category: options.category,
         followUpPromptsIt: result.followUpPrompts.it,
       });
+      interactionId = interaction.id;
     }
 
-    return { conversationId, ...result };
+    return { conversationId, interactionId, ...result };
   },
 
   // async practicePrompts(options: PracticePromptsOptions): Promise<PracticePromptsResult> {
