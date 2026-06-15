@@ -72,19 +72,9 @@ export function ImportForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="flex items-center gap-3 mb-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-sm text-gray-400 hover:text-gray-700 transition-colors"
-        >
-          {LABELS.breadcrumbBack}
-        </button>
-        <span className="text-gray-300">/</span>
-        <span className="text-sm text-gray-600 font-sans">
-          {LABELS.breadcrumbCurrent}
-        </span>
-      </div>
+      <h1 className="font-serif text-2xl font-bold text-gray-900 mb-6">
+        {LABELS.importHeading}
+      </h1>
 
       <div>
         <label className="block text-xs font-sans text-gray-500 mb-1">
