@@ -8,7 +8,11 @@ import SelectionPopover from "./SelectionPopover";
 import InlinePanel from "./LevelTwoPanel/InlinePanel";
 import AnnotationNote from "./AnnotationNote";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { AnnotationData, TextDocument } from "../types";
 export type { TextDocument };
 
@@ -21,7 +25,7 @@ const ANNOTATION_COLORS = [
 ];
 
 const PARA_CLASS =
-  "font-serif text-[1.125rem] leading-[1.8] text-gray-800 text-justify";
+  "font-serif text-[1.125rem] leading-[1.65] text-gray-800 text-justify";
 
 const PARA_SEPARATOR = "\n\n";
 
@@ -61,14 +65,19 @@ function renderAnnotatedText(
       content.length,
       ann.endOffset - contentAbsoluteStart,
     );
+    if (localStart < pos) continue; // overlapping/duplicate annotation — already rendered
     if (localStart > pos) nodes.push(content.slice(pos, localStart));
     nodes.push(
       <span
         key={ann.id}
         className="cursor-pointer [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
         style={{ backgroundColor: "var(--ann-bg)" }}
-        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--ann-active)")}
-        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "var(--ann-bg)")}
+        onMouseEnter={(e) =>
+          (e.currentTarget.style.backgroundColor = "var(--ann-active)")
+        }
+        onMouseLeave={(e) =>
+          (e.currentTarget.style.backgroundColor = "var(--ann-bg)")
+        }
         onClick={(e) => onClick(ann, e.currentTarget.getBoundingClientRect())}
       >
         {content.slice(localStart, localEnd)}
@@ -121,18 +130,45 @@ function SplitParagraph({
       <p data-para-index={paraIndex} className={PARA_CLASS}>
         {localHighlightStart !== null && localHighlightEnd !== null ? (
           <>
-            {renderAnnotatedText(before.slice(0, localHighlightStart), para.start, annotations, onAnnotationClick, excludeAnnotationId)}
+            {renderAnnotatedText(
+              before.slice(0, localHighlightStart),
+              para.start,
+              annotations,
+              onAnnotationClick,
+              excludeAnnotationId,
+            )}
             {localHighlightEnd > localHighlightStart && (
-              <span className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]" style={{ backgroundColor: "var(--ann-active)" }}>
+              <span
+                className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+                style={{ backgroundColor: "var(--ann-active)" }}
+              >
                 {before.slice(localHighlightStart, localHighlightEnd)}
               </span>
             )}
-            {renderAnnotatedText(before.slice(localHighlightEnd), para.start + localHighlightEnd, annotations, onAnnotationClick, excludeAnnotationId)}
+            {renderAnnotatedText(
+              before.slice(localHighlightEnd),
+              para.start + localHighlightEnd,
+              annotations,
+              onAnnotationClick,
+              excludeAnnotationId,
+            )}
           </>
         ) : (
-          renderAnnotatedText(before, para.start, annotations, onAnnotationClick, excludeAnnotationId)
+          renderAnnotatedText(
+            before,
+            para.start,
+            annotations,
+            onAnnotationClick,
+            excludeAnnotationId,
+          )
         )}
-        {renderAnnotatedText(after, splitOffset, annotations, onAnnotationClick, excludeAnnotationId)}
+        {renderAnnotatedText(
+          after,
+          splitOffset,
+          annotations,
+          onAnnotationClick,
+          excludeAnnotationId,
+        )}
       </p>
     );
   }
@@ -161,7 +197,10 @@ function SplitParagraph({
                   {before.slice(localHighlightStart, localHighlightEnd)}
                 </span>
               ) : (
-                <span className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]" style={{ backgroundColor: "var(--ann-active)" }}>
+                <span
+                  className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+                  style={{ backgroundColor: "var(--ann-active)" }}
+                >
                   {before.slice(localHighlightStart, localHighlightEnd)}
                 </span>
               ))}
@@ -226,7 +265,8 @@ export default function Reader({
   useEffect(() => {
     if (!settingsOpen) return;
     function onOutsideClick(e: MouseEvent) {
-      if (!settingsRef.current?.contains(e.target as Node)) setSettingsOpen(false);
+      if (!settingsRef.current?.contains(e.target as Node))
+        setSettingsOpen(false);
     }
     document.addEventListener("mousedown", onOutsideClick);
     return () => document.removeEventListener("mousedown", onOutsideClick);
@@ -288,7 +328,12 @@ export default function Reader({
   return (
     <div
       className="min-h-screen bg-[#faf9f6]"
-      style={{ "--ann-bg": annColor.bg, "--ann-active": annColor.active } as React.CSSProperties}
+      style={
+        {
+          "--ann-bg": annColor.bg,
+          "--ann-active": annColor.active,
+        } as React.CSSProperties
+      }
     >
       <SelectionPopover
         selection={effectiveSelection}
@@ -323,30 +368,39 @@ export default function Reader({
           </button>
           {settingsOpen && (
             <div className="absolute right-0 top-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg p-3 flex flex-col gap-2 z-20">
-              <span className="text-[0.7rem] text-gray-400 font-sans uppercase tracking-wide">Colore annotazioni</span>
+              <span className="text-[0.7rem] text-gray-400 font-sans uppercase tracking-wide">
+                Colore annotazioni
+              </span>
               <div className="flex gap-2">
-              {ANNOTATION_COLORS.map((color) => (
-                <Tooltip key={color.bg}>
-                  <TooltipTrigger render={
-                    <button
-                      onClick={() => {
-                        setAnnColor(color);
-                        localStorage.setItem("annotationColor", color.bg);
-                        setSettingsOpen(false);
-                      }}
-                      className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
-                      style={{
-                        backgroundColor: color.active,
-                        borderColor: annColor.bg === color.bg ? "#6b7280" : "transparent",
-                      }}
+                {ANNOTATION_COLORS.map((color) => (
+                  <Tooltip key={color.bg}>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          onClick={() => {
+                            setAnnColor(color);
+                            localStorage.setItem("annotationColor", color.bg);
+                            setSettingsOpen(false);
+                          }}
+                          className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
+                          style={{
+                            backgroundColor: color.active,
+                            borderColor:
+                              annColor.bg === color.bg
+                                ? "#6b7280"
+                                : "transparent",
+                          }}
+                        />
+                      }
                     />
-                  } />
-                  <TooltipContent>{color.label}</TooltipContent>
-                </Tooltip>
-              ))}
+                    <TooltipContent>{color.label}</TooltipContent>
+                  </Tooltip>
+                ))}
               </div>
               <div className="border-t border-gray-100 pt-2 flex flex-col gap-1.5">
-                <span className="text-[0.7rem] text-gray-400 font-sans uppercase tracking-wide">Posizione note</span>
+                <span className="text-[0.7rem] text-gray-400 font-sans uppercase tracking-wide">
+                  Posizione note
+                </span>
                 <div className="flex gap-1.5">
                   {(["inline", "margin"] as const).map((mode) => (
                     <button
@@ -372,7 +426,10 @@ export default function Reader({
       </header>
 
       <main className="pt-16 pb-20 px-6 flex justify-center">
-        <article ref={articleRef} className="relative w-full max-w-[65ch] [overflow-anchor:none]">
+        <article
+          ref={articleRef}
+          className="relative w-full max-w-[65ch] [overflow-anchor:none]"
+        >
           <div className="mt-10 mb-8">
             <h1 className="font-serif text-2xl font-bold text-gray-900 mb-1">
               {doc.title}
@@ -430,9 +487,9 @@ export default function Reader({
                       }
                       onClose={() => setActiveAnnotation(null)}
                       onDeleteAnnotation={() => {
-                        removeAnnotation(
-                          activeAnnotation.annotation.id,
-                        ).catch(console.error);
+                        removeAnnotation(activeAnnotation.annotation.id).catch(
+                          console.error,
+                        );
                         setActiveAnnotation(null);
                       }}
                       onDeleteInteraction={(interactionId) =>
@@ -469,12 +526,15 @@ export default function Reader({
             >
               <AnnotationNote
                 annotation={
-                  annotations.find((a) => a.id === activeAnnotation.annotation.id) ??
-                  activeAnnotation.annotation
+                  annotations.find(
+                    (a) => a.id === activeAnnotation.annotation.id,
+                  ) ?? activeAnnotation.annotation
                 }
                 onClose={() => setActiveAnnotation(null)}
                 onDeleteAnnotation={() => {
-                  removeAnnotation(activeAnnotation.annotation.id).catch(console.error);
+                  removeAnnotation(activeAnnotation.annotation.id).catch(
+                    console.error,
+                  );
                   setActiveAnnotation(null);
                 }}
                 onDeleteInteraction={(interactionId) =>

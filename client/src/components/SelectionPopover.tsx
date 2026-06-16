@@ -81,11 +81,18 @@ export default function SelectionPopover({
     setFlipAbove(false);
   }, [selection]);
 
-  // After each render while positioned below, check if the chip clips the viewport bottom
+  // After each render, check whether the popover should flip above or return below
   useLayoutEffect(() => {
-    if (!popoverRef.current || flipAbove) return;
-    const { bottom } = popoverRef.current.getBoundingClientRect();
-    if (bottom > window.innerHeight - GAP) setFlipAbove(true);
+    if (!popoverRef.current || !liveRect) return;
+    const popoverHeight = popoverRef.current.getBoundingClientRect().height;
+    if (!flipAbove) {
+      const { bottom } = popoverRef.current.getBoundingClientRect();
+      if (bottom > window.innerHeight - GAP) setFlipAbove(true);
+    } else {
+      if (liveRect.bottom + GAP + popoverHeight + GAP <= window.innerHeight) {
+        setFlipAbove(false);
+      }
+    }
   }, [flipAbove, liveRect, loading, responses]);
 
   useClickOutside(popoverRef, onClose, { enabled: !!selection });

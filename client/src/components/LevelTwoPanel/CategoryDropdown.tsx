@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { onActivationKey } from "../../lib/a11y";
 import { categoryLabel } from "./shared";
@@ -25,7 +29,8 @@ export default function CategoryDropdown({
 
   useClickOutside(menuRef, () => setOpen(false), { enabled: open });
 
-  const activeScore = rankedCategories.find((r) => r.category === activeCategory)?.score ?? 1;
+  const activeScore =
+    rankedCategories.find((r) => r.category === activeCategory)?.score ?? 1;
   const showWarning = !isConfusingPassage && activeScore < 0.3;
 
   const toggle = () => {
@@ -41,18 +46,25 @@ export default function CategoryDropdown({
           tabIndex={isConfusingPassage ? undefined : 0}
           onClick={toggle}
           onKeyDown={isConfusingPassage ? undefined : onActivationKey(toggle)}
-          className={`select-none text-xs uppercase tracking-wide transition-colors w-[14rem] ${
-            isConfusingPassage ? "cursor-default" : "cursor-pointer hover:bg-gray-300"
+          className={`select-none text-xs tracking-wide transition-colors w-[10rem] ${
+            isConfusingPassage
+              ? "cursor-default"
+              : "cursor-pointer hover:bg-muted"
           }`}
         >
-          {categoryLabel(activeCategory)}{!isConfusingPassage && " ▾"}
+          {categoryLabel(activeCategory)}
+          {!isConfusingPassage && " ▾"}
         </Badge>
         {showWarning && (
           <Tooltip>
-            <TooltipTrigger render={<span className="flex items-center cursor-default" />}>
+            <TooltipTrigger
+              render={<span className="flex items-center cursor-default" />}
+            >
               <AlertCircle size={12} className="text-red-500" />
             </TooltipTrigger>
-            <TooltipContent>La categoria selezionata potrebbe non essere molto pertinente</TooltipContent>
+            <TooltipContent side="right" className="text-red-500 bg-white border-red-300">
+              La categoria selezionata potrebbe non essere pertinente
+            </TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -66,7 +78,9 @@ export default function CategoryDropdown({
                 setOpen(false);
               }}
               className={`w-full text-left px-3 py-1.5 text-xs font-sans hover:bg-muted transition-colors ${
-                category === activeCategory ? "font-semibold text-gray-900" : "text-gray-600"
+                category === activeCategory
+                  ? "font-semibold text-gray-900"
+                  : "text-gray-600"
               }`}
             >
               {categoryLabel(category)}

@@ -196,6 +196,7 @@ export function useReaderState({
         prompt: i.prompt,
         result: {
           conversationId: undefined,
+          interactionId: undefined,
           text: i.response,
           followUpPrompts: { it: i.followUpPromptsIt },
         },

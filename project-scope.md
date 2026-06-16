@@ -77,7 +77,7 @@ Un assistente alla lettura inline che permette di selezionare parole, espression
 
 ---
 
-**8. Modalità Esercitati**
+**8. Modalità Esercitati** *(deferred — not implemented)*
 
 - Il sistema deve mostrare i prompt suggeriti formulati all'imperativo
 - Al click su un prompt il sistema deve generare un incipit in inglese che avvia l'attività
@@ -89,7 +89,7 @@ Un assistente alla lettura inline che permette di selezionare parole, espression
 
 ---
 
-**9. Toggle Comprensione/Esercitati**
+**9. Toggle Comprensione/Esercitati** *(deferred — not implemented)*
 
 - Il sistema deve mostrare un bottone "Esercitati" in alto a destra del pannello
 - Il bottone deve essere in modalità Comprensione per default durante la lettura
@@ -98,7 +98,7 @@ Un assistente alla lettura inline che permette di selezionare parole, espression
 
 ---
 
-**10. Toggle lingua**
+**10. Toggle lingua** *(deferred — not implemented)*
 
 - Il sistema deve mostrare un toggle IT/EN nella barra in alto a destra, sempre visibile
 - Il toggle deve cambiare la lingua delle risposte dell'LLM nelle interazioni successive
@@ -153,22 +153,21 @@ Un assistente alla lettura inline che permette di selezionare parole, espression
 - Il sistema deve creare un profilo distinto per ogni partecipante allo studio
 - Il sistema deve registrare ogni selezione con: identificativo del partecipante, testo, parola/espressione selezionata, timestamp, se la selezione è nuova o già annotata
 - Il sistema deve registrare ogni apertura del pannello espanso con: categoria classificata, eventuale correzione dell'utente
-- Il sistema deve registrare ogni prompt cliccato (suggerito o libero) con: tipo di prompt, modalità attiva (Comprensione/Esercitati), timestamp
+- Il sistema deve registrare ogni prompt cliccato (suggerito o libero) con: tipo di prompt, timestamp
 - Il sistema deve registrare ogni interazione salvata automaticamente e ogni rimozione di interazione dalla nota
-- Il sistema deve registrare l'uso del toggle lingua e del toggle Comprensione/Esercitati
 - I dati di analytics devono essere esportabili per l'analisi offline
 
 ---
 
 ## Categorie di selezione e prompt suggeriti
 
-| Categoria                           | Prompt suggeriti                                                                                                                                                                                                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vocabolario                         | **Comprensione:** Significato nel contesto, Esempi in altri contesti, Termini alternativi <br> **Produzione:** Scrivi una frase con [termine], Descrivi una situazione in cui useresti [termine], Racconta di una volta in cui ti sei sentito [termine]                       |
-| Espressione idiomatica              | **Comprensione:** Significato nel contesto, Origine, Esempi in altri contesti, Espressioni simili <br> **Produzione:** Usa questa espressione in una frase, Descrivi una situazione in cui useresti questa espressione, Sostituisci questa espressione con qualcosa di simile |
-| Forma verbale o fraseale            | **Comprensione:** Significato nel contesto, Spiegazione grammaticale, Esempi in altri contesti, Alternative <br> **Produzione:** Usa questa forma in una frase diversa, Esprimi lo stesso concetto con un'alternativa                                                         |
-| Riferimento culturale o concettuale | **Comprensione:** Rilevanza nel testo, Contesto, Approfondisci <br> **Produzione:** Dimmi, avevi mai sentito parlare di [riferimento]?, Cosa pensi di [riferimento]?, Collega [riferimento] a qualcosa che conosci                                                            |
-| Frase o passaggio confuso           | **Comprensione:** Spiegazione dettagliata, Domande di comprensione <br> **Produzione:** Riformula il passaggio con parole tue, Spiega cosa sta succedendo in questo passaggio                                                                                                 |
+| Categoria                           | Prompt suggeriti (Comprensione)                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| Vocabolario                         | Significato nel contesto, Esempi in altri contesti, Termini alternativi                      |
+| Espressione idiomatica              | Significato nel contesto, Origine, Esempi in altri contesti, Espressioni simili              |
+| Forma verbale o fraseale            | Significato nel contesto, Spiegazione grammaticale, Esempi in altri contesti, Alternative    |
+| Riferimento culturale o concettuale | Rilevanza nel testo, Contesto, Approfondisci                                                 |
+| Frase o passaggio confuso           | Spiegazione dettagliata, Parafrasi                                                           |
 
 ---
 

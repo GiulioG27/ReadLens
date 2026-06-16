@@ -112,7 +112,7 @@ export default function ComprehensionPanel({
                     render={
                       <button
                         onClick={respond.regenerate}
-                        className="text-gray-300 hover:text-gray-500 transition-colors"
+                        className="text-gray-400 hover:text-gray-500 transition-colors"
                       />
                     }
                   >
