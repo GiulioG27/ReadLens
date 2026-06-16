@@ -186,19 +186,14 @@ Domanda: ${options.prompt}`;
 
 export const readingToolService = {
   async getMinimalResponse(
-    input: Pick<SelectionOptions, "selectedText" | "surroundingContext"> & {
-      userId: string;
-      documentId: string;
-      startOffset: number;
-      endOffset: number;
-    },
-  ): Promise<MinimalResponseResult & { annotationId: string }> {
+    input: Pick<SelectionOptions, "selectedText" | "surroundingContext">,
+  ): Promise<MinimalResponseResult> {
     const wordCount = input.selectedText.trim().split(/\s+/).length;
     const systemPrompt = wordCount >= CONFUSING_PASSAGE_WORD_THRESHOLD
       ? minimalPromptLong
       : minimalPromptShort;
 
-    const minimalResponse = await llmClient.generateStructured({
+    return llmClient.generateStructured({
       model: "gpt-4o-mini",
       systemPrompt,
       userPrompt: buildMinimalPrompt(input),
@@ -206,17 +201,6 @@ export const readingToolService = {
       schemaName: "minimal_response",
       temperature: 0.2,
     });
-
-    const annotation = await annotationRepository.create({
-      userId: input.userId,
-      documentId: input.documentId,
-      selection: input.selectedText,
-      startOffset: input.startOffset,
-      endOffset: input.endOffset,
-      minimalResponse,
-    });
-
-    return { ...minimalResponse, annotationId: annotation.id };
   },
 
   async classify(options: SelectionOptions): Promise<ClassifyResult> {

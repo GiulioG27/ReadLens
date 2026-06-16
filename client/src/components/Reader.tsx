@@ -65,7 +65,6 @@ function renderAnnotatedText(
       content.length,
       ann.endOffset - contentAbsoluteStart,
     );
-    if (localStart < pos) continue; // overlapping/duplicate annotation — already rendered
     if (localStart > pos) nodes.push(content.slice(pos, localStart));
     nodes.push(
       <span

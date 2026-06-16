@@ -6,6 +6,7 @@ import {
   // exerciseHandler,      // practice mode deferred — see backend/src/_future/practice/
   // feedbackHandler,
   // practicePromptsHandler,
+  createAnnotationHandler,
   getAnnotationsHandler,
   deleteAnnotationHandler,
   deleteInteractionHandler,
@@ -39,6 +40,7 @@ router.get("/api/documents", listDocumentsHandler);
 router.get("/api/documents/:id", getDocumentHandler);
 router.delete("/api/documents/:id", deleteDocumentHandler);
 
+router.post("/api/annotations", createAnnotationHandler);
 router.get("/api/annotations", getAnnotationsHandler);
 router.delete("/api/annotations/:id", deleteAnnotationHandler);
 router.delete("/api/interactions/:id", deleteInteractionHandler);

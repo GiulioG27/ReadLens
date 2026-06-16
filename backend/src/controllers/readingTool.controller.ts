@@ -6,6 +6,7 @@ function isHttpError(err: unknown): err is Error & { status: number } {
 }
 import { readingToolService } from "../services/readingTool.service";
 import { annotationService } from "../services/annotationService";
+
 import { CategorySchema } from "../domain/classification";
 
 // practice mode deferred — see backend/src/_future/practice/
@@ -44,10 +45,15 @@ const ReadingToolRequestSchema = z.object({
 const MinimalRequestSchema = z.object({
   selectedText: z.string().min(1).max(500),
   surroundingContext: z.string().min(1).max(3000),
+});
+
+const CreateAnnotationSchema = z.object({
   userId: z.string().uuid(),
   documentId: z.string().uuid(),
+  selection: z.string().min(1).max(500),
   startOffset: z.number().int().nonnegative(),
   endOffset: z.number().int().nonnegative(),
+  minimalResponse: z.object({ it: z.string() }),
 }).refine((data) => data.endOffset > data.startOffset, {
   message: "endOffset must be greater than startOffset",
   path: ["endOffset"],
@@ -68,6 +74,26 @@ export async function minimalHandler(
   try {
     const result = await readingToolService.getMinimalResponse(parsed.data);
     res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createAnnotationHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const parsed = CreateAnnotationSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+
+  try {
+    const ann = await annotationService.createAnnotation(parsed.data);
+    res.status(201).json({ id: ann.id });
   } catch (err) {
     next(err);
   }

@@ -1,6 +1,17 @@
 import { annotationRepository } from "../repositories/annotationRepository";
 
 export const annotationService = {
+  async createAnnotation(data: {
+    userId: string;
+    documentId: string;
+    selection: string;
+    startOffset: number;
+    endOffset: number;
+    minimalResponse: { it: string };
+  }) {
+    return annotationRepository.create(data);
+  },
+
   async getAnnotationsByUserId(userId: string, documentId?: string) {
     return annotationRepository.findByUserId(userId, documentId);
   },

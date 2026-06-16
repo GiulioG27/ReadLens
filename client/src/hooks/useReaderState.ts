@@ -5,6 +5,7 @@ import type { TextSelection } from "./useTextSelection";
 import type { AnnotationData } from "../types";
 import type { Mode } from "../components/LevelTwoPanel/shared";
 import type { PastInteraction } from "./useRespond";
+import { apiPost } from "../lib/api";
 
 export type ExpandedState = {
   selection: TextSelection;
@@ -106,7 +107,7 @@ export function useReaderState({
     responses: minimalResponses,
     loading: minimalLoading,
     error: minimalError,
-  } = useMinimalExplanation(minimalSelection, userId, documentId);
+  } = useMinimalExplanation(minimalSelection);
 
   const [expandedState, setExpandedState] = useState<ExpandedState | null>(
     null,
@@ -121,23 +122,38 @@ export function useReaderState({
     }
   }, [addAnnotation]);
 
-  // When the /api/minimal response arrives, store the annotation and patch the panel's
-  // annotationId if it was opened before the response came back.
+  // When the /api/minimal response arrives and the selection is still active, persist the
+  // annotation. The POST /api/annotations call is intentionally deferred to this point so that
+  // dismissing the popover before the LLM responds never creates an annotation.
   useEffect(() => {
     if (!minimalResponses || !minimalSelection) return;
-    const ann: AnnotationData = {
-      id: minimalResponses.annotationId,
-      selection: minimalSelection.selectedText,
-      startOffset: minimalSelection.absoluteStart,
-      endOffset: minimalSelection.absoluteEnd,
-      minimalResponse: { it: minimalResponses.it },
-    };
-    pendingAnnotationRef.current = ann;
-    setExpandedState((prev) => {
-      if (prev && !prev.annotationId) return { ...prev, annotationId: ann.id };
-      return prev;
+    let cancelled = false;
+    const sel = minimalSelection;
+    const resp = minimalResponses;
+    apiPost<{ id: string }>("/api/annotations", {
+      userId,
+      documentId,
+      selection: sel.selectedText,
+      startOffset: sel.absoluteStart,
+      endOffset: sel.absoluteEnd,
+      minimalResponse: { it: resp.it },
+    }).then(({ id }) => {
+      if (cancelled) return;
+      const ann: AnnotationData = {
+        id,
+        selection: sel.selectedText,
+        startOffset: sel.absoluteStart,
+        endOffset: sel.absoluteEnd,
+        minimalResponse: { it: resp.it },
+      };
+      pendingAnnotationRef.current = ann;
+      setExpandedState((prev) => {
+        if (prev && !prev.annotationId) return { ...prev, annotationId: id };
+        return prev;
+      });
     });
-  }, [minimalResponses, minimalSelection]);
+    return () => { cancelled = true; };
+  }, [minimalResponses, minimalSelection, userId, documentId]);
 
   useEffect(() => {
     if (selection) {
