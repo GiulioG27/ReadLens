@@ -8,6 +8,7 @@ import SelectionPopover from "./SelectionPopover";
 import InlinePanel from "./LevelTwoPanel/InlinePanel";
 import AnnotationNote from "./AnnotationNote";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { AnnotationData, TextDocument } from "../types";
 export type { TextDocument };
 
@@ -325,20 +326,23 @@ export default function Reader({
               <span className="text-[0.7rem] text-gray-400 font-sans uppercase tracking-wide">Colore annotazioni</span>
               <div className="flex gap-2">
               {ANNOTATION_COLORS.map((color) => (
-                <button
-                  key={color.bg}
-                  title={color.label}
-                  onClick={() => {
-                    setAnnColor(color);
-                    localStorage.setItem("annotationColor", color.bg);
-                    setSettingsOpen(false);
-                  }}
-                  className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
-                  style={{
-                    backgroundColor: color.active,
-                    borderColor: annColor.bg === color.bg ? "#6b7280" : "transparent",
-                  }}
-                />
+                <Tooltip key={color.bg}>
+                  <TooltipTrigger render={
+                    <button
+                      onClick={() => {
+                        setAnnColor(color);
+                        localStorage.setItem("annotationColor", color.bg);
+                        setSettingsOpen(false);
+                      }}
+                      className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
+                      style={{
+                        backgroundColor: color.active,
+                        borderColor: annColor.bg === color.bg ? "#6b7280" : "transparent",
+                      }}
+                    />
+                  } />
+                  <TooltipContent>{color.label}</TooltipContent>
+                </Tooltip>
               ))}
               </div>
               <div className="border-t border-gray-100 pt-2 flex flex-col gap-1.5">

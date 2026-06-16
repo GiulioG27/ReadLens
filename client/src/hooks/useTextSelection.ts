@@ -91,6 +91,7 @@ export function useTextSelection(
       if (!selectedText || !/\p{L}/u.test(selectedText)) return;
 
       const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
       const articleEl = articleRef.current;
 
       const startParaIndex = findParaIndex(range.startContainer, articleEl);
@@ -119,7 +120,6 @@ export function useTextSelection(
       while (finalStart > 0 && isWordChar(textContent[finalStart - 1])) finalStart--;
       let finalEnd = absoluteEnd;
       while (finalEnd < textContent.length && isWordChar(textContent[finalEnd])) finalEnd++;
-      const finalText = textContent.slice(finalStart, finalEnd);
 
       if (finalStart !== absoluteStart || finalEnd !== absoluteEnd) {
         const startPos = findDomPosition(startParaEl, finalStart - paraData[startParaIndex].start);
@@ -130,14 +130,19 @@ export function useTextSelection(
           expandedRange.setEnd(endPos.node, endPos.offset);
           sel.removeAllRanges();
           sel.addRange(expandedRange);
+        } else {
+          // Expansion target is outside the visible DOM (e.g. split paragraph) — keep original bounds
+          finalStart = absoluteStart;
+          finalEnd = absoluteEnd;
         }
       }
+
+      const finalText = textContent.slice(finalStart, finalEnd);
 
       const contextStart = Math.max(0, finalStart - CONTEXT_CHARS);
       const contextEnd = Math.min(textContent.length, finalEnd + CONTEXT_CHARS);
       const context = textContent.slice(contextStart, contextEnd);
 
-      const rect = range.getBoundingClientRect();
       const newSelection: TextSelection = { selectedText: finalText, context, absoluteStart: finalStart, absoluteEnd: finalEnd, rect };
       setSelection((prev) =>
         prev?.absoluteStart === finalStart && prev?.absoluteEnd === finalEnd

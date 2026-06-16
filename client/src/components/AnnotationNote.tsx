@@ -3,6 +3,12 @@ import { usePanelScroll } from "../hooks/usePanelScroll";
 import { Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { MarkdownText } from "./LevelTwoPanel/shared";
 import type { AnnotationData } from "../types";
 
 export default function AnnotationNote({
@@ -48,16 +54,20 @@ export default function AnnotationNote({
                 {annotation.minimalResponse.it}
               </p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 shrink-0 text-gray-400"
-              onClick={onClose}
-              title="Chiudi nota"
-              aria-label="Chiudi nota"
-            >
-              ✕
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    className="h-6 w-6 shrink-0 text-gray-400 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                    onClick={onClose}
+                    aria-label="Chiudi nota"
+                  />
+                }
+              >
+                ✕
+              </TooltipTrigger>
+              <TooltipContent>Chiudi nota</TooltipContent>
+            </Tooltip>
           </div>
           {annotation.interactions && annotation.interactions.length > 0 && (
             <div className="mt-1 flex flex-col border-t border-gray-100 pt-3">
@@ -70,7 +80,6 @@ export default function AnnotationNote({
                   >
                     <div className="flex items-center gap-1 py-2">
                       <button
-                        title={isOpen ? "Riduci" : "Espandi"}
                         aria-label={isOpen ? "Riduci" : "Espandi"}
                         className="flex-1 flex items-center justify-between gap-2 text-left"
                         onClick={() => toggleInteraction(interaction.id)}
@@ -78,26 +87,42 @@ export default function AnnotationNote({
                         <span className="font-sans text-xs text-gray-500 font-medium leading-snug">
                           {interaction.prompt}
                         </span>
-                        <span className="text-gray-400 text-xl shrink-0">
-                          {isOpen ? "▾" : "▸"}
-                        </span>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <span className="text-gray-400 text-xl shrink-0" />
+                            }
+                          >
+                            {isOpen ? "▾" : "▸"}
+                          </TooltipTrigger>
+                          <TooltipContent side="top">
+                            {isOpen ? "Riduci" : "Espandi"}
+                          </TooltipContent>
+                        </Tooltip>
                       </button>
-                      <button
-                        title="Rimuovi da nota"
-                        className="shrink-0 text-gray-300 hover:text-red-400 text-xs px-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteInteraction(interaction.id);
-                        }}
-                        aria-label="Rimuovi da nota"
-                      >
-                        ✕
-                      </button>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              className="shrink-0 text-gray-300 hover:text-red-400 text-xs px-1"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteInteraction(interaction.id);
+                              }}
+                              aria-label="Rimuovi da nota"
+                            />
+                          }
+                        >
+                          ✕
+                        </TooltipTrigger>
+                        <TooltipContent>Rimuovi da nota</TooltipContent>
+                      </Tooltip>
                     </div>
                     {isOpen && (
-                      <p className="font-sans text-sm text-gray-700 leading-relaxed pb-2">
-                        {interaction.response}
-                      </p>
+                      <MarkdownText
+                        text={interaction.response}
+                        className="font-sans text-sm text-gray-700 leading-relaxed pb-2"
+                      />
                     )}
                   </div>
                 );
@@ -113,14 +138,20 @@ export default function AnnotationNote({
             >
               Approfondisci
             </Button>
-            <button
-              title="Elimina nota"
-              aria-label="Elimina nota"
-              className="text-gray-300 hover:text-red-400 transition-colors"
-              onClick={onDeleteAnnotation}
-            >
-              <Trash2 size={18} />
-            </button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    aria-label="Elimina nota"
+                    className="text-gray-300 hover:text-red-400 transition-colors"
+                    onClick={onDeleteAnnotation}
+                  />
+                }
+              >
+                <Trash2 size={18} />
+              </TooltipTrigger>
+              <TooltipContent>Elimina nota</TooltipContent>
+            </Tooltip>
           </div>
         </CardContent>
       </Card>

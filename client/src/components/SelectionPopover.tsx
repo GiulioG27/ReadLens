@@ -3,7 +3,11 @@ import type React from "react";
 import type { TextSelection } from "../hooks/useTextSelection";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { HEADER_HEIGHT } from "../lib/layout";
 import Skeleton from "react-loading-skeleton";
 
@@ -111,15 +115,19 @@ export default function SelectionPopover({
                 {error ? "Errore di rete." : (responses?.it ?? "")}
               </p>
             )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute bottom-0 right-1 h-6 w-6 text-gray-400"
-              title="Approfondisci"
-              onClick={onExpand}
-            >
-              ⤢
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    className="absolute bottom-0 right-1 h-6 w-6 text-gray-400 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                    onClick={onExpand}
+                  />
+                }
+              >
+                ⤢
+              </TooltipTrigger>
+              <TooltipContent side="right">Approfondisci</TooltipContent>
+            </Tooltip>
           </CardContent>
         </Card>
       </div>

@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw, Send, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import Skeleton from "react-loading-skeleton";
 import type { UseRespondReturn, PastInteraction } from "../../hooks/useRespond";
@@ -31,7 +36,9 @@ export default function ComprehensionPanel({
   onPromptSubmit,
   pastInteractions,
 }: ComprehensionPanelProps) {
-  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(null);
+  const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(
+    null,
+  );
   const prevLengthRef = useRef(pastInteractions.length);
 
   useEffect(() => {
@@ -70,7 +77,9 @@ export default function ComprehensionPanel({
             {pastInteractions[selectedPastIndex].error ? (
               <ErrorText />
             ) : (
-              <MarkdownText text={pastInteractions[selectedPastIndex].result?.text ?? ""} />
+              <MarkdownText
+                text={pastInteractions[selectedPastIndex].result?.text ?? ""}
+              />
             )}
           </div>
         </>
@@ -89,9 +98,7 @@ export default function ComprehensionPanel({
 
           {respond.loading && <Skeleton count={3} />}
 
-          {respond.error && !respond.loading && (
-            <ErrorText />
-          )}
+          {respond.error && !respond.loading && <ErrorText />}
 
           {respond.result && !respond.loading && (
             <div className="flex flex-col">
@@ -100,13 +107,19 @@ export default function ComprehensionPanel({
                 className="font-sans text-sm text-gray-800 leading-relaxed"
               />
               <div className="flex justify-end mt-1">
-                <button
-                  onClick={respond.regenerate}
-                  title="Rigenera risposta"
-                  className="text-gray-300 hover:text-gray-500 transition-colors"
-                >
-                  <RefreshCw size={13} />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        onClick={respond.regenerate}
+                        className="text-gray-300 hover:text-gray-500 transition-colors"
+                      />
+                    }
+                  >
+                    <RefreshCw size={13} />
+                  </TooltipTrigger>
+                  <TooltipContent>Rigenera risposta</TooltipContent>
+                </Tooltip>
               </div>
             </div>
           )}
@@ -116,31 +129,45 @@ export default function ComprehensionPanel({
               {respond.feedbackUIState === "input" && (
                 <div className="flex flex-col gap-1.5">
                   <p className="font-sans text-xs text-gray-400">
-                    La risposta verrà rigenerata. Il tuo feedback influenzerà le prossime rigenerazioni.
+                    Il tuo feedback influenzerà le prossime rigenerazioni.
                   </p>
                   <div className="flex items-end gap-1.5">
                     <textarea
                       value={respond.regenerateFeedback}
-                      onChange={(e) => respond.setRegenerateFeedback(e.target.value)}
+                      onChange={(e) =>
+                        respond.setRegenerateFeedback(e.target.value)
+                      }
                       placeholder="Cosa miglioreresti? (opzionale)"
                       rows={2}
                       className="w-full resize-none rounded-md border border-gray-200 bg-white px-3 py-2 font-sans text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
                     />
                     <div className="flex flex-col gap-1 shrink-0 mb-2">
-                      <button
-                        onClick={respond.submitFeedback}
-                        title="Invia feedback"
-                        className="text-gray-400 hover:text-gray-600 transition-colors"
-                      >
-                        <Send size={13} />
-                      </button>
-                      <button
-                        onClick={respond.dismissFeedbackField}
-                        title="Chiudi"
-                        className="text-gray-300 hover:text-gray-500 transition-colors"
-                      >
-                        <X size={14} />
-                      </button>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              onClick={respond.submitFeedback}
+                              className="text-gray-400 hover:text-gray-600 transition-colors"
+                            />
+                          }
+                        >
+                          <Send size={13} />
+                        </TooltipTrigger>
+                        <TooltipContent>Invia feedback</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              onClick={respond.dismissFeedbackField}
+                              className="text-gray-300 hover:text-gray-500 transition-colors"
+                            />
+                          }
+                        >
+                          <X size={14} />
+                        </TooltipTrigger>
+                        <TooltipContent>Chiudi</TooltipContent>
+                      </Tooltip>
                     </div>
                   </div>
                 </div>
@@ -151,13 +178,19 @@ export default function ComprehensionPanel({
                   <p className="font-sans text-xs text-gray-400 italic">
                     Feedback salvato — verrà usato nella prossima rigenerazione.
                   </p>
-                  <button
-                    onClick={respond.dismissFeedbackField}
-                    className="shrink-0 ml-2 text-gray-300 hover:text-gray-500 transition-colors"
-                    title="Chiudi"
-                  >
-                    <X size={14} />
-                  </button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          onClick={respond.dismissFeedbackField}
+                          className="shrink-0 ml-2 text-gray-300 hover:text-gray-500 transition-colors"
+                        />
+                      }
+                    >
+                      <X size={14} />
+                    </TooltipTrigger>
+                    <TooltipContent>Chiudi</TooltipContent>
+                  </Tooltip>
                 </div>
               )}
 
@@ -167,20 +200,32 @@ export default function ComprehensionPanel({
                     La nuova risposta è migliore?
                   </p>
                   <div className="flex gap-2">
-                    <button
-                      onClick={respond.ratePositive}
-                      title="Sì, è migliore"
-                      className="text-gray-400 hover:text-green-500 transition-colors"
-                    >
-                      <ThumbsUp size={14} />
-                    </button>
-                    <button
-                      onClick={respond.rateNegative}
-                      title="No, non è migliore"
-                      className="text-gray-400 hover:text-red-400 transition-colors"
-                    >
-                      <ThumbsDown size={14} />
-                    </button>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <button
+                            onClick={respond.ratePositive}
+                            className="text-gray-400 hover:text-green-500 transition-colors"
+                          />
+                        }
+                      >
+                        <ThumbsUp size={14} />
+                      </TooltipTrigger>
+                      <TooltipContent>Sì, è migliore</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <button
+                            onClick={respond.rateNegative}
+                            className="text-gray-400 hover:text-red-400 transition-colors"
+                          />
+                        }
+                      >
+                        <ThumbsDown size={14} />
+                      </TooltipTrigger>
+                      <TooltipContent>No, non è migliore</TooltipContent>
+                    </Tooltip>
                   </div>
                 </div>
               )}

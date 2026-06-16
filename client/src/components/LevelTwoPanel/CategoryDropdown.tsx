@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { onActivationKey } from "../../lib/a11y";
 import { categoryLabel } from "./shared";
@@ -47,12 +48,12 @@ export default function CategoryDropdown({
           {categoryLabel(activeCategory)}{!isConfusingPassage && " ▾"}
         </Badge>
         {showWarning && (
-          <span className="relative group flex items-center">
-            <AlertCircle size={12} className="text-red-500 cursor-default" />
-            <span className="absolute left-full ml-1.5 top-1/2 -translate-y-1/2 z-30 w-48 rounded bg-gray-800 px-2 py-1 text-xs text-white invisible group-hover:visible whitespace-normal pointer-events-none">
-              La categoria selezionata potrebbe non essere molto pertinente
-            </span>
-          </span>
+          <Tooltip>
+            <TooltipTrigger render={<span className="flex items-center cursor-default" />}>
+              <AlertCircle size={12} className="text-red-500" />
+            </TooltipTrigger>
+            <TooltipContent>La categoria selezionata potrebbe non essere molto pertinente</TooltipContent>
+          </Tooltip>
         )}
       </div>
       {open && (

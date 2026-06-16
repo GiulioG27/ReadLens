@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { DocumentMeta } from "../../types";
 import { LABELS } from "./libraryLabels";
 
@@ -69,13 +70,17 @@ export function DocumentRow({
             >
               {LABELS.read}
             </Button>
-            <button
-              onClick={() => setConfirming(true)}
-              className="text-gray-300 hover:text-red-400 transition-colors text-lg leading-none"
-              title={LABELS.deleteTitle}
-            >
-              ×
-            </button>
+            <Tooltip>
+              <TooltipTrigger render={
+                <button
+                  onClick={() => setConfirming(true)}
+                  className="text-gray-300 hover:text-red-400 transition-colors text-lg leading-none"
+                />
+              }>
+                ×
+              </TooltipTrigger>
+              <TooltipContent>{LABELS.deleteTitle}</TooltipContent>
+            </Tooltip>
           </>
         )}
       </div>
