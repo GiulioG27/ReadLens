@@ -42,7 +42,7 @@ export default function CategoryDropdown({
           onClick={toggle}
           onKeyDown={isConfusingPassage ? undefined : onActivationKey(toggle)}
           className={`select-none text-xs uppercase tracking-wide transition-colors w-[14rem] ${
-            isConfusingPassage ? "cursor-default" : "cursor-pointer hover:bg-muted"
+            isConfusingPassage ? "cursor-default" : "cursor-pointer hover:bg-gray-300"
           }`}
         >
           {categoryLabel(activeCategory)}{!isConfusingPassage && " ▾"}
