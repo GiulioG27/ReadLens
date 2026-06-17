@@ -9,7 +9,7 @@ The interaction is structured in two levels:
 - **Level 1** — immediate response: a single-line translation or contextual synonym, shown inline beneath the selection
 - **Level 2** — expanded inline panel: the selection is automatically classified into one of five categories (vocabulary, idiomatic expression, verbal/phrasal form, cultural/conceptual reference, confusing passage), which determines the suggested prompts shown to the user
 
-The panel has two modes: **Comprensione** (comprehension) for exploration questions, and **Esercitati** (practice) for interactive exercises with LLM-generated feedback. Every completed interaction is saved as an annotation linked to the word's position in the text and is accessible in future sessions. The tool also tracks analytics events for a deployment study.
+The panel offers **Comprensione** (comprehension) mode for exploration questions. Every completed interaction is saved as an annotation linked to the word's position in the text and is accessible in future sessions. The tool also tracks analytics events for a deployment study.
 
 ## Stack
 

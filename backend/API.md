@@ -30,7 +30,7 @@ Quick contextual translation or synonym for a selected word or phrase.
 **Request**
 ```json
 {
-  "selectedText":       string (1–500),
+  "selectedText":       string (1–1000),
   "surroundingContext": string (1–3000),
   "language":           language
 }
@@ -50,7 +50,7 @@ Classifies the selection into one of five categories and returns ranked confiden
 **Request**
 ```json
 {
-  "selectedText":       string (1–500),
+  "selectedText":       string (1–1000),
   "surroundingContext": string (1–3000),
   "language":           language
 }
@@ -76,7 +76,7 @@ Answers a comprehension question about the selection. Stateful: returns a `conve
 **Request**
 ```json
 {
-  "selectedText":       string (1–500),
+  "selectedText":       string (1–1000),
   "surroundingContext": string (1–3000),
   "category":           category,
   "prompt":             string (1–500),
@@ -103,7 +103,7 @@ Opens a practice exercise for the selection. Returns a plain-English instruction
 **Request**
 ```json
 {
-  "selectedText":       string (1–500),
+  "selectedText":       string (1–1000),
   "surroundingContext": string (1–3000),
   "category":           category,
   "prompt":             string (1–500),

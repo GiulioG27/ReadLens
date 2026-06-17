@@ -2,7 +2,10 @@ import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 
 function isHttpError(err: unknown): err is Error & { status: number } {
-  return err instanceof Error && typeof (err as Error & { status?: number }).status === "number";
+  return (
+    err instanceof Error &&
+    typeof (err as Error & { status?: number }).status === "number"
+  );
 }
 import { readingToolService } from "../services/readingTool.service";
 import { annotationService } from "../services/annotationService";
@@ -11,7 +14,7 @@ import { CategorySchema } from "../domain/classification";
 
 // practice mode deferred — see backend/src/_future/practice/
 // const ExerciseRequestSchema = z.object({
-//   selectedText: z.string().min(1).max(500),
+//   selectedText: z.string().min(1).max(1000),
 //   surroundingContext: z.string().min(1).max(3000),
 //   category: CategorySchema,
 //   prompt: z.string().min(1).max(500),
@@ -38,26 +41,28 @@ import { CategorySchema } from "../domain/classification";
 
 // TODO: max lengths are provisional — revisit once we have data on typical selection sizes
 const ReadingToolRequestSchema = z.object({
-  selectedText: z.string().min(1).max(500),
+  selectedText: z.string().min(1).max(1000),
   surroundingContext: z.string().min(1).max(3000),
 });
 
 const MinimalRequestSchema = z.object({
-  selectedText: z.string().min(1).max(500),
+  selectedText: z.string().min(1).max(1000),
   surroundingContext: z.string().min(1).max(3000),
 });
 
-const CreateAnnotationSchema = z.object({
-  userId: z.string().uuid(),
-  documentId: z.string().uuid(),
-  selection: z.string().min(1).max(500),
-  startOffset: z.number().int().nonnegative(),
-  endOffset: z.number().int().nonnegative(),
-  minimalResponse: z.object({ it: z.string() }),
-}).refine((data) => data.endOffset > data.startOffset, {
-  message: "endOffset must be greater than startOffset",
-  path: ["endOffset"],
-});
+const CreateAnnotationSchema = z
+  .object({
+    userId: z.string().uuid(),
+    documentId: z.string().uuid(),
+    selection: z.string().min(1).max(1000),
+    startOffset: z.number().int().nonnegative(),
+    endOffset: z.number().int().nonnegative(),
+    minimalResponse: z.object({ it: z.string() }),
+  })
+  .refine((data) => data.endOffset > data.startOffset, {
+    message: "endOffset must be greater than startOffset",
+    path: ["endOffset"],
+  });
 
 export async function minimalHandler(
   req: Request,
@@ -103,7 +108,7 @@ export async function createAnnotationHandler(
 // another user's conversation history. Fix by tying conversationId to a session/token.
 // TODO: prompt max length is provisional — revisit once we have data on typical prompt sizes
 const RespondRequestSchema = z.object({
-  selectedText: z.string().min(1).max(500),
+  selectedText: z.string().min(1).max(1000),
   surroundingContext: z.string().min(1).max(3000),
   category: CategorySchema,
   prompt: z.string().min(1).max(500),
@@ -165,7 +170,7 @@ export async function respondHandler(
 // // No `language` field: the LLM returns prompts in both languages in a single call;
 // // the client selects the appropriate language.
 // const PracticePromptsRequestSchema = z.object({
-//   selectedText: z.string().min(1).max(500),
+//   selectedText: z.string().min(1).max(1000),
 //   surroundingContext: z.string().min(1).max(3000),
 //   category: CategorySchema,
 //   excludePrompts: z.array(z.string()).optional(),
@@ -204,12 +209,17 @@ export async function getAnnotationsHandler(
   const parsed = GetAnnotationsQuerySchema.safeParse(req.query);
 
   if (!parsed.success) {
-    res.status(400).json({ error: "userId query param is required and must be a UUID" });
+    res
+      .status(400)
+      .json({ error: "userId query param is required and must be a UUID" });
     return;
   }
 
   try {
-    const annotations = await annotationService.getAnnotationsByUserId(parsed.data.userId, parsed.data.documentId);
+    const annotations = await annotationService.getAnnotationsByUserId(
+      parsed.data.userId,
+      parsed.data.documentId,
+    );
     res.json(annotations);
   } catch (err) {
     next(err);
@@ -226,7 +236,9 @@ export async function deleteAnnotationHandler(
   const { id } = req.params;
   const queryParsed = DeleteQuerySchema.safeParse(req.query);
   if (!id || !queryParsed.success) {
-    res.status(400).json({ error: "id path param and userId query param (UUID) are required" });
+    res.status(400).json({
+      error: "id path param and userId query param (UUID) are required",
+    });
     return;
   }
   try {
@@ -249,7 +261,9 @@ export async function deleteInteractionHandler(
   const { id } = req.params;
   const queryParsed = DeleteQuerySchema.safeParse(req.query);
   if (!id || !queryParsed.success) {
-    res.status(400).json({ error: "id path param and userId query param (UUID) are required" });
+    res.status(400).json({
+      error: "id path param and userId query param (UUID) are required",
+    });
     return;
   }
   try {

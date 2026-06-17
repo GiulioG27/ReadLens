@@ -10,6 +10,7 @@ export function useClickOutside(
     if (!enabled) return;
     const onMouseDown = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest("[data-language-switch]")) return;
+      if ((e.target as HTMLElement).closest("[data-selection-toast]")) return;
       if (!ref.current?.contains(e.target as Node)) handler();
     };
     document.addEventListener("mousedown", onMouseDown);

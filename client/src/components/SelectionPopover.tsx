@@ -13,6 +13,7 @@ import Skeleton from "react-loading-skeleton";
 
 const GAP = 8;
 const MARGIN = 12;
+const LONG_SELECTION_THRESHOLD = 200;
 
 function computePosition(
   rect: DOMRect,
@@ -40,6 +41,19 @@ function computePosition(
   };
 }
 
+// Anchored to the selection's own rect (not the popover's), so it stays at the
+// selection's height even when the popover flips above/below to stay on-screen.
+// Selections long enough to trigger this are wrapped across lines, so their rect's
+// left edge always sits at the article column's left edge (left of viewport center) —
+// the toast can simply always go on the right.
+function computeToastPosition(rect: DOMRect) {
+  return {
+    position: "absolute" as const,
+    top: rect.top - HEADER_HEIGHT,
+    left: rect.right + GAP,
+  };
+}
+
 export default function SelectionPopover({
   selection,
   onClose,
@@ -47,6 +61,7 @@ export default function SelectionPopover({
   loading,
   responses,
   error,
+  errorMessage,
   containerRef,
 }: {
   selection: TextSelection | null;
@@ -55,11 +70,33 @@ export default function SelectionPopover({
   loading: boolean;
   responses: { it: string } | null;
   error: boolean;
+  errorMessage: string;
   containerRef?: React.RefObject<HTMLElement | null>;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
   const [flipAbove, setFlipAbove] = useState(false);
+  const [showLongSelectionToast, setShowLongSelectionToast] = useState(false);
+  const isLongSelection =
+    !!selection && selection.selectedText.length > LONG_SELECTION_THRESHOLD;
+
+  useEffect(() => {
+    setShowLongSelectionToast(isLongSelection);
+  }, [selection, isLongSelection]);
+
+  // Dismiss as soon as the user does anything else, rather than on a timer.
+  useEffect(() => {
+    if (!showLongSelectionToast) return;
+    const dismiss = () => setShowLongSelectionToast(false);
+    document.addEventListener("mousedown", dismiss);
+    document.addEventListener("keydown", dismiss);
+    window.addEventListener("scroll", dismiss, { passive: true });
+    return () => {
+      document.removeEventListener("mousedown", dismiss);
+      document.removeEventListener("keydown", dismiss);
+      window.removeEventListener("scroll", dismiss);
+    };
+  }, [showLongSelectionToast]);
 
   useEffect(() => {
     setLiveRect(selection ? selection.rect : null);
@@ -107,6 +144,27 @@ export default function SelectionPopover({
       className="fixed z-50 overflow-hidden pointer-events-none"
       style={{ top: HEADER_HEIGHT, left: 0, right: 0, bottom: 0 }}
     >
+      {showLongSelectionToast && (
+        <div
+          data-selection-toast
+          onMouseDown={(e) => e.preventDefault()}
+          style={computeToastPosition(liveRect)}
+          className="pointer-events-auto flex w-56 items-start gap-1.5 rounded-md bg-gray-800 px-2 py-1.5 font-sans text-xs text-gray-100 shadow-md"
+        >
+          <p className="flex-1 leading-snug">
+            Selezioni brevi aiutano a imparare meglio: tradurre frasi intere
+            può rallentare l'apprendimento della lingua nel tempo.
+          </p>
+          <button
+            type="button"
+            aria-label="Chiudi avviso"
+            onClick={() => setShowLongSelectionToast(false)}
+            className="shrink-0 text-gray-400 hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <div
         ref={popoverRef}
         onMouseDown={(e) => e.preventDefault()}
@@ -119,7 +177,7 @@ export default function SelectionPopover({
               <Skeleton height={14} width={skeletonWidth} />
             ) : (
               <p className="font-serif text-base leading-[1.8] text-gray-700 pr-7">
-                {error ? "Errore di rete." : (responses?.it ?? "")}
+                {error ? errorMessage : (responses?.it ?? "")}
               </p>
             )}
             <Tooltip>

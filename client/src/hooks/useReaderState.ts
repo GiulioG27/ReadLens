@@ -106,6 +106,7 @@ export function useReaderState({
     responses: minimalResponses,
     loading: minimalLoading,
     error: minimalError,
+    errorMessage: minimalErrorMessage,
   } = useMinimalExplanation(minimalSelection);
 
   const [expandedState, setExpandedState] = useState<ExpandedState | null>(
@@ -265,6 +266,7 @@ export function useReaderState({
     minimalLoading,
     minimalResponses,
     minimalError,
+    minimalErrorMessage,
     expandedState,
     activeAnnotation,
     expandedParaIndex,
