@@ -8,7 +8,7 @@ export const documentRepository = {
   async findByUserId(userId: string) {
     return prisma.document.findMany({
       where: { userId },
-      select: { id: true, title: true, createdAt: true, charCount: true },
+      select: { id: true, title: true, createdAt: true, charCount: true, lastAccessedAt: true },
       orderBy: { lastAccessedAt: "desc" },
     });
   },

@@ -33,7 +33,7 @@ export function DocumentRow({
           {doc.title}
         </p>
         <p className="text-xs text-gray-400 font-sans mt-0.5">
-          {LABELS.chars(doc.charCount)} · {LABELS.date(doc.createdAt)}
+          {LABELS.lastAccessed(doc.lastAccessedAt)}
         </p>
       </div>
       <div className="flex items-center gap-2 shrink-0">

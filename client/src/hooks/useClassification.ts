@@ -7,7 +7,7 @@ type PromptsByCategory = Record<string, { id: string; label: string }[]>;
 export interface ClassifyApiResponse {
   category: string;
   rankedCategories: { category: string; score: number }[];
-  prompts: Record<"it" | "en", PromptsByCategory>;
+  prompts: Record<"it", PromptsByCategory>;
 }
 
 export function useClassification(

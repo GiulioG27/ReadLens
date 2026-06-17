@@ -71,7 +71,7 @@ const ClassifyResponseSchema = z.object({
 export type ClassifyResult = {
   category: ClassificationCategory;
   rankedCategories: Array<{ category: ClassificationCategory; score: number }>;
-  prompts: Record<"it" | "en", PromptsByCategory>;
+  prompts: Record<"it", PromptsByCategory>;
 };
 
 // --- respond ---

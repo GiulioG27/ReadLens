@@ -54,40 +54,42 @@ const PROMPTS_IT: PromptsByCategory = {
     { id: "go_deeper", label: "Approfondisci" },
   ],
   confusing_passage: [
+    { id: "summary", label: "Riassunto" },
     { id: "detailed_explanation", label: "Spiegazione dettagliata" },
     { id: "rephrase_explanation", label: "Parafrasi" },
   ],
 };
 
-const PROMPTS_EN: PromptsByCategory = {
-  vocabulary: [
-    { id: "meaning_in_context", label: "Meaning in context" },
-    { id: "examples_elsewhere", label: "Examples in other contexts" },
-    { id: "alternative_terms", label: "Alternative terms" },
-  ],
-  idiomatic_expression: [
-    { id: "meaning_in_context", label: "Meaning in context" },
-    { id: "origin", label: "Origin" },
-    { id: "examples_elsewhere", label: "Examples in other contexts" },
-    { id: "similar_expressions", label: "Similar expressions" },
-  ],
-  verbal_phrasal_form: [
-    { id: "meaning_in_context", label: "Meaning in context" },
-    { id: "grammar_explanation", label: "Grammar explanation" },
-    { id: "examples_elsewhere", label: "Examples in other contexts" },
-    { id: "alternatives", label: "Alternatives" },
-  ],
-  cultural_reference: [
-    { id: "relevance_in_text", label: "Relevance in the text" },
-    { id: "context", label: "Context" },
-    { id: "go_deeper", label: "Go deeper" },
-  ],
-  confusing_passage: [
-    { id: "detailed_explanation", label: "Detailed explanation" },
-  ],
-};
+// EN prompts were used by the now-removed practice mode; kept for reference, unused otherwise.
+// const PROMPTS_EN: PromptsByCategory = {
+//   vocabulary: [
+//     { id: "meaning_in_context", label: "Meaning in context" },
+//     { id: "examples_elsewhere", label: "Examples in other contexts" },
+//     { id: "alternative_terms", label: "Alternative terms" },
+//   ],
+//   idiomatic_expression: [
+//     { id: "meaning_in_context", label: "Meaning in context" },
+//     { id: "origin", label: "Origin" },
+//     { id: "examples_elsewhere", label: "Examples in other contexts" },
+//     { id: "similar_expressions", label: "Similar expressions" },
+//   ],
+//   verbal_phrasal_form: [
+//     { id: "meaning_in_context", label: "Meaning in context" },
+//     { id: "grammar_explanation", label: "Grammar explanation" },
+//     { id: "examples_elsewhere", label: "Examples in other contexts" },
+//     { id: "alternatives", label: "Alternatives" },
+//   ],
+//   cultural_reference: [
+//     { id: "relevance_in_text", label: "Relevance in the text" },
+//     { id: "context", label: "Context" },
+//     { id: "go_deeper", label: "Go deeper" },
+//   ],
+//   confusing_passage: [
+//     { id: "summary", label: "Summary" },
+//     { id: "detailed_explanation", label: "Detailed explanation" },
+//   ],
+// };
 
-export const PROMPTS_BY_CATEGORY: Record<"it" | "en", PromptsByCategory> = {
+export const PROMPTS_BY_CATEGORY: Record<"it", PromptsByCategory> = {
   it: PROMPTS_IT,
-  en: PROMPTS_EN,
 };

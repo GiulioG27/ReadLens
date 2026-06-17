@@ -10,8 +10,8 @@ export const LABELS = {
   confirmDelete: "Elimina",
   cancel: "Annulla",
   deleteTitle: "Elimina",
-  chars: (n: number) => n.toLocaleString("it-IT") + " caratteri",
-  date: (iso: string) =>
+  lastAccessed: (iso: string) =>
+    "Ultimo accesso: " +
     new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }),
   importHeading: "Aggiungi un testo",
   titleLabel: "Titolo *",

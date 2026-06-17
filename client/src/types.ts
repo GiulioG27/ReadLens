@@ -6,6 +6,7 @@ export interface DocumentMeta {
   title: string;
   createdAt: string;
   charCount: number;
+  lastAccessedAt: string;
 }
 
 export interface InteractionData {
