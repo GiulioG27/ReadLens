@@ -45,6 +45,8 @@ function renderAnnotatedText(
   contentAbsoluteStart: number,
   annotations: AnnotationData[],
   onClick: (ann: AnnotationData, rect: DOMRect) => void,
+  hoveredAnnotationId: string | null,
+  onHoverChange: (id: string | null) => void,
   excludeId?: string,
 ): ReactNode {
   const contentEnd = contentAbsoluteStart + content.length;
@@ -69,14 +71,16 @@ function renderAnnotatedText(
     nodes.push(
       <span
         key={ann.id}
+        data-annotation-id={ann.id}
         className="cursor-pointer [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
-        style={{ backgroundColor: "var(--ann-bg)" }}
-        onMouseEnter={(e) =>
-          (e.currentTarget.style.backgroundColor = "var(--ann-active)")
-        }
-        onMouseLeave={(e) =>
-          (e.currentTarget.style.backgroundColor = "var(--ann-bg)")
-        }
+        style={{
+          backgroundColor:
+            hoveredAnnotationId === ann.id
+              ? "var(--ann-active)"
+              : "var(--ann-bg)",
+        }}
+        onMouseEnter={() => onHoverChange(ann.id)}
+        onMouseLeave={() => onHoverChange(null)}
         onClick={(e) => onClick(ann, e.currentTarget.getBoundingClientRect())}
       >
         {content.slice(localStart, localEnd)}
@@ -88,6 +92,59 @@ function renderAnnotatedText(
   return nodes;
 }
 
+// Renders a single paragraph that is (at least partially) covered by a highlighted range
+// (an open annotation note, or a multi-paragraph selection being expanded), clamping the
+// highlight to this paragraph's own bounds. This lets the "focused" style be applied
+// independently to every paragraph a multi-paragraph range spans, instead of only the one
+// paragraph the user happened to click from / the one the inline panel is inserted into.
+function renderHighlightedParagraph(
+  para: { content: string; start: number },
+  rangeStart: number,
+  rangeEnd: number,
+  colorVar: string,
+  extraSpanClassName: string,
+  annotations: AnnotationData[],
+  onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void,
+  hoveredAnnotationId: string | null,
+  onHoverChange: (id: string | null) => void,
+  excludeAnnotationId?: string,
+  spanAnnotationId?: string,
+): ReactNode {
+  const localStart = Math.max(0, rangeStart - para.start);
+  const localEnd = Math.min(para.content.length, rangeEnd - para.start);
+  return (
+    <>
+      {renderAnnotatedText(
+        para.content.slice(0, localStart),
+        para.start,
+        annotations,
+        onAnnotationClick,
+        hoveredAnnotationId,
+        onHoverChange,
+        excludeAnnotationId,
+      )}
+      {localEnd > localStart && (
+        <span
+          data-annotation-id={spanAnnotationId}
+          className={`[-webkit-box-decoration-break:clone] [box-decoration-break:clone]${extraSpanClassName ? ` ${extraSpanClassName}` : ""}`}
+          style={{ backgroundColor: colorVar }}
+        >
+          {para.content.slice(localStart, localEnd)}
+        </span>
+      )}
+      {renderAnnotatedText(
+        para.content.slice(localEnd),
+        para.start + localEnd,
+        annotations,
+        onAnnotationClick,
+        hoveredAnnotationId,
+        onHoverChange,
+        excludeAnnotationId,
+      )}
+    </>
+  );
+}
+
 function SplitParagraph({
   para,
   paraIndex,
@@ -95,7 +152,8 @@ function SplitParagraph({
   highlight,
   annotations,
   onAnnotationClick,
-  excludeAnnotationId,
+  hoveredAnnotationId,
+  onAnnotationHover,
   panel,
 }: {
   para: { content: string; start: number };
@@ -108,8 +166,9 @@ function SplitParagraph({
   };
   annotations: AnnotationData[];
   onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
-  excludeAnnotationId?: string;
-  panel?: ReactNode;
+  hoveredAnnotationId: string | null;
+  onAnnotationHover: (id: string | null) => void;
+  panel: ReactNode;
 }) {
   const localSplit = splitOffset - para.start;
   const before = para.content.slice(0, localSplit);
@@ -122,116 +181,72 @@ function SplitParagraph({
     ? Math.min(before.length, highlight.absoluteEnd - para.start)
     : null;
 
-  if (panel) {
-    return (
-      <div>
-        <p
-          data-para-index={paraIndex}
-          className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}
-        >
-          {localHighlightStart !== null && localHighlightEnd !== null ? (
-            <>
-              {renderAnnotatedText(
-                before.slice(0, localHighlightStart),
-                para.start,
-                annotations,
-                onAnnotationClick,
-                excludeAnnotationId,
-              )}
-              {localHighlightEnd > localHighlightStart &&
-                (highlight!.style === "selection" ? (
-                  <span
-                    className="py-[0.4em] [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
-                    style={{ backgroundColor: "var(--selection-bg)" }}
-                  >
-                    {before.slice(localHighlightStart, localHighlightEnd)}
-                  </span>
-                ) : (
-                  <span
-                    className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
-                    style={{ backgroundColor: "var(--ann-active)" }}
-                  >
-                    {before.slice(localHighlightStart, localHighlightEnd)}
-                  </span>
-                ))}
-              {renderAnnotatedText(
-                before.slice(localHighlightEnd),
-                para.start + localHighlightEnd,
-                annotations,
-                onAnnotationClick,
-                excludeAnnotationId,
-              )}
-            </>
-          ) : (
-            renderAnnotatedText(
-              before,
+  return (
+    <div>
+      <p
+        data-para-index={paraIndex}
+        className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}
+      >
+        {localHighlightStart !== null && localHighlightEnd !== null ? (
+          <>
+            {renderAnnotatedText(
+              before.slice(0, localHighlightStart),
               para.start,
               annotations,
               onAnnotationClick,
-              excludeAnnotationId,
-            )
-          )}
-        </p>
-        <div className="mt-2">{panel}</div>
-        {after && (
-          <p className={`mt-5 ${PARA_CLASS}`}>
+              hoveredAnnotationId,
+              onAnnotationHover,
+            )}
+            {localHighlightEnd > localHighlightStart &&
+              (highlight!.style === "selection" ? (
+                <span
+                  className="py-[0.4em] [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+                  style={{ backgroundColor: "var(--selection-bg)" }}
+                >
+                  {before.slice(localHighlightStart, localHighlightEnd)}
+                </span>
+              ) : (
+                <span
+                  className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+                  style={{ backgroundColor: "var(--ann-active)" }}
+                >
+                  {before.slice(localHighlightStart, localHighlightEnd)}
+                </span>
+              ))}
             {renderAnnotatedText(
-              after,
-              splitOffset,
+              before.slice(localHighlightEnd),
+              para.start + localHighlightEnd,
               annotations,
               onAnnotationClick,
-              excludeAnnotationId,
+              hoveredAnnotationId,
+              onAnnotationHover,
             )}
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <p data-para-index={paraIndex} className={PARA_CLASS}>
-      {localHighlightStart !== null && localHighlightEnd !== null ? (
-        <>
-          {renderAnnotatedText(
-            before.slice(0, localHighlightStart),
+          </>
+        ) : (
+          renderAnnotatedText(
+            before,
             para.start,
             annotations,
             onAnnotationClick,
-            excludeAnnotationId,
-          )}
-          {localHighlightEnd > localHighlightStart && (
-            <span
-              className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
-              style={{ backgroundColor: "var(--ann-active)" }}
-            >
-              {before.slice(localHighlightStart, localHighlightEnd)}
-            </span>
-          )}
+            hoveredAnnotationId,
+            onAnnotationHover,
+          )
+        )}
+      </p>
+      <div className="mt-2">{panel}</div>
+      {after && (
+        <p className={`mt-5 ${PARA_CLASS}`}>
           {renderAnnotatedText(
-            before.slice(localHighlightEnd),
-            para.start + localHighlightEnd,
+            after,
+            splitOffset,
             annotations,
             onAnnotationClick,
-            excludeAnnotationId,
+            hoveredAnnotationId,
+            onAnnotationHover,
           )}
-        </>
-      ) : (
-        renderAnnotatedText(
-          before,
-          para.start,
-          annotations,
-          onAnnotationClick,
-          excludeAnnotationId,
-        )
+        </p>
       )}
-      {renderAnnotatedText(
-        after,
-        splitOffset,
-        annotations,
-        onAnnotationClick,
-        excludeAnnotationId,
-      )}
-    </p>
+    </div>
   );
 }
 
@@ -249,6 +264,9 @@ export default function Reader({
   const articleRef = useRef<HTMLElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hoveredAnnotationId, setHoveredAnnotationId] = useState<
+    string | null
+  >(null);
   const [annColor, setAnnColor] = useState<(typeof ANNOTATION_COLORS)[number]>(
     () =>
       ANNOTATION_COLORS.find(
@@ -397,10 +415,10 @@ export default function Reader({
         </div>
       </header>
 
-      <main className="pt-16 pb-20 px-6 flex justify-center">
+      <main className="pt-16 pb-20 px-6 grid gap-x-6 [grid-template-columns:minmax(0,1fr)_min(65ch,100%)_minmax(0,1fr)]">
         <article
           ref={articleRef}
-          className="relative w-full max-w-[65ch] [overflow-anchor:none]"
+          className="relative w-full [grid-column:2] [grid-row:1] [overflow-anchor:none]"
         >
           <div className="mt-10 mb-8">
             <h1 className="font-serif text-2xl font-bold text-gray-900 mb-1">
@@ -409,63 +427,104 @@ export default function Reader({
           </div>
 
           <div className="space-y-5">
-            {paraData.map((para, i) =>
-              i === expandedParaIndex && expandedState ? (
-                <SplitParagraph
-                  key={i}
-                  para={para}
-                  paraIndex={i}
-                  splitOffset={expandedState.splitOffset}
-                  highlight={{
-                    absoluteStart: expandedState.selection.absoluteStart,
-                    absoluteEnd: expandedState.selection.absoluteEnd,
-                    style: "selection",
-                  }}
-                  annotations={annotations}
-                  onAnnotationClick={handleAnnotationClick}
-                  panel={
-                    <InlinePanel
-                      selection={expandedState.selection}
-                      annotationId={expandedState.annotationId}
-                      onClose={handlePanelClose}
-                      initialMode={expandedState.initialMode}
-                      initialPastInteractions={
-                        expandedState.initialPastInteractions
-                      }
-                    />
-                  }
-                />
-              ) : i === activeAnnotation?.paraIndex && activeAnnotation ? (
-                <SplitParagraph
-                  key={i}
-                  para={para}
-                  paraIndex={i}
-                  splitOffset={activeAnnotation.splitOffset}
-                  highlight={{
-                    absoluteStart: activeAnnotation.annotation.startOffset,
-                    absoluteEnd: activeAnnotation.annotation.endOffset,
-                    style: "annotation",
-                  }}
-                  annotations={annotations}
-                  onAnnotationClick={handleAnnotationClick}
-                  excludeAnnotationId={activeAnnotation.annotation.id}
-                />
-              ) : (
+            {paraData.map((para, i) => {
+              if (i === expandedParaIndex && expandedState) {
+                return (
+                  <SplitParagraph
+                    key={i}
+                    para={para}
+                    paraIndex={i}
+                    splitOffset={expandedState.splitOffset}
+                    highlight={{
+                      absoluteStart: expandedState.selection.absoluteStart,
+                      absoluteEnd: expandedState.selection.absoluteEnd,
+                      style: "selection",
+                    }}
+                    annotations={annotations}
+                    onAnnotationClick={handleAnnotationClick}
+                    hoveredAnnotationId={hoveredAnnotationId}
+                    onAnnotationHover={setHoveredAnnotationId}
+                    panel={
+                      <InlinePanel
+                        selection={expandedState.selection}
+                        annotationId={expandedState.annotationId}
+                        onClose={handlePanelClose}
+                        initialMode={expandedState.initialMode}
+                        initialPastInteractions={
+                          expandedState.initialPastInteractions
+                        }
+                      />
+                    }
+                  />
+                );
+              }
+              const overlapsExpandedSelection =
+                expandedState &&
+                expandedState.selection.absoluteStart <
+                  para.start + para.content.length &&
+                expandedState.selection.absoluteEnd > para.start;
+              if (overlapsExpandedSelection && expandedState) {
+                return (
+                  <p key={i} data-para-index={i} className={PARA_CLASS}>
+                    {renderHighlightedParagraph(
+                      para,
+                      expandedState.selection.absoluteStart,
+                      expandedState.selection.absoluteEnd,
+                      "var(--selection-bg)",
+                      "py-[0.4em]",
+                      annotations,
+                      handleAnnotationClick,
+                      hoveredAnnotationId,
+                      setHoveredAnnotationId,
+                      expandedState.annotationId,
+                    )}
+                  </p>
+                );
+              }
+              const overlapsActiveAnnotation =
+                activeAnnotation &&
+                activeAnnotation.annotation.startOffset <
+                  para.start + para.content.length &&
+                activeAnnotation.annotation.endOffset > para.start;
+              if (overlapsActiveAnnotation && activeAnnotation) {
+                return (
+                  <p key={i} data-para-index={i} className={PARA_CLASS}>
+                    {renderHighlightedParagraph(
+                      para,
+                      activeAnnotation.annotation.startOffset,
+                      activeAnnotation.annotation.endOffset,
+                      "var(--ann-active)",
+                      "",
+                      annotations,
+                      handleAnnotationClick,
+                      hoveredAnnotationId,
+                      setHoveredAnnotationId,
+                      activeAnnotation.annotation.id,
+                      activeAnnotation.annotation.id,
+                    )}
+                  </p>
+                );
+              }
+              return (
                 <p key={i} data-para-index={i} className={PARA_CLASS}>
                   {renderAnnotatedText(
                     para.content,
                     para.start,
                     annotations,
                     handleAnnotationClick,
+                    hoveredAnnotationId,
+                    setHoveredAnnotationId,
                   )}
                 </p>
-              ),
-            )}
+              );
+            })}
           </div>
+        </article>
 
-          {activeAnnotation && (
+        {activeAnnotation && (
+          <div className="relative [grid-column:3] [grid-row:1]">
             <div
-              className="absolute z-10 w-96 left-[calc(100%+1.5rem)]"
+              className="absolute z-10 w-full"
               style={{ top: activeAnnotation.cardTop }}
             >
               <AnnotationNote
@@ -490,8 +549,8 @@ export default function Reader({
                 onExploreMore={handleExploreMore}
               />
             </div>
-          )}
-        </article>
+          </div>
+        )}
       </main>
     </div>
   );

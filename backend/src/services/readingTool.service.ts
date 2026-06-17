@@ -25,12 +25,19 @@ const MinimalResponseSchema = z.object({
 });
 type MinimalResponseResult = z.infer<typeof MinimalResponseSchema>;
 
+// A blank line embedded in the quoted selected text reads to the model as "end of the
+// passage", causing it to stop translating right at the paragraph break. Replace it with
+// an explicit marker instead so a multi-paragraph selection is translated in full.
+function markParagraphBreaks(text: string): string {
+  return text.replace(/\n{2,}/g, " ¶ ");
+}
+
 function buildMinimalPrompt({
   selectedText,
   surroundingContext,
 }: Pick<SelectionOptions, "selectedText" | "surroundingContext">): string {
-  return `Selected text: "${selectedText}"
-Context (do not translate): "${surroundingContext}"`;
+  return `Selected text: "${markParagraphBreaks(selectedText)}"
+Context (do not translate): "${markParagraphBreaks(surroundingContext)}"`;
 }
 
 // --- classify ---
@@ -44,6 +51,10 @@ Contesto: "${surroundingContext}"`;
 }
 
 const CONFUSING_PASSAGE_WORD_THRESHOLD = 8;
+
+// selectedText is capped at 1000 chars (see readingTool.controller.ts); the Italian
+// translation plus JSON wrapping shouldn't need much more room than the source text itself.
+const MINIMAL_RESPONSE_MAX_TOKENS = 600;
 
 const ClassifyResponseSchema = z.object({
   category: LLMCategorySchema,
@@ -200,6 +211,7 @@ export const readingToolService = {
       schema: MinimalResponseSchema,
       schemaName: "minimal_response",
       temperature: 0.2,
+      maxTokens: MINIMAL_RESPONSE_MAX_TOKENS,
     });
   },
 

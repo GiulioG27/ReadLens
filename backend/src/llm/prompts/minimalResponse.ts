@@ -11,6 +11,7 @@ export const minimalPromptShort = base + `
 
 export const minimalPromptLong = base + `
 - Includi nel campo "it" la traduzione di ogni parola del testo selezionato, senza omissioni — anche se la selezione termina nel mezzo di una frase incompleta
+- Il simbolo "¶" nel testo selezionato segna un cambio di paragrafo: continua comunque a tradurre per intero il testo che segue, senza fermarti lì e senza includere il simbolo "¶" nella traduzione
 - Nessun preambolo, nessuna spiegazione — solo l'oggetto JSON`;
 
 export default minimalPromptShort;

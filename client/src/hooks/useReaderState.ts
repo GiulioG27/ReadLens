@@ -17,8 +17,6 @@ export type ExpandedState = {
 
 export type ActiveAnnotation = {
   annotation: AnnotationData;
-  paraIndex: number;
-  splitOffset: number;
   cardTop: number;
 };
 
@@ -194,7 +192,21 @@ export function useReaderState({
 
   function handleExploreMore() {
     if (!activeAnnotation) return;
-    const { annotation, splitOffset } = activeAnnotation;
+    const { annotation } = activeAnnotation;
+    const articleEl = articleRef.current;
+    const spans = articleEl?.querySelectorAll<HTMLElement>(
+      `[data-annotation-id="${annotation.id}"]`,
+    );
+    const lastSpan = spans && spans.length > 0 ? spans[spans.length - 1] : null;
+    const splitOffset =
+      articleEl && lastSpan
+        ? computeSplitOffset(
+            annotation.endOffset,
+            lastSpan.getBoundingClientRect(),
+            articleEl,
+            paraData,
+          )
+        : annotation.endOffset;
     const contextStart = Math.max(0, annotation.startOffset - 60);
     const contextEnd = Math.min(docContent.length, annotation.endOffset + 60);
     const syntheticSelection: TextSelection = {
@@ -232,23 +244,18 @@ export function useReaderState({
   function handleAnnotationClick(annotation: AnnotationData, rect: DOMRect) {
     clearSelection();
     setExpandedState(null);
-    const paraIndex = paraData.findIndex(
-      (_, i) =>
-        annotation.endOffset > paraData[i].start &&
-        (i === paraData.length - 1 ||
-          annotation.endOffset <= paraData[i + 1].start),
+    // The note should always appear next to the first paragraph the annotation touches,
+    // regardless of which paragraph's highlighted span the user actually clicked on.
+    const articleEl = articleRef.current;
+    const firstSpan = articleEl?.querySelector<HTMLElement>(
+      `[data-annotation-id="${annotation.id}"]`,
     );
-    const splitOffset = articleRef.current
-      ? computeSplitOffset(
-          annotation.endOffset,
-          rect,
-          articleRef.current,
-          paraData,
-        )
-      : annotation.endOffset;
-    const articleRect = articleRef.current?.getBoundingClientRect();
-    const cardTop = articleRect ? rect.top - articleRect.top : rect.top;
-    setActiveAnnotation({ annotation, paraIndex, splitOffset, cardTop });
+    const targetRect = firstSpan?.getBoundingClientRect() ?? rect;
+    const articleRect = articleEl?.getBoundingClientRect();
+    const cardTop = articleRect
+      ? targetRect.top - articleRect.top
+      : targetRect.top;
+    setActiveAnnotation({ annotation, cardTop });
   }
 
   // Uses index explicitly because look-ahead to paraData[i+1] is needed

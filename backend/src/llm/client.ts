@@ -5,18 +5,18 @@ import type { ConversationMessage } from "../domain/types";
 
 const openAIClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-type GenerateTextOptions = {
-  model?: string;
-  prompt: string;
-  instructions?: string;
-  temperature?: number;
-  maxTokens?: number;
-};
-
-type GenerateTextResult = {
-  id: string;
-  text: string;
-};
+// type GenerateTextOptions = {
+//   model?: string;
+//   prompt: string;
+//   instructions?: string;
+//   temperature?: number;
+//   maxTokens?: number;
+// };
+//
+// type GenerateTextResult = {
+//   id: string;
+//   text: string;
+// };
 
 type GenerateStructuredOptions<T extends z.ZodType> = {
   model?: string;
@@ -26,27 +26,29 @@ type GenerateStructuredOptions<T extends z.ZodType> = {
   schema: T;
   schemaName: string;
   temperature?: number;
+  maxTokens?: number;
 };
 
 
 export const llmClient = {
-  async generateText({
-    model = "gpt-4o-mini",
-    prompt,
-    instructions,
-    temperature = 0.2,
-    maxTokens = 300,
-  }: GenerateTextOptions): Promise<GenerateTextResult> {
-    const response = await openAIClient.responses.create({
-      model,
-      input: prompt,
-      instructions,
-      temperature,
-      max_output_tokens: maxTokens,
-    });
-
-    return { id: response.id, text: response.output_text };
-  },
+  // unused — was for exercise/practice mode, deferred (see backend/src/_future/practice/)
+  // async generateText({
+  //   model = "gpt-4o-mini",
+  //   prompt,
+  //   instructions,
+  //   temperature = 0.2,
+  //   maxTokens = 600,
+  // }: GenerateTextOptions): Promise<GenerateTextResult> {
+  //   const response = await openAIClient.responses.create({
+  //     model,
+  //     input: prompt,
+  //     instructions,
+  //     temperature,
+  //     max_output_tokens: maxTokens,
+  //   });
+  //
+  //   return { id: response.id, text: response.output_text };
+  // },
 
   async generateStructured<T extends z.ZodType>({
     model = "gpt-4o-mini",
@@ -56,6 +58,7 @@ export const llmClient = {
     schema,
     schemaName,
     temperature = 0.2,
+    maxTokens,
   }: GenerateStructuredOptions<T>): Promise<z.infer<T>> {
     const completion = await openAIClient.chat.completions.parse({
       model,
@@ -66,6 +69,7 @@ export const llmClient = {
       ],
       response_format: zodResponseFormat(schema, schemaName), //converts it to a json
       temperature,
+      ...(maxTokens !== undefined && { max_completion_tokens: maxTokens }),
     });
 
     //should we handle LLM refusal?
