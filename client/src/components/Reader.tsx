@@ -97,7 +97,6 @@ function SplitParagraph({
   onAnnotationClick,
   excludeAnnotationId,
   panel,
-  noteMode,
 }: {
   para: { content: string; start: number };
   paraIndex: number;
@@ -110,8 +109,7 @@ function SplitParagraph({
   annotations: AnnotationData[];
   onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
   excludeAnnotationId?: string;
-  panel: ReactNode;
-  noteMode?: "inline" | "margin";
+  panel?: ReactNode;
 }) {
   const localSplit = splitOffset - para.start;
   const before = para.content.slice(0, localSplit);
@@ -124,116 +122,116 @@ function SplitParagraph({
     ? Math.min(before.length, highlight.absoluteEnd - para.start)
     : null;
 
-  if (noteMode === "margin") {
+  if (panel) {
     return (
-      <p data-para-index={paraIndex} className={PARA_CLASS}>
-        {localHighlightStart !== null && localHighlightEnd !== null ? (
-          <>
-            {renderAnnotatedText(
-              before.slice(0, localHighlightStart),
+      <div>
+        <p
+          data-para-index={paraIndex}
+          className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}
+        >
+          {localHighlightStart !== null && localHighlightEnd !== null ? (
+            <>
+              {renderAnnotatedText(
+                before.slice(0, localHighlightStart),
+                para.start,
+                annotations,
+                onAnnotationClick,
+                excludeAnnotationId,
+              )}
+              {localHighlightEnd > localHighlightStart &&
+                (highlight!.style === "selection" ? (
+                  <span
+                    className="py-[0.4em] [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+                    style={{ backgroundColor: "var(--selection-bg)" }}
+                  >
+                    {before.slice(localHighlightStart, localHighlightEnd)}
+                  </span>
+                ) : (
+                  <span
+                    className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+                    style={{ backgroundColor: "var(--ann-active)" }}
+                  >
+                    {before.slice(localHighlightStart, localHighlightEnd)}
+                  </span>
+                ))}
+              {renderAnnotatedText(
+                before.slice(localHighlightEnd),
+                para.start + localHighlightEnd,
+                annotations,
+                onAnnotationClick,
+                excludeAnnotationId,
+              )}
+            </>
+          ) : (
+            renderAnnotatedText(
+              before,
               para.start,
               annotations,
               onAnnotationClick,
               excludeAnnotationId,
-            )}
-            {localHighlightEnd > localHighlightStart && (
-              <span
-                className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
-                style={{ backgroundColor: "var(--ann-active)" }}
-              >
-                {before.slice(localHighlightStart, localHighlightEnd)}
-              </span>
-            )}
+            )
+          )}
+        </p>
+        <div className="mt-2">{panel}</div>
+        {after && (
+          <p className={`mt-5 ${PARA_CLASS}`}>
             {renderAnnotatedText(
-              before.slice(localHighlightEnd),
-              para.start + localHighlightEnd,
+              after,
+              splitOffset,
               annotations,
               onAnnotationClick,
               excludeAnnotationId,
             )}
-          </>
-        ) : (
-          renderAnnotatedText(
-            before,
-            para.start,
-            annotations,
-            onAnnotationClick,
-            excludeAnnotationId,
-          )
+          </p>
         )}
-        {renderAnnotatedText(
-          after,
-          splitOffset,
-          annotations,
-          onAnnotationClick,
-          excludeAnnotationId,
-        )}
-      </p>
+      </div>
     );
   }
 
   return (
-    <div>
-      <p
-        data-para-index={paraIndex}
-        className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}
-      >
-        {localHighlightStart !== null && localHighlightEnd !== null ? (
-          <>
-            {renderAnnotatedText(
-              before.slice(0, localHighlightStart),
-              para.start,
-              annotations,
-              onAnnotationClick,
-              excludeAnnotationId,
-            )}
-            {localHighlightEnd > localHighlightStart &&
-              (highlight!.style === "selection" ? (
-                <span
-                  className="py-[0.4em] [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
-                  style={{ backgroundColor: "var(--selection-bg)" }}
-                >
-                  {before.slice(localHighlightStart, localHighlightEnd)}
-                </span>
-              ) : (
-                <span
-                  className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
-                  style={{ backgroundColor: "var(--ann-active)" }}
-                >
-                  {before.slice(localHighlightStart, localHighlightEnd)}
-                </span>
-              ))}
-            {renderAnnotatedText(
-              before.slice(localHighlightEnd),
-              para.start + localHighlightEnd,
-              annotations,
-              onAnnotationClick,
-              excludeAnnotationId,
-            )}
-          </>
-        ) : (
-          renderAnnotatedText(
-            before,
+    <p data-para-index={paraIndex} className={PARA_CLASS}>
+      {localHighlightStart !== null && localHighlightEnd !== null ? (
+        <>
+          {renderAnnotatedText(
+            before.slice(0, localHighlightStart),
             para.start,
             annotations,
             onAnnotationClick,
             excludeAnnotationId,
-          )
-        )}
-      </p>
-      <div className="mt-2">{panel}</div>
-      {after && (
-        <p className={`mt-5 ${PARA_CLASS}`}>
+          )}
+          {localHighlightEnd > localHighlightStart && (
+            <span
+              className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+              style={{ backgroundColor: "var(--ann-active)" }}
+            >
+              {before.slice(localHighlightStart, localHighlightEnd)}
+            </span>
+          )}
           {renderAnnotatedText(
-            after,
-            splitOffset,
+            before.slice(localHighlightEnd),
+            para.start + localHighlightEnd,
             annotations,
             onAnnotationClick,
             excludeAnnotationId,
           )}
-        </p>
+        </>
+      ) : (
+        renderAnnotatedText(
+          before,
+          para.start,
+          annotations,
+          onAnnotationClick,
+          excludeAnnotationId,
+        )
       )}
-    </div>
+      {renderAnnotatedText(
+        after,
+        splitOffset,
+        annotations,
+        onAnnotationClick,
+        excludeAnnotationId,
+      )}
+    </p>
   );
 }
 
@@ -257,10 +255,6 @@ export default function Reader({
         (c) => c.bg === localStorage.getItem("annotationColor"),
       ) ?? ANNOTATION_COLORS[0],
   );
-  const [noteMode, setNoteMode] = useState<"inline" | "margin">(
-    () => (localStorage.getItem("noteMode") as "inline" | "margin") ?? "inline",
-  );
-
   useEffect(() => {
     if (!settingsOpen) return;
     function onOutsideClick(e: MouseEvent) {
@@ -396,29 +390,6 @@ export default function Reader({
                   </Tooltip>
                 ))}
               </div>
-              <div className="border-t border-gray-100 pt-2 flex flex-col gap-1.5">
-                <span className="text-[0.7rem] text-gray-400 font-sans uppercase tracking-wide">
-                  Posizione note
-                </span>
-                <div className="flex gap-1.5">
-                  {(["inline", "margin"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      onClick={() => {
-                        setNoteMode(mode);
-                        localStorage.setItem("noteMode", mode);
-                      }}
-                      className={`text-xs font-sans px-2.5 py-1 rounded-lg border transition-colors ${
-                        noteMode === mode
-                          ? "bg-gray-800 text-white border-gray-800"
-                          : "text-gray-500 border-gray-200 hover:border-gray-400"
-                      }`}
-                    >
-                      {mode === "inline" ? "In linea" : "A margine"}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
           )}
         </div>
@@ -476,30 +447,6 @@ export default function Reader({
                   annotations={annotations}
                   onAnnotationClick={handleAnnotationClick}
                   excludeAnnotationId={activeAnnotation.annotation.id}
-                  noteMode={noteMode}
-                  panel={
-                    <AnnotationNote
-                      annotation={
-                        annotations.find(
-                          (a) => a.id === activeAnnotation.annotation.id,
-                        ) ?? activeAnnotation.annotation
-                      }
-                      onClose={() => setActiveAnnotation(null)}
-                      onDeleteAnnotation={() => {
-                        removeAnnotation(activeAnnotation.annotation.id).catch(
-                          console.error,
-                        );
-                        setActiveAnnotation(null);
-                      }}
-                      onDeleteInteraction={(interactionId) =>
-                        removeInteraction(
-                          activeAnnotation.annotation.id,
-                          interactionId,
-                        ).catch(console.error)
-                      }
-                      onExploreMore={handleExploreMore}
-                    />
-                  }
                 />
               ) : (
                 <p key={i} data-para-index={i} className={PARA_CLASS}>
@@ -514,13 +461,9 @@ export default function Reader({
             )}
           </div>
 
-          {noteMode === "margin" && activeAnnotation && (
+          {activeAnnotation && (
             <div
-              className={`absolute z-10 w-96 ${
-                activeAnnotation.side === "right"
-                  ? "left-[calc(100%+1.5rem)]"
-                  : "right-[calc(100%+1.5rem)]"
-              }`}
+              className="absolute z-10 w-96 left-[calc(100%+1.5rem)]"
               style={{ top: activeAnnotation.cardTop }}
             >
               <AnnotationNote
