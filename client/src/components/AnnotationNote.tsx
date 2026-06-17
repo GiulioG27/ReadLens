@@ -27,6 +27,7 @@ export default function AnnotationNote({
   const ref = useRef<HTMLDivElement>(null);
   usePanelScroll(ref);
   const [openIds, setOpenIds] = useState<Set<string>>(new Set()); //to allow multiple interactions to be open
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   function toggleInteraction(id: string) {
     setOpenIds((prev) => {
@@ -138,20 +139,42 @@ export default function AnnotationNote({
             >
               Approfondisci
             </Button>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <button
-                    aria-label="Elimina nota"
-                    className="text-gray-300 hover:text-red-400 transition-colors"
-                    onClick={onDeleteAnnotation}
-                  />
-                }
-              >
-                <Trash2 size={18} />
-              </TooltipTrigger>
-              <TooltipContent>Elimina nota</TooltipContent>
-            </Tooltip>
+            {confirmingDelete ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-gray-500 font-sans">Confermi?</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-7 px-2 text-red-600 border-red-200 hover:bg-red-50"
+                  onClick={onDeleteAnnotation}
+                >
+                  Elimina
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-xs h-7 px-2"
+                  onClick={() => setConfirmingDelete(false)}
+                >
+                  Annulla
+                </Button>
+              </div>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      aria-label="Elimina nota"
+                      className="text-gray-300 hover:text-red-400 transition-colors"
+                      onClick={() => setConfirmingDelete(true)}
+                    />
+                  }
+                >
+                  <Trash2 size={18} />
+                </TooltipTrigger>
+                <TooltipContent>Elimina nota</TooltipContent>
+              </Tooltip>
+            )}
           </div>
         </CardContent>
       </Card>
