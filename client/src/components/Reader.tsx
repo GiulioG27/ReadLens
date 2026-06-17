@@ -17,11 +17,11 @@ import type { AnnotationData, TextDocument } from "../types";
 export type { TextDocument };
 
 const ANNOTATION_COLORS = [
-  { label: "Giallo", bg: "#fef9c3", active: "#fef08a" },
-  { label: "Verde", bg: "#dcfce7", active: "#bbf7d0" },
-  { label: "Azzurro", bg: "#e0f2fe", active: "#bae6fd" },
-  { label: "Rosa", bg: "#fce7f3", active: "#fbcfe8" },
-  { label: "Viola", bg: "#f3e8ff", active: "#e9d5ff" },
+  { label: "Giallo", bg: "#fef9c3", active: "#fef08a", multiBg: "#fde047", multiActive: "#facc15" },
+  { label: "Verde", bg: "#dcfce7", active: "#bbf7d0", multiBg: "#86efac", multiActive: "#4ade80" },
+  { label: "Azzurro", bg: "#e0f2fe", active: "#bae6fd", multiBg: "#7dd3fc", multiActive: "#38bdf8" },
+  { label: "Rosa", bg: "#fce7f3", active: "#fbcfe8", multiBg: "#f9a8d4", multiActive: "#f472b6" },
+  { label: "Viola", bg: "#f3e8ff", active: "#e9d5ff", multiBg: "#d8b4fe", multiActive: "#c084fc" },
 ];
 
 const PARA_CLASS =
@@ -44,51 +44,81 @@ function renderAnnotatedText(
   content: string,
   contentAbsoluteStart: number,
   annotations: AnnotationData[],
-  onClick: (ann: AnnotationData, rect: DOMRect) => void,
+  onClick: (anns: AnnotationData[], rect: DOMRect) => void,
   hoveredAnnotationId: string | null,
   onHoverChange: (id: string | null) => void,
-  excludeId?: string,
+  excludeIds?: string[],
 ): ReactNode {
   const contentEnd = contentAbsoluteStart + content.length;
-  const relevant = annotations
-    .filter(
-      (a) =>
-        a.id !== excludeId &&
-        a.startOffset < contentEnd &&
-        a.endOffset > contentAbsoluteStart,
-    )
-    .sort((a, b) => a.startOffset - b.startOffset);
+  const excludeSet = excludeIds ? new Set(excludeIds) : null;
+  const relevant = annotations.filter(
+    (a) =>
+      !excludeSet?.has(a.id) &&
+      a.startOffset < contentEnd &&
+      a.endOffset > contentAbsoluteStart,
+  );
   if (relevant.length === 0) return content;
-  const nodes: ReactNode[] = [];
-  let pos = 0;
-  for (const ann of relevant) {
-    const localStart = Math.max(0, ann.startOffset - contentAbsoluteStart);
-    const localEnd = Math.min(
+
+  // Sweep over the union of all annotation boundaries so overlapping ranges render as
+  // non-overlapping segments, each tagged with every annotation that covers it.
+  const boundaries = [
+    ...new Set([
+      0,
       content.length,
-      ann.endOffset - contentAbsoluteStart,
-    );
-    if (localStart > pos) nodes.push(content.slice(pos, localStart));
+      ...relevant.flatMap((a) => [
+        Math.max(0, a.startOffset - contentAbsoluteStart),
+        Math.min(content.length, a.endOffset - contentAbsoluteStart),
+      ]),
+    ]),
+  ].sort((x, y) => x - y);
+
+  const nodes: ReactNode[] = [];
+  for (let i = 0; i < boundaries.length - 1; i++) {
+    const segStart = boundaries[i];
+    const segEnd = boundaries[i + 1];
+    if (segStart >= segEnd) continue;
+    const covering = relevant
+      .filter((a) => {
+        const localStart = Math.max(0, a.startOffset - contentAbsoluteStart);
+        const localEnd = Math.min(content.length, a.endOffset - contentAbsoluteStart);
+        return localStart <= segStart && localEnd >= segEnd;
+      })
+      .sort((a, b) => a.startOffset - b.startOffset);
+    const text = content.slice(segStart, segEnd);
+    if (covering.length === 0) {
+      nodes.push(text);
+      continue;
+    }
+    const isMulti = covering.length > 1;
+    const isHovered = covering.some((a) => a.id === hoveredAnnotationId);
     nodes.push(
       <span
-        key={ann.id}
-        data-annotation-id={ann.id}
+        key={`${covering.map((a) => a.id).join("-")}-${segStart}`}
+        data-annotation-id={covering.map((a) => a.id).join(" ")}
         className="cursor-pointer [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
         style={{
-          backgroundColor:
-            hoveredAnnotationId === ann.id
-              ? "var(--ann-active)"
+          backgroundColor: isHovered
+            ? isMulti
+              ? "var(--ann-multi-active)"
+              : "var(--ann-active)"
+            : isMulti
+              ? "var(--ann-bg-multi)"
               : "var(--ann-bg)",
         }}
-        onMouseEnter={() => onHoverChange(ann.id)}
+        onMouseEnter={() => onHoverChange(covering[0].id)}
         onMouseLeave={() => onHoverChange(null)}
-        onClick={(e) => onClick(ann, e.currentTarget.getBoundingClientRect())}
+        onClick={(e) => {
+          // The clicked span is about to be replaced by the "active" highlight markup,
+          // which has no onMouseLeave handler, so the hover state would otherwise be
+          // stuck on until a later, unrelated hover+leave cycle clears it.
+          onHoverChange(null);
+          onClick(covering, e.currentTarget.getBoundingClientRect());
+        }}
       >
-        {content.slice(localStart, localEnd)}
+        {text}
       </span>,
     );
-    pos = localEnd;
   }
-  if (pos < content.length) nodes.push(content.slice(pos));
   return nodes;
 }
 
@@ -104,11 +134,11 @@ function renderHighlightedParagraph(
   colorVar: string,
   extraSpanClassName: string,
   annotations: AnnotationData[],
-  onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void,
+  onAnnotationClick: (anns: AnnotationData[], rect: DOMRect) => void,
   hoveredAnnotationId: string | null,
   onHoverChange: (id: string | null) => void,
-  excludeAnnotationId?: string,
-  spanAnnotationId?: string,
+  excludeAnnotationIds?: string[],
+  spanAnnotationIds?: string[],
 ): ReactNode {
   const localStart = Math.max(0, rangeStart - para.start);
   const localEnd = Math.min(para.content.length, rangeEnd - para.start);
@@ -121,11 +151,11 @@ function renderHighlightedParagraph(
         onAnnotationClick,
         hoveredAnnotationId,
         onHoverChange,
-        excludeAnnotationId,
+        excludeAnnotationIds,
       )}
       {localEnd > localStart && (
         <span
-          data-annotation-id={spanAnnotationId}
+          data-annotation-id={spanAnnotationIds?.join(" ")}
           className={`[-webkit-box-decoration-break:clone] [box-decoration-break:clone]${extraSpanClassName ? ` ${extraSpanClassName}` : ""}`}
           style={{ backgroundColor: colorVar }}
         >
@@ -139,10 +169,95 @@ function renderHighlightedParagraph(
         onAnnotationClick,
         hoveredAnnotationId,
         onHoverChange,
-        excludeAnnotationId,
+        excludeAnnotationIds,
       )}
     </>
   );
+}
+
+// Renders a paragraph that contains the currently-open note's annotation(s), using the same
+// boundary sweep as renderAnnotatedText so that when the open note is made of several
+// overlapping annotations (e.g. a small annotation nested inside a bigger one), each
+// sub-range keeps its own single/multi active styling instead of collapsing into one flat
+// block spanning the union of all their start/end offsets.
+function renderActiveAnnotationParagraph(
+  para: { content: string; start: number },
+  activeAnnotations: AnnotationData[],
+  allAnnotations: AnnotationData[],
+  onAnnotationClick: (anns: AnnotationData[], rect: DOMRect) => void,
+  hoveredAnnotationId: string | null,
+  onHoverChange: (id: string | null) => void,
+): ReactNode {
+  const activeIds = activeAnnotations.map((a) => a.id);
+  const contentEnd = para.start + para.content.length;
+  const relevant = activeAnnotations.filter(
+    (a) => a.startOffset < contentEnd && a.endOffset > para.start,
+  );
+  if (relevant.length === 0) {
+    return renderAnnotatedText(
+      para.content,
+      para.start,
+      allAnnotations,
+      onAnnotationClick,
+      hoveredAnnotationId,
+      onHoverChange,
+    );
+  }
+
+  const boundaries = [
+    ...new Set([
+      0,
+      para.content.length,
+      ...relevant.flatMap((a) => [
+        Math.max(0, a.startOffset - para.start),
+        Math.min(para.content.length, a.endOffset - para.start),
+      ]),
+    ]),
+  ].sort((x, y) => x - y);
+
+  const nodes: ReactNode[] = [];
+  for (let i = 0; i < boundaries.length - 1; i++) {
+    const segStart = boundaries[i];
+    const segEnd = boundaries[i + 1];
+    if (segStart >= segEnd) continue;
+    const covering = relevant.filter((a) => {
+      const localStart = Math.max(0, a.startOffset - para.start);
+      const localEnd = Math.min(para.content.length, a.endOffset - para.start);
+      return localStart <= segStart && localEnd >= segEnd;
+    });
+    if (covering.length === 0) {
+      nodes.push(
+        <span key={`active-gap-${segStart}`}>
+          {renderAnnotatedText(
+            para.content.slice(segStart, segEnd),
+            para.start + segStart,
+            allAnnotations,
+            onAnnotationClick,
+            hoveredAnnotationId,
+            onHoverChange,
+            activeIds,
+          )}
+        </span>,
+      );
+      continue;
+    }
+    const isMulti = covering.length > 1;
+    nodes.push(
+      <span
+        key={`active-${covering.map((a) => a.id).join("-")}-${segStart}`}
+        data-annotation-id={covering.map((a) => a.id).join(" ")}
+        className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+        style={{
+          backgroundColor: isMulti
+            ? "var(--ann-multi-active)"
+            : "var(--ann-active)",
+        }}
+      >
+        {para.content.slice(segStart, segEnd)}
+      </span>,
+    );
+  }
+  return nodes;
 }
 
 function SplitParagraph({
@@ -165,7 +280,7 @@ function SplitParagraph({
     style: "selection" | "annotation";
   };
   annotations: AnnotationData[];
-  onAnnotationClick: (ann: AnnotationData, rect: DOMRect) => void;
+  onAnnotationClick: (anns: AnnotationData[], rect: DOMRect) => void;
   hoveredAnnotationId: string | null;
   onAnnotationHover: (id: string | null) => void;
   panel: ReactNode;
@@ -344,6 +459,8 @@ export default function Reader({
         {
           "--ann-bg": annColor.bg,
           "--ann-active": annColor.active,
+          "--ann-bg-multi": annColor.multiBg,
+          "--ann-multi-active": annColor.multiActive,
         } as React.CSSProperties
       }
     >
@@ -476,31 +593,30 @@ export default function Reader({
                       handleAnnotationClick,
                       hoveredAnnotationId,
                       setHoveredAnnotationId,
-                      expandedState.annotationId,
+                      expandedState.annotationId
+                        ? [expandedState.annotationId]
+                        : undefined,
                     )}
                   </p>
                 );
               }
               const overlapsActiveAnnotation =
                 activeAnnotation &&
-                activeAnnotation.annotation.startOffset <
-                  para.start + para.content.length &&
-                activeAnnotation.annotation.endOffset > para.start;
+                activeAnnotation.annotations.some(
+                  (a) =>
+                    a.startOffset < para.start + para.content.length &&
+                    a.endOffset > para.start,
+                );
               if (overlapsActiveAnnotation && activeAnnotation) {
                 return (
                   <p key={i} data-para-index={i} className={PARA_CLASS}>
-                    {renderHighlightedParagraph(
+                    {renderActiveAnnotationParagraph(
                       para,
-                      activeAnnotation.annotation.startOffset,
-                      activeAnnotation.annotation.endOffset,
-                      "var(--ann-active)",
-                      "",
+                      activeAnnotation.annotations,
                       annotations,
                       handleAnnotationClick,
                       hoveredAnnotationId,
                       setHoveredAnnotationId,
-                      activeAnnotation.annotation.id,
-                      activeAnnotation.annotation.id,
                     )}
                   </p>
                 );
@@ -524,30 +640,46 @@ export default function Reader({
         {activeAnnotation && (
           <div className="relative [grid-column:3] [grid-row:1]">
             <div
-              className="absolute z-10 w-full"
+              className="absolute z-10 w-full flex flex-col gap-3"
               style={{ top: activeAnnotation.cardTop }}
             >
-              <AnnotationNote
-                annotation={
-                  annotations.find(
-                    (a) => a.id === activeAnnotation.annotation.id,
-                  ) ?? activeAnnotation.annotation
-                }
-                onClose={() => setActiveAnnotation(null)}
-                onDeleteAnnotation={() => {
-                  removeAnnotation(activeAnnotation.annotation.id).catch(
-                    console.error,
-                  );
-                  setActiveAnnotation(null);
-                }}
-                onDeleteInteraction={(interactionId) =>
-                  removeInteraction(
-                    activeAnnotation.annotation.id,
-                    interactionId,
-                  ).catch(console.error)
-                }
-                onExploreMore={handleExploreMore}
-              />
+              {activeAnnotation.annotations.map((ann) => (
+                <AnnotationNote
+                  key={ann.id}
+                  annotation={
+                    annotations.find((a) => a.id === ann.id) ?? ann
+                  }
+                  onClose={() =>
+                    setActiveAnnotation((prev) => {
+                      if (!prev) return null;
+                      const remaining = prev.annotations.filter(
+                        (a) => a.id !== ann.id,
+                      );
+                      return remaining.length > 0
+                        ? { ...prev, annotations: remaining }
+                        : null;
+                    })
+                  }
+                  onDeleteAnnotation={() => {
+                    removeAnnotation(ann.id).catch(console.error);
+                    setActiveAnnotation((prev) => {
+                      if (!prev) return null;
+                      const remaining = prev.annotations.filter(
+                        (a) => a.id !== ann.id,
+                      );
+                      return remaining.length > 0
+                        ? { ...prev, annotations: remaining }
+                        : null;
+                    });
+                  }}
+                  onDeleteInteraction={(interactionId) =>
+                    removeInteraction(ann.id, interactionId).catch(
+                      console.error,
+                    )
+                  }
+                  onExploreMore={() => handleExploreMore(ann)}
+                />
+              ))}
             </div>
           </div>
         )}

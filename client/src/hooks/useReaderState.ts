@@ -16,7 +16,7 @@ export type ExpandedState = {
 };
 
 export type ActiveAnnotation = {
-  annotation: AnnotationData;
+  annotations: AnnotationData[]; // sorted ascending by startOffset
   cardTop: number;
 };
 
@@ -84,28 +84,41 @@ export function useReaderState({
   const [minimalSelection, setMinimalSelection] =
     useState<TextSelection | null>(null);
 
-  const effectiveSelection = useMemo(() => {
+  const effectiveSelection = selection;
+
+  // A selection whose bounds exactly match an existing annotation replays that annotation
+  // instead of creating a new (possibly overlapping) one.
+  const exactAnnotation = useMemo(() => {
     if (!selection) return null;
-    const overlaps = annotations.some(
-      (a) =>
-        selection.absoluteStart < a.endOffset &&
-        selection.absoluteEnd > a.startOffset,
+    return (
+      annotations.find(
+        (a) =>
+          a.startOffset === selection.absoluteStart &&
+          a.endOffset === selection.absoluteEnd,
+      ) ?? null
     );
-    return overlaps ? null : selection;
   }, [selection, annotations]);
 
   // Keep minimalSelection alive through expand (clearSelection sets selection to null but we
   // don't reset minimalSelection there, so the in-flight /api/minimal request can still complete).
+  // Skipped for an exact rematch: we reuse the stored annotation instead of fetching/creating.
   useEffect(() => {
-    if (effectiveSelection) setMinimalSelection(effectiveSelection);
-  }, [effectiveSelection]);
+    if (effectiveSelection && !exactAnnotation) setMinimalSelection(effectiveSelection);
+  }, [effectiveSelection, exactAnnotation]);
 
   const {
-    responses: minimalResponses,
-    loading: minimalLoading,
-    error: minimalError,
-    errorMessage: minimalErrorMessage,
+    responses: minimalResponsesFromApi,
+    loading: minimalLoadingFromApi,
+    error: minimalErrorFromApi,
+    errorMessage: minimalErrorMessageFromApi,
   } = useMinimalExplanation(minimalSelection);
+
+  const minimalResponses = exactAnnotation
+    ? exactAnnotation.minimalResponse
+    : minimalResponsesFromApi;
+  const minimalLoading = exactAnnotation ? false : minimalLoadingFromApi;
+  const minimalError = exactAnnotation ? false : minimalErrorFromApi;
+  const minimalErrorMessage = exactAnnotation ? "" : minimalErrorMessageFromApi;
 
   const [expandedState, setExpandedState] = useState<ExpandedState | null>(
     null,
@@ -161,8 +174,67 @@ export function useReaderState({
     }
   }, [selection, commitPending]);
 
+  function buildPastInteractions(annotation: AnnotationData): PastInteraction[] {
+    return (annotation.interactions ?? [])
+      .filter((i) => i.mode === "comprehension")
+      .map((i) => ({
+        prompt: i.prompt,
+        result: {
+          conversationId: undefined,
+          interactionId: undefined,
+          text: i.response,
+          followUpPrompts: { it: i.followUpPromptsIt },
+        },
+        error: false,
+        category: i.category,
+      }));
+  }
+
+  // Builds the panel state that resumes an existing annotation right where it was left off —
+  // shared by clicking "Approfondisci" on a note and re-selecting the exact same passage.
+  function buildExpandedStateForAnnotation(
+    annotation: AnnotationData,
+  ): ExpandedState | null {
+    const articleEl = articleRef.current;
+    if (!articleEl) return null;
+    const spans = articleEl.querySelectorAll<HTMLElement>(
+      `[data-annotation-id~="${annotation.id}"]`,
+    );
+    const lastSpan = spans.length > 0 ? spans[spans.length - 1] : null;
+    const splitOffset = lastSpan
+      ? computeSplitOffset(
+          annotation.endOffset,
+          lastSpan.getBoundingClientRect(),
+          articleEl,
+          paraData,
+        )
+      : annotation.endOffset;
+    const contextStart = Math.max(0, annotation.startOffset - 60);
+    const contextEnd = Math.min(docContent.length, annotation.endOffset + 60);
+    const syntheticSelection: TextSelection = {
+      selectedText: annotation.selection,
+      context: docContent.slice(contextStart, contextEnd),
+      absoluteStart: annotation.startOffset,
+      absoluteEnd: annotation.endOffset,
+      rect: new DOMRect(),
+    };
+    return {
+      selection: syntheticSelection,
+      splitOffset,
+      annotationId: annotation.id,
+      initialMode: "comprehension",
+      initialPastInteractions: buildPastInteractions(annotation),
+    };
+  }
+
   function handleExpand() {
     if (!effectiveSelection || !articleRef.current) return;
+    if (exactAnnotation) {
+      const built = buildExpandedStateForAnnotation(exactAnnotation);
+      if (built) setExpandedState(built);
+      clearSelection();
+      return;
+    }
     const splitOffset = computeSplitOffset(
       effectiveSelection.absoluteEnd,
       effectiveSelection.rect,
@@ -190,72 +262,28 @@ export function useReaderState({
     refetch();
   }
 
-  function handleExploreMore() {
-    if (!activeAnnotation) return;
-    const { annotation } = activeAnnotation;
-    const articleEl = articleRef.current;
-    const spans = articleEl?.querySelectorAll<HTMLElement>(
-      `[data-annotation-id="${annotation.id}"]`,
-    );
-    const lastSpan = spans && spans.length > 0 ? spans[spans.length - 1] : null;
-    const splitOffset =
-      articleEl && lastSpan
-        ? computeSplitOffset(
-            annotation.endOffset,
-            lastSpan.getBoundingClientRect(),
-            articleEl,
-            paraData,
-          )
-        : annotation.endOffset;
-    const contextStart = Math.max(0, annotation.startOffset - 60);
-    const contextEnd = Math.min(docContent.length, annotation.endOffset + 60);
-    const syntheticSelection: TextSelection = {
-      selectedText: annotation.selection,
-      context: docContent.slice(contextStart, contextEnd),
-      absoluteStart: annotation.startOffset,
-      absoluteEnd: annotation.endOffset,
-      rect: new DOMRect(),
-    };
-    const initialPastInteractions: PastInteraction[] = (
-      annotation.interactions ?? []
-    )
-      .filter((i) => i.mode === "comprehension")
-      .map((i) => ({
-        prompt: i.prompt,
-        result: {
-          conversationId: undefined,
-          interactionId: undefined,
-          text: i.response,
-          followUpPrompts: { it: i.followUpPromptsIt },
-        },
-        error: false,
-        category: i.category,
-      }));
+  function handleExploreMore(annotation: AnnotationData) {
     setActiveAnnotation(null);
-    setExpandedState({
-      selection: syntheticSelection,
-      splitOffset,
-      annotationId: annotation.id,
-      initialMode: "comprehension",
-      initialPastInteractions,
-    });
+    const built = buildExpandedStateForAnnotation(annotation);
+    if (built) setExpandedState(built);
   }
 
-  function handleAnnotationClick(annotation: AnnotationData, rect: DOMRect) {
+  function handleAnnotationClick(annotations: AnnotationData[], rect: DOMRect) {
     clearSelection();
     setExpandedState(null);
-    // The note should always appear next to the first paragraph the annotation touches,
-    // regardless of which paragraph's highlighted span the user actually clicked on.
+    const sorted = [...annotations].sort((a, b) => a.startOffset - b.startOffset);
+    // The note should always appear next to the first paragraph the topmost annotation
+    // touches, regardless of which paragraph's highlighted span the user actually clicked on.
     const articleEl = articleRef.current;
     const firstSpan = articleEl?.querySelector<HTMLElement>(
-      `[data-annotation-id="${annotation.id}"]`,
+      `[data-annotation-id~="${sorted[0].id}"]`,
     );
     const targetRect = firstSpan?.getBoundingClientRect() ?? rect;
     const articleRect = articleEl?.getBoundingClientRect();
     const cardTop = articleRect
       ? targetRect.top - articleRect.top
       : targetRect.top;
-    setActiveAnnotation({ annotation, cardTop });
+    setActiveAnnotation({ annotations: sorted, cardTop });
   }
 
   // Uses index explicitly because look-ahead to paraData[i+1] is needed
