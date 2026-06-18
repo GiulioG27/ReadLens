@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import type { TextSelection } from "./useTextSelection";
-import { apiPost } from "../lib/api";
+import type { TextSelection } from "../../hooks/useTextSelection";
+import { apiPost } from "../../lib/api";
 
 export type ChatMessage =
   | { role: "user"; text: string; key: number }

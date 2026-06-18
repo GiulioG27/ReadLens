@@ -7,31 +7,24 @@ import { useClassification } from "../../hooks/useClassification";
 import { useRespond } from "../../hooks/useRespond";
 import type { PastInteraction } from "../../hooks/useRespond";
 import { useCustomQuestion } from "../../hooks/useCustomQuestion";
-import { usePracticePrompts } from "../../hooks/usePracticePrompts";
-import { usePracticeSession } from "../../hooks/usePracticeSession";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import PanelHeader from "./PanelHeader";
 import ComprehensionPanel from "./ComprehensionPanel";
-import PracticePanel from "./PracticePanel";
 import { ErrorText } from "./shared";
-import type { Mode } from "./shared";
 
 export default function LevelTwoPanel({
   selection,
   annotationId,
   onClose,
-  initialMode,
   initialPastInteractions,
 }: {
   selection: TextSelection;
   annotationId?: string;
   onClose: () => void;
-  initialMode?: Mode;
   initialPastInteractions?: PastInteraction[];
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const practiceInputRef = useRef<HTMLTextAreaElement>(null);
 
   const initialKnownCategory = initialPastInteractions?.length
     ? initialPastInteractions[initialPastInteractions.length - 1].category
@@ -42,35 +35,14 @@ export default function LevelTwoPanel({
   );
   const respond = useRespond(selection, annotationId, initialPastInteractions);
   const customQ = useCustomQuestion();
-  const practice = usePracticeSession(selection);
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>(initialMode ?? "comprehension");
-  const [practiceEnabled, setPracticeEnabled] = useState(initialMode === "practice");
-  const [altPracticeEnabled, setAltPracticeEnabled] = useState(false);
 
   const activeCategory = selectedCategory ?? result?.category;
-
-  const practicePromptsData = usePracticePrompts(
-    selection,
-    activeCategory ?? null,
-    practiceEnabled,
-  );
-
-  const altPromptsData = usePracticePrompts(
-    selection,
-    activeCategory ?? null,
-    altPracticeEnabled,
-    practice.submittedPrompt ? [practice.submittedPrompt] : undefined,
-  );
 
   useEffect(() => {
     if (result && selectedCategory === null) setSelectedCategory(result.category);
   }, [result, selectedCategory]);
-
-  useEffect(() => {
-    if (practice.phase === "idle") setAltPracticeEnabled(false);
-  }, [practice.phase]);
 
   usePanelScroll(panelRef);
 
@@ -85,17 +57,6 @@ export default function LevelTwoPanel({
     if (!activeCategory) return;
     customQ.close();
     respond.submit(promptText, activeCategory);
-  };
-
-  const handleModeSwitch = () => {
-    const next: Mode = mode === "comprehension" ? "practice" : "comprehension";
-    setMode(next);
-    if (next === "practice") setPracticeEnabled(true);
-  };
-
-  const handleCloseOrBack = () => {
-    if (mode === "practice" && practice.submittedPrompt !== null) practice.reset();
-    else onClose();
   };
 
   return (
@@ -126,39 +87,22 @@ export default function LevelTwoPanel({
           {result && activeCategory && (
             <>
               <PanelHeader
-                mode={mode}
                 activeCategory={activeCategory}
                 rankedCategories={result.rankedCategories}
                 onCategoryChange={setSelectedCategory}
-                onModeSwitch={handleModeSwitch}
-                onCloseOrBack={handleCloseOrBack}
+                onCloseOrBack={onClose}
               />
 
-              {mode === "comprehension" && (
-                <ComprehensionPanel
-                  respond={respond}
-                  customQ={customQ}
-                  suggestedPrompts={result.prompts["it"]?.[activeCategory] ?? []}
-                  showSuggestedPrompts={showSuggestedPrompts}
-                  hasAnswerForCurrentCategory={hasAnswerForCurrentCategory}
-                  inputRef={inputRef}
-                  onPromptSubmit={handlePromptSubmit}
-                  pastInteractions={respond.pastInteractions}
-                />
-              )}
-
-              {mode === "practice" && (
-                <PracticePanel
-                  practice={practice}
-                  practicePromptsData={practicePromptsData}
-                  altPromptsData={altPromptsData}
-                  practiceInputRef={practiceInputRef}
-                  onPromptSelect={(text) => {
-                    if (activeCategory) practice.startExercise(text, activeCategory);
-                  }}
-                  onNewActivity={() => setAltPracticeEnabled(true)}
-                />
-              )}
+              <ComprehensionPanel
+                respond={respond}
+                customQ={customQ}
+                suggestedPrompts={result.prompts["it"]?.[activeCategory] ?? []}
+                showSuggestedPrompts={showSuggestedPrompts}
+                hasAnswerForCurrentCategory={hasAnswerForCurrentCategory}
+                inputRef={inputRef}
+                onPromptSubmit={handlePromptSubmit}
+                pastInteractions={respond.pastInteractions}
+              />
             </>
           )}
         </CardContent>

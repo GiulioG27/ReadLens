@@ -3,7 +3,6 @@ import type { RefObject } from "react";
 import { useMinimalExplanation } from "./useMinimalExplanation";
 import type { TextSelection } from "./useTextSelection";
 import type { AnnotationData } from "../types";
-import type { Mode } from "../components/LevelTwoPanel/shared";
 import type { PastInteraction } from "./useRespond";
 import { apiPost } from "../lib/api";
 
@@ -11,7 +10,6 @@ export type ExpandedState = {
   selection: TextSelection;
   splitOffset: number;
   annotationId?: string;
-  initialMode?: Mode;
   initialPastInteractions?: PastInteraction[];
 };
 
@@ -222,7 +220,6 @@ export function useReaderState({
       selection: syntheticSelection,
       splitOffset,
       annotationId: annotation.id,
-      initialMode: "comprehension",
       initialPastInteractions: buildPastInteractions(annotation),
     };
   }

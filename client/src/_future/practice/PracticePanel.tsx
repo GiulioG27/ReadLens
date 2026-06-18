@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import Skeleton from "react-loading-skeleton";
-import type { UsePracticeSessionReturn } from "../../hooks/usePracticeSession";
-import type { UsePracticePromptsReturn } from "../../hooks/usePracticePrompts";
+import type { UsePracticeSessionReturn } from "./usePracticeSession";
+import type { UsePracticePromptsReturn } from "./usePracticePrompts";
 import { onActivationKey } from "../../lib/a11y";
-import PromptBadgeList from "./PromptBadgeList";
-import CustomQuestionInput from "./CustomQuestionInput";
-import { ErrorText, MarkdownText } from "./shared";
-import TabBar from "./TabBar";
+import PromptBadgeList from "../../components/LevelTwoPanel/PromptBadgeList";
+import CustomQuestionInput from "../../components/LevelTwoPanel/CustomQuestionInput";
+import { ErrorText, MarkdownText } from "../../components/LevelTwoPanel/shared";
+import TabBar from "../../components/LevelTwoPanel/TabBar";
 
 const MIN_ANSWER_LENGTH = 3;
 

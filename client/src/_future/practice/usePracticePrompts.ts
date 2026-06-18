@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { TextSelection } from "./useTextSelection";
-import { apiPost } from "../lib/api";
+import type { TextSelection } from "../../hooks/useTextSelection";
+import { apiPost } from "../../lib/api";
 
 export interface PracticePromptsResult {
   prompts: {

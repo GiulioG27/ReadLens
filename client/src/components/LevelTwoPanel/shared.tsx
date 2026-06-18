@@ -1,7 +1,5 @@
 import ReactMarkdown from "react-markdown";
 
-export type Mode = "comprehension" | "practice";
-
 // Bilingual labels kept for future EN support
 export const CATEGORY_LABELS: Record<string, { it: string; en: string }> = {
   vocabulary: { it: "Vocabolario", en: "Vocabulary" },

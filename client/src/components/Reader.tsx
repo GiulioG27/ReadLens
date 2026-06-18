@@ -566,7 +566,6 @@ export default function Reader({
                         selection={expandedState.selection}
                         annotationId={expandedState.annotationId}
                         onClose={handlePanelClose}
-                        initialMode={expandedState.initialMode}
                         initialPastInteractions={
                           expandedState.initialPastInteractions
                         }
