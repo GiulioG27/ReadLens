@@ -47,6 +47,7 @@ export default function ReaderPage({ userId }: { userId: string }) {
 
   return (
     <Reader
+      key={id}
       doc={doc}
       documentId={id}
       userId={userId}

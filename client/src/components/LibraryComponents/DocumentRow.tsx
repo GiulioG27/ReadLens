@@ -15,14 +15,18 @@ export function DocumentRow({
 }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
 
   async function handleDelete() {
     setDeleting(true);
+    setDeleteError(false);
     try {
       await onDelete();
+      setConfirming(false);
+    } catch {
+      setDeleteError(true);
     } finally {
       setDeleting(false);
-      setConfirming(false);
     }
   }
 
@@ -36,52 +40,60 @@ export function DocumentRow({
           {LABELS.lastAccessed(doc.lastAccessedAt)}
         </p>
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        {confirming ? (
-          <>
-            <span className="text-xs text-gray-500 font-sans">
-              {LABELS.confirmPrompt}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-xs h-7 px-2 text-red-600 border-red-200 hover:bg-red-50"
-              disabled={deleting}
-              onClick={handleDelete}
-            >
-              {deleting ? "…" : LABELS.confirmDelete}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-xs h-7 px-2"
-              onClick={() => setConfirming(false)}
-            >
-              {LABELS.cancel}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-xs h-7"
-              onClick={onOpen}
-            >
-              {LABELS.read}
-            </Button>
-            <Tooltip>
-              <TooltipTrigger render={
-                <button
-                  onClick={() => setConfirming(true)}
-                  className="text-gray-300 hover:text-red-400 transition-colors text-lg leading-none"
-                />
-              }>
-                ×
-              </TooltipTrigger>
-              <TooltipContent>{LABELS.deleteTitle}</TooltipContent>
-            </Tooltip>
-          </>
+      <div className="flex flex-col items-end gap-1 shrink-0">
+        <div className="flex items-center gap-2">
+          {confirming ? (
+            <>
+              <span className="text-xs text-gray-500 font-sans">
+                {LABELS.confirmPrompt}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs h-7 px-2 text-red-600 border-red-200 hover:bg-red-50"
+                disabled={deleting}
+                onClick={handleDelete}
+              >
+                {deleting ? "…" : LABELS.confirmDelete}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-xs h-7 px-2"
+                onClick={() => {
+                  setConfirming(false);
+                  setDeleteError(false);
+                }}
+              >
+                {LABELS.cancel}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs h-7"
+                onClick={onOpen}
+              >
+                {LABELS.read}
+              </Button>
+              <Tooltip>
+                <TooltipTrigger render={
+                  <button
+                    onClick={() => setConfirming(true)}
+                    className="text-gray-300 hover:text-red-400 transition-colors text-lg leading-none"
+                  />
+                }>
+                  ×
+                </TooltipTrigger>
+                <TooltipContent>{LABELS.deleteTitle}</TooltipContent>
+              </Tooltip>
+            </>
+          )}
+        </div>
+        {deleteError && (
+          <p className="text-xs text-red-500 font-sans">{LABELS.deleteError}</p>
         )}
       </div>
     </div>

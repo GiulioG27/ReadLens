@@ -2,11 +2,19 @@ import "dotenv/config";
 import express from "express";
 import type { Request, Response, ErrorRequestHandler } from "express";
 import cors from "cors";
-import router from "./router";
 
 if (!process.env.OPENAI_API_KEY) {
   throw new Error("OPENAI_API_KEY environment variable is not set");
 }
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL environment variable is not set");
+}
+
+// Imported only after the env checks above: router (transitively, via the controller/service/
+// repository chain) pulls in db.ts, which constructs the Prisma adapter from DATABASE_URL at
+// module-load time. CommonJS require() runs in textual order, so this ordering is what makes
+// the check above actually run first.
+import router from "./router";
 
 const app = express();
 

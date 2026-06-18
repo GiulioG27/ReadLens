@@ -21,6 +21,7 @@ export const LABELS = {
   filePrompt: (ext: string) => `Clicca per selezionare un file ${ext}`,
   fileError: "Errore nella lettura del file.",
   saveError: "Errore nel salvataggio. Riprova.",
+  deleteError: "Errore nell'eliminazione. Riprova.",
   tooLong: "Il testo è troppo lungo (massimo 500.000 caratteri). Prova con un estratto più breve.",
   saving: "Salvataggio…",
   saveRead: "Salva e leggi",
