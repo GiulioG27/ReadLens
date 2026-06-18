@@ -49,7 +49,7 @@ export default function CategoryDropdown({
           className={`select-none text-xs tracking-wide transition-colors w-[10rem] ${
             isConfusingPassage
               ? "cursor-default"
-              : "cursor-pointer hover:bg-muted"
+              : "cursor-pointer hover:bg-gray-300"
           }`}
         >
           {categoryLabel(activeCategory)}
