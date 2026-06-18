@@ -33,7 +33,13 @@ export default function LevelTwoPanel({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const practiceInputRef = useRef<HTMLTextAreaElement>(null);
 
-  const { result, loading, error: classifyError } = useClassification(selection);
+  const initialKnownCategory = initialPastInteractions?.length
+    ? initialPastInteractions[initialPastInteractions.length - 1].category
+    : null;
+  const { result, loading, error: classifyError } = useClassification(
+    selection,
+    initialKnownCategory,
+  );
   const respond = useRespond(selection, annotationId, initialPastInteractions);
   const customQ = useCustomQuestion();
   const practice = usePracticeSession(selection);
