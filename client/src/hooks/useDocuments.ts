@@ -15,10 +15,6 @@ export function useDocuments(userId: string) {
       .finally(() => setLoading(false));
   }, [userId]);
 
-  const addDocument = useCallback((doc: DocumentMeta) => {
-    setDocuments((prev) => [doc, ...prev]);
-  }, []);
-
   const removeDocument = useCallback(
     async (id: string) => {
       await deleteDocument(id, userId);
@@ -27,5 +23,5 @@ export function useDocuments(userId: string) {
     [userId],
   );
 
-  return { documents, loading, addDocument, removeDocument };
+  return { documents, loading, removeDocument };
 }

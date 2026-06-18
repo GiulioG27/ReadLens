@@ -1,9 +1,8 @@
 import { useState } from "react";
-import Reader from "./components/Reader";
+import { Navigate, Route, Routes } from "react-router";
+import ReaderPage from "./components/ReaderPage";
 import Library from "./components/LibraryComponents/Library";
-import type { TextDocument } from "./types";
-
-type StoredDoc = TextDocument & { id: string };
+import ImportPage from "./components/LibraryComponents/ImportPage";
 
 export default function App() {
   const [userId] = useState<string>(() => {
@@ -15,23 +14,12 @@ export default function App() {
     return id;
   });
 
-  const [currentDoc, setCurrentDoc] = useState<StoredDoc | null>(null);
-
-  if (!currentDoc) {
-    return (
-      <Library
-        userId={userId}
-        onOpen={setCurrentDoc}
-      />
-    );
-  }
-
   return (
-    <Reader
-      doc={currentDoc}
-      documentId={currentDoc.id}
-      userId={userId}
-      onBack={() => setCurrentDoc(null)}
-    />
+    <Routes>
+      <Route path="/" element={<Library userId={userId} />} />
+      <Route path="/import" element={<ImportPage userId={userId} />} />
+      <Route path="/reader/:id" element={<ReaderPage userId={userId} />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

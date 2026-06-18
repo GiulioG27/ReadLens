@@ -4,7 +4,6 @@ export const LABELS = {
   add: "+ Aggiungi",
   emptyText: "Nessun testo ancora.",
   emptyAction: "Aggiungi il tuo primo testo",
-  loading: "Caricamento…",
   read: "Leggi",
   confirmPrompt: "Confermi?",
   confirmDelete: "Elimina",
