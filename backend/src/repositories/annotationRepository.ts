@@ -1,4 +1,5 @@
 import { prisma } from "../db";
+import { Prisma } from "../generated/prisma";
 
 export const annotationRepository = {
   async create(data: {
@@ -17,6 +18,19 @@ export const annotationRepository = {
       where: documentId ? { userId, documentId } : { userId },
       include: { interactions: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
+    });
+  },
+
+  async updateClassification(
+    id: string,
+    data: { category: string; rankedCategories: unknown },
+  ) {
+    return prisma.annotation.update({
+      where: { id },
+      data: {
+        category: data.category,
+        rankedCategories: data.rankedCategories as Prisma.InputJsonValue,
+      },
     });
   },
 

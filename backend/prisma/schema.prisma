@@ -37,16 +37,18 @@ model Document {
 }
 
 model Annotation {
-  id              String        @id @default(uuid())
-  userId          String
-  documentId      String
-  document        Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  selection       String
-  startOffset     Int
-  endOffset       Int
-  minimalResponse Json
-  createdAt       DateTime      @default(now())
-  interactions    Interaction[]
+  id               String        @id @default(uuid())
+  userId           String
+  documentId       String
+  document         Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  selection        String
+  startOffset      Int
+  endOffset        Int
+  minimalResponse  Json
+  category         String?
+  rankedCategories Json?
+  createdAt        DateTime      @default(now())
+  interactions     Interaction[]
 }
 
 model Interaction {
@@ -58,7 +60,5 @@ model Interaction {
   response          String
   category          String     @default("")
   followUpPromptsIt String[]   @default([])
-  userAnswer        String?    // practice mode only
-  feedback          String?    // practice mode only
   createdAt         DateTime   @default(now())
 }

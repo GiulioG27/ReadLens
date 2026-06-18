@@ -78,6 +78,8 @@ export type ClassifyResult = {
   prompts: Record<"it", PromptsByCategory>;
 };
 
+export type ClassifyOptions = SelectionOptions & { annotationId?: string };
+
 // --- respond ---
 
 export type RespondOptions = {
@@ -219,30 +221,41 @@ export const readingToolService = {
     });
   },
 
-  async classify(options: SelectionOptions): Promise<ClassifyResult> {
+  async classify(options: ClassifyOptions): Promise<ClassifyResult> {
     const wordCount = options.selectedText.trim().split(/\s+/).length;
-    if (wordCount >= CONFUSING_PASSAGE_WORD_THRESHOLD) {
-      return {
-        category: "confusing_passage",
-        rankedCategories: [
-          { category: "confusing_passage", score: 1 },
-          { category: "vocabulary", score: 0 },
-          { category: "idiomatic_expression", score: 0 },
-          { category: "verbal_phrasal_form", score: 0 },
-          { category: "cultural_reference", score: 0 },
-        ],
-        prompts: PROMPTS_BY_CATEGORY,
-      };
+    const result: ClassifyResult =
+      wordCount >= CONFUSING_PASSAGE_WORD_THRESHOLD
+        ? {
+            category: "confusing_passage",
+            rankedCategories: [
+              { category: "confusing_passage", score: 1 },
+              { category: "vocabulary", score: 0 },
+              { category: "idiomatic_expression", score: 0 },
+              { category: "verbal_phrasal_form", score: 0 },
+              { category: "cultural_reference", score: 0 },
+            ],
+            prompts: PROMPTS_BY_CATEGORY,
+          }
+        : {
+            ...(await llmClient.generateStructured({
+              model: "gpt-4o-mini",
+              systemPrompt: classifyResp_template_it,
+              userPrompt: buildClassifyPrompt(options),
+              schema: ClassifyResponseSchema,
+              schemaName: "classify_result",
+              temperature: 0.1,
+            })),
+            prompts: PROMPTS_BY_CATEGORY,
+          };
+
+    if (options.annotationId) {
+      await annotationRepository.updateClassification(options.annotationId, {
+        category: result.category,
+        rankedCategories: result.rankedCategories,
+      });
     }
-    const result = await llmClient.generateStructured({
-      model: "gpt-4o-mini",
-      systemPrompt: classifyResp_template_it,
-      userPrompt: buildClassifyPrompt(options),
-      schema: ClassifyResponseSchema,
-      schemaName: "classify_result",
-      temperature: 0.1,
-    });
-    return { ...result, prompts: PROMPTS_BY_CATEGORY };
+
+    return result;
   },
 
   async respond(options: RespondOptions): Promise<RespondResult> {

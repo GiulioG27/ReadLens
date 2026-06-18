@@ -569,6 +569,9 @@ export default function Reader({
                         initialPastInteractions={
                           expandedState.initialPastInteractions
                         }
+                        initialClassification={
+                          expandedState.initialClassification
+                        }
                       />
                     }
                   />

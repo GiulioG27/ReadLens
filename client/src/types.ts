@@ -25,5 +25,7 @@ export interface AnnotationData {
   startOffset: number;
   endOffset: number;
   minimalResponse: { it: string };
+  category?: string | null;
+  rankedCategories?: { category: string; score: number }[] | null;
   interactions?: InteractionData[];
 }

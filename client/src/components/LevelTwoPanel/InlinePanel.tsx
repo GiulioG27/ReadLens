@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import Skeleton from "react-loading-skeleton";
 import type { TextSelection } from "../../hooks/useTextSelection";
 import { useClassification } from "../../hooks/useClassification";
+import type { StoredClassification } from "../../hooks/useClassification";
 import { useRespond } from "../../hooks/useRespond";
 import type { PastInteraction } from "../../hooks/useRespond";
 import { useCustomQuestion } from "../../hooks/useCustomQuestion";
@@ -17,21 +18,25 @@ export default function LevelTwoPanel({
   annotationId,
   onClose,
   initialPastInteractions,
+  initialClassification,
 }: {
   selection: TextSelection;
   annotationId?: string;
   onClose: () => void;
   initialPastInteractions?: PastInteraction[];
+  initialClassification?: StoredClassification | null;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const initialKnownCategory = initialPastInteractions?.length
+  const legacyKnownCategory = initialPastInteractions?.length
     ? initialPastInteractions[initialPastInteractions.length - 1].category
     : null;
   const { result, loading, error: classifyError } = useClassification(
     selection,
-    initialKnownCategory,
+    annotationId,
+    initialClassification,
+    legacyKnownCategory,
   );
   const respond = useRespond(selection, annotationId, initialPastInteractions);
   const customQ = useCustomQuestion();

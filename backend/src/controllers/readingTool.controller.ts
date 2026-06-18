@@ -43,6 +43,7 @@ import { CategorySchema } from "../domain/classification";
 const ReadingToolRequestSchema = z.object({
   selectedText: z.string().min(1).max(1000),
   surroundingContext: z.string().min(1).max(3000),
+  annotationId: z.string().uuid().optional(),
 });
 
 const MinimalRequestSchema = z.object({

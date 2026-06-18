@@ -4,6 +4,7 @@ import { useMinimalExplanation } from "./useMinimalExplanation";
 import type { TextSelection } from "./useTextSelection";
 import type { AnnotationData } from "../types";
 import type { PastInteraction } from "./useRespond";
+import type { StoredClassification } from "./useClassification";
 import { apiPost } from "../lib/api";
 
 export type ExpandedState = {
@@ -11,6 +12,7 @@ export type ExpandedState = {
   splitOffset: number;
   annotationId?: string;
   initialPastInteractions?: PastInteraction[];
+  initialClassification?: StoredClassification | null;
 };
 
 export type ActiveAnnotation = {
@@ -221,6 +223,10 @@ export function useReaderState({
       splitOffset,
       annotationId: annotation.id,
       initialPastInteractions: buildPastInteractions(annotation),
+      initialClassification:
+        annotation.category && annotation.rankedCategories
+          ? { category: annotation.category, rankedCategories: annotation.rankedCategories }
+          : null,
     };
   }
 

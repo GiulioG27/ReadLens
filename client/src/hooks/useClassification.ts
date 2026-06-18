@@ -11,6 +11,11 @@ export interface ClassifyApiResponse {
   prompts: Record<"it", PromptsByCategory>;
 }
 
+export interface StoredClassification {
+  category: string;
+  rankedCategories: { category: string; score: number }[];
+}
+
 function buildSyntheticResult(category: string): ClassifyApiResponse {
   // Mirrors the backend's two classify branches (readingTool.service.ts): a forced
   // "confusing_passage" lists all 5 categories, anything else only ranks among the 4 the LLM
@@ -27,21 +32,37 @@ function buildSyntheticResult(category: string): ClassifyApiResponse {
   };
 }
 
+function buildStoredResult(stored: StoredClassification): ClassifyApiResponse {
+  return { ...stored, prompts: PROMPTS_BY_CATEGORY };
+}
+
 export function useClassification(
   selection: TextSelection,
-  knownCategory?: string | null,
+  annotationId: string | undefined,
+  initialClassification: StoredClassification | null | undefined,
+  legacyKnownCategory?: string | null,
 ): { result: ClassifyApiResponse | null; loading: boolean; error: boolean } {
-  const [result, setResult] = useState<ClassifyApiResponse | null>(
-    knownCategory ? buildSyntheticResult(knownCategory) : null,
-  );
-  const [loading, setLoading] = useState(!knownCategory);
+  const seedResult = initialClassification
+    ? buildStoredResult(initialClassification)
+    : legacyKnownCategory
+      ? buildSyntheticResult(legacyKnownCategory)
+      : null;
+
+  const [result, setResult] = useState<ClassifyApiResponse | null>(seedResult);
+  const [loading, setLoading] = useState(!seedResult);
   const [error, setError] = useState(false);
 
   const { selectedText, context } = selection;
 
   useEffect(() => {
-    if (knownCategory) {
-      setResult(buildSyntheticResult(knownCategory));
+    if (initialClassification) {
+      setResult(buildStoredResult(initialClassification));
+      setLoading(false);
+      setError(false);
+      return;
+    }
+    if (legacyKnownCategory) {
+      setResult(buildSyntheticResult(legacyKnownCategory));
       setLoading(false);
       setError(false);
       return;
@@ -50,12 +71,16 @@ export function useClassification(
     setLoading(true);
     setResult(null);
     setError(false);
-    apiPost<ClassifyApiResponse>("/api/classify", { selectedText, surroundingContext: context })
+    apiPost<ClassifyApiResponse>("/api/classify", {
+      selectedText,
+      surroundingContext: context,
+      annotationId,
+    })
       .then((data) => { if (!cancelled) setResult(data); })
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [selectedText, context, knownCategory]);
+  }, [selectedText, context, annotationId, initialClassification, legacyKnownCategory]);
 
   return { result, loading, error };
 }
