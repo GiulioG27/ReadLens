@@ -56,6 +56,10 @@ const CONFUSING_PASSAGE_WORD_THRESHOLD = 8;
 // translation plus JSON wrapping shouldn't need much more room than the source text itself.
 const MINIMAL_RESPONSE_MAX_TOKENS = 600;
 
+// Safety ceiling, not a real constraint — respond's text + follow-up prompts shouldn't normally
+// approach this, but it caps latency on a pathological runaway generation.
+const RESPOND_MAX_TOKENS = 1000;
+
 const ClassifyResponseSchema = z.object({
   category: LLMCategorySchema,
   rankedCategories: z
@@ -259,6 +263,7 @@ export const readingToolService = {
       schema: RespondResponseSchema,
       schemaName: "respond_result",
       temperature: 0.5,
+      maxTokens: RESPOND_MAX_TOKENS,
     });
 
     await conversationRepository.appendMessages(conversationId, [
