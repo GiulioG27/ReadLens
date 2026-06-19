@@ -53,7 +53,6 @@ const MinimalRequestSchema = z.object({
 
 const CreateAnnotationSchema = z
   .object({
-    userId: z.string().uuid(),
     documentId: z.string().uuid(),
     selection: z.string().min(1).max(1000),
     startOffset: z.number().int().nonnegative(),
@@ -98,7 +97,7 @@ export async function createAnnotationHandler(
   }
 
   try {
-    const ann = await annotationService.createAnnotation(parsed.data);
+    const ann = await annotationService.createAnnotation({ ...parsed.data, userId: req.participantId! });
     res.status(201).json({ id: ann.id });
   } catch (err) {
     next(err);
@@ -196,9 +195,6 @@ export async function respondHandler(
 // }
 
 const GetAnnotationsQuerySchema = z.object({
-  // TODO: userId comes from an untrusted client query param — any caller who knows a UUID can
-  // read another user's annotations. Fix by deriving userId from a session/token once auth exists.
-  userId: z.string().uuid(),
   documentId: z.string().uuid().optional(),
 });
 
@@ -210,15 +206,13 @@ export async function getAnnotationsHandler(
   const parsed = GetAnnotationsQuerySchema.safeParse(req.query);
 
   if (!parsed.success) {
-    res
-      .status(400)
-      .json({ error: "userId query param is required and must be a UUID" });
+    res.status(400).json({ error: "documentId query param must be a UUID" });
     return;
   }
 
   try {
     const annotations = await annotationService.getAnnotationsByUserId(
-      parsed.data.userId,
+      req.participantId!,
       parsed.data.documentId,
     );
     res.json(annotations);
@@ -227,23 +221,18 @@ export async function getAnnotationsHandler(
   }
 }
 
-const DeleteQuerySchema = z.object({ userId: z.string().uuid() });
-
 export async function deleteAnnotationHandler(
   req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   const { id } = req.params;
-  const queryParsed = DeleteQuerySchema.safeParse(req.query);
-  if (!id || !queryParsed.success) {
-    res.status(400).json({
-      error: "id path param and userId query param (UUID) are required",
-    });
+  if (!id) {
+    res.status(400).json({ error: "id path param is required" });
     return;
   }
   try {
-    await annotationService.deleteAnnotation(id, queryParsed.data.userId);
+    await annotationService.deleteAnnotation(id, req.participantId!);
     res.status(204).send();
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 403)) {
@@ -260,15 +249,12 @@ export async function deleteInteractionHandler(
   next: NextFunction,
 ): Promise<void> {
   const { id } = req.params;
-  const queryParsed = DeleteQuerySchema.safeParse(req.query);
-  if (!id || !queryParsed.success) {
-    res.status(400).json({
-      error: "id path param and userId query param (UUID) are required",
-    });
+  if (!id) {
+    res.status(400).json({ error: "id path param is required" });
     return;
   }
   try {
-    await annotationService.deleteInteraction(id, queryParsed.data.userId);
+    await annotationService.deleteInteraction(id, req.participantId!);
     res.status(204).send();
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 403)) {

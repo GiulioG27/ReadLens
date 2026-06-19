@@ -24,7 +24,7 @@ export default function ReaderPage({
     if (!id) return;
     setDoc(null);
     setError(false);
-    fetchDocument(id, userId)
+    fetchDocument(id)
       .then((fetched) => {
         setDoc(fetched);
         if (loggedOpenIdRef.current !== id) {
@@ -34,7 +34,7 @@ export default function ReaderPage({
       })
       .catch(() => setError(true));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, userId]);
+  }, [id]);
 
   if (!id) return null;
 

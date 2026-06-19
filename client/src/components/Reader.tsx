@@ -439,7 +439,6 @@ export default function Reader({
     articleRef,
     paraData,
     docContent: doc.content,
-    userId: userId ?? "",
     documentId,
     logEvent,
   });

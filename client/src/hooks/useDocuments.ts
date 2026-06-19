@@ -9,7 +9,7 @@ export function useDocuments(userId: string) {
   useEffect(() => {
     if (!userId) return;
     setLoading(true);
-    fetchDocuments(userId)
+    fetchDocuments()
       .then(setDocuments)
       .catch((err: unknown) => console.error("Failed to load documents:", err))
       .finally(() => setLoading(false));
@@ -17,10 +17,10 @@ export function useDocuments(userId: string) {
 
   const removeDocument = useCallback(
     async (id: string) => {
-      await deleteDocument(id, userId);
+      await deleteDocument(id);
       setDocuments((prev) => prev.filter((d) => d.id !== id));
     },
-    [userId],
+    [],
   );
 
   return { documents, loading, removeDocument };

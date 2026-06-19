@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 
-export function useAnalytics(userId: string) {
+export function useAnalytics() {
   const logEvent = useCallback(
     (eventType: string, payload?: Record<string, unknown>, documentId?: string) => {
       // Deliberately not using apiPost: its automatic retry-on-failure is right for
@@ -9,10 +9,11 @@ export function useAnalytics(userId: string) {
       fetch("/api/analytics/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, documentId, eventType, payload }),
+        credentials: "include",
+        body: JSON.stringify({ documentId, eventType, payload }),
       }).catch(() => {});
     },
-    [userId],
+    [],
   );
 
   return { logEvent };

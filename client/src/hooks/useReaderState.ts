@@ -67,7 +67,6 @@ export function useReaderState({
   articleRef,
   paraData,
   docContent,
-  userId,
   documentId,
   logEvent,
 }: {
@@ -79,7 +78,6 @@ export function useReaderState({
   articleRef: RefObject<HTMLElement>;
   paraData: { content: string; start: number }[];
   docContent: string;
-  userId: string;
   documentId?: string;
   logEvent: LogEvent;
 }) {
@@ -162,7 +160,6 @@ export function useReaderState({
     const sel = minimalSelection;
     const resp = minimalResponses;
     apiPost<{ id: string }>("/api/annotations", {
-      userId,
       documentId,
       selection: sel.selectedText,
       startOffset: sel.absoluteStart,
@@ -185,7 +182,7 @@ export function useReaderState({
       logEvent("annotation_created", { annotationId: id, selectedText: sel.selectedText }, documentId);
     });
     return () => { cancelled = true; };
-  }, [minimalResponses, minimalSelection, userId, documentId, logEvent]);
+  }, [minimalResponses, minimalSelection, documentId, logEvent]);
 
   useEffect(() => {
     if (selection) {

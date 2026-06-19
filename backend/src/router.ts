@@ -17,8 +17,10 @@ import {
   getDocumentHandler,
   deleteDocumentHandler,
 } from "./controllers/document.controller";
-import { loginHandler } from "./controllers/participant.controller";
+import { loginHandler, meHandler } from "./controllers/participant.controller";
 import { logEventHandler } from "./controllers/analytics.controller";
+import { requireAuth } from "./middleware/requireAuth";
+import { loginLimiter } from "./middleware/loginRateLimit";
 
 const router = express.Router();
 
@@ -37,21 +39,22 @@ router.post("/api/respond", respondHandler);
 // router.post("/api/feedback", feedbackHandler);
 // router.post("/api/practice-prompts", practicePromptsHandler);
 
-router.post("/api/documents", createDocumentHandler);
-router.get("/api/documents", listDocumentsHandler);
-router.get("/api/documents/:id", getDocumentHandler);
-router.delete("/api/documents/:id", deleteDocumentHandler);
+router.post("/api/documents", requireAuth, createDocumentHandler);
+router.get("/api/documents", requireAuth, listDocumentsHandler);
+router.get("/api/documents/:id", requireAuth, getDocumentHandler);
+router.delete("/api/documents/:id", requireAuth, deleteDocumentHandler);
 
-router.post("/api/annotations", createAnnotationHandler);
-router.get("/api/annotations", getAnnotationsHandler);
-router.delete("/api/annotations/:id", deleteAnnotationHandler);
-router.delete("/api/interactions/:id", deleteInteractionHandler);
+router.post("/api/annotations", requireAuth, createAnnotationHandler);
+router.get("/api/annotations", requireAuth, getAnnotationsHandler);
+router.delete("/api/annotations/:id", requireAuth, deleteAnnotationHandler);
+router.delete("/api/interactions/:id", requireAuth, deleteInteractionHandler);
 
 // participantCode -> userId, looked up against rows provisioned ahead of time (no self-enrollment)
-router.post("/api/participants/login", loginHandler);
+router.post("/api/participants/login", loginLimiter, loginHandler);
+router.get("/api/participants/me", requireAuth, meHandler);
 
 // fire-and-forget behavioral event logging for the deployment study
-router.post("/api/analytics/events", logEventHandler);
+router.post("/api/analytics/events", requireAuth, logEventHandler);
 
 // TODO: Logica di retry automatico lato backend (N tentativi configurabile via env)
 

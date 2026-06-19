@@ -4,10 +4,8 @@ import { ImportForm } from "./ImportForm";
 import type { LogEvent } from "../../hooks/useAnalytics";
 
 export default function ImportPage({
-  userId,
   logEvent,
 }: {
-  userId: string;
   logEvent: LogEvent;
 }) {
   const navigate = useNavigate();
@@ -26,7 +24,6 @@ export default function ImportPage({
       <main className="pt-16 pb-20 px-6 flex justify-center">
         <div className="w-full max-w-[65ch] mt-10">
           <ImportForm
-            userId={userId}
             onCancel={() => navigate("/")}
             onSave={(_doc, meta) => {
               logEvent("document_added", { title: meta.title, charCount: meta.charCount }, meta.id);

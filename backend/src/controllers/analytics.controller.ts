@@ -3,7 +3,6 @@ import { z } from "zod";
 import { analyticsService } from "../services/analyticsService";
 
 const LogEventRequestSchema = z.object({
-  userId: z.string().uuid(),
   documentId: z.string().uuid().optional(),
   eventType: z.string().min(1).max(100),
   payload: z.record(z.string(), z.unknown()).optional(),
@@ -21,7 +20,7 @@ export async function logEventHandler(
   }
   try {
     await analyticsService.logEvent({
-      participantId: parsed.data.userId,
+      participantId: req.participantId!,
       documentId: parsed.data.documentId,
       eventType: parsed.data.eventType,
       payload: parsed.data.payload,

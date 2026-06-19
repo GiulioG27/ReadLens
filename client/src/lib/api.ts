@@ -41,6 +41,7 @@ export async function apiPost<T>(
     const res = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify(body),
       signal,
     });
@@ -51,13 +52,13 @@ export async function apiPost<T>(
 
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   return withRetry(async () => {
-    const res = await fetch(path, { signal });
+    const res = await fetch(path, { credentials: "include", signal });
     if (!res.ok) throw new ApiError(res.status, `API error ${res.status}: ${path}`);
     return res.json() as Promise<T>;
   }, signal);
 }
 
 export async function apiDelete(path: string): Promise<void> {
-  const res = await fetch(path, { method: "DELETE" });
+  const res = await fetch(path, { method: "DELETE", credentials: "include" });
   if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
 }

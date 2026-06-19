@@ -7,11 +7,9 @@ import { LABELS } from "./libraryLabels";
 type ImportTab = "paste" | "txt";
 
 export function ImportForm({
-  userId,
   onSave,
   onCancel,
 }: {
-  userId: string;
   onSave: (doc: TextDocument & { id: string }, meta: DocumentMeta) => void;
   onCancel: () => void;
 }) {
@@ -46,11 +44,7 @@ export function ImportForm({
     setSubmitting(true);
     setError(null);
     try {
-      const meta = await createDocument(
-        userId,
-        title.trim(),
-        content.trim(),
-      );
+      const meta = await createDocument(title.trim(), content.trim());
       onSave(
         {
           id: meta.id,

@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { participantService } from "../services/participantService";
+import { setSessionCookie } from "../middleware/requireAuth";
 
 function isHttpError(err: unknown): err is Error & { status: number } {
   return err instanceof Error && typeof (err as Error & { status?: number }).status === "number";
@@ -22,6 +23,7 @@ export async function loginHandler(
   }
   try {
     const participant = await participantService.login(parsed.data.participantCode);
+    setSessionCookie(res, participant.id);
     res.json({ id: participant.id });
   } catch (err) {
     if (isHttpError(err) && err.status === 404) {
@@ -30,4 +32,8 @@ export async function loginHandler(
     }
     next(err);
   }
+}
+
+export function meHandler(req: Request, res: Response): void {
+  res.json({ id: req.participantId });
 }

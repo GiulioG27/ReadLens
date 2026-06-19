@@ -17,7 +17,6 @@ export default function Login({ onSuccess }: { onSuccess: (userId: string) => vo
       const { id } = await apiPost<{ id: string }>("/api/participants/login", {
         participantCode: code,
       });
-      localStorage.setItem("userId", id);
       onSuccess(id);
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
