@@ -11,7 +11,6 @@ export interface DocumentMeta {
 
 export interface InteractionData {
   id: string;
-  mode: string;
   prompt: string;
   response: string;
   category: string;

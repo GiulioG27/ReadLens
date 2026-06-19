@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiGet, apiDelete } from "../lib/api";
 import type { AnnotationData } from "../types";
+import type { LogEvent } from "./useAnalytics";
 
-export function useAnnotations(userId: string, documentId?: string) {
+export function useAnnotations(
+  userId: string,
+  documentId?: string,
+  logEvent?: LogEvent,
+) {
   const [annotations, setAnnotations] = useState<AnnotationData[]>([]);
 
   function annotationsUrl() {
@@ -42,7 +47,8 @@ export function useAnnotations(userId: string, documentId?: string) {
   const removeAnnotation = useCallback(async (id: string) => {
     await apiDelete(`/api/annotations/${encodeURIComponent(id)}?userId=${encodeURIComponent(userId)}`);
     setAnnotations((prev) => prev.filter((a) => a.id !== id));
-  }, [userId]);
+    logEvent?.("annotation_removed", { annotationId: id }, documentId);
+  }, [userId, documentId, logEvent]);
 
   const removeInteraction = useCallback(
     async (annotationId: string, interactionId: string) => {
@@ -54,8 +60,9 @@ export function useAnnotations(userId: string, documentId?: string) {
             : a,
         ),
       );
+      logEvent?.("interaction_removed", { annotationId, interactionId }, documentId);
     },
-    [userId],
+    [userId, documentId, logEvent],
   );
 
   return { annotations, addAnnotation, refetch, removeAnnotation, removeInteraction };

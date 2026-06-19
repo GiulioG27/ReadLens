@@ -1,8 +1,15 @@
 import { useNavigate } from "react-router";
 import { LABELS } from "./libraryLabels";
 import { ImportForm } from "./ImportForm";
+import type { LogEvent } from "../../hooks/useAnalytics";
 
-export default function ImportPage({ userId }: { userId: string }) {
+export default function ImportPage({
+  userId,
+  logEvent,
+}: {
+  userId: string;
+  logEvent: LogEvent;
+}) {
   const navigate = useNavigate();
 
   return (
@@ -21,7 +28,10 @@ export default function ImportPage({ userId }: { userId: string }) {
           <ImportForm
             userId={userId}
             onCancel={() => navigate("/")}
-            onSave={(_doc, meta) => navigate(`/reader/${meta.id}`)}
+            onSave={(_doc, meta) => {
+              logEvent("document_added", { title: meta.title, charCount: meta.charCount }, meta.id);
+              navigate(`/reader/${meta.id}`);
+            }}
           />
         </div>
       </main>

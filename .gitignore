@@ -4,3 +4,4 @@ dist/
 .env.local
 .claude/
 backend/src/generated/
+backend/exports/

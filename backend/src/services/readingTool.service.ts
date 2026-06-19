@@ -294,7 +294,6 @@ export const readingToolService = {
     } else if (options.annotationId) {
       const interaction = await annotationRepository.createInteraction({
         annotationId: options.annotationId,
-        mode: "comprehension",
         prompt: options.prompt,
         response: result.text,
         category: options.category,

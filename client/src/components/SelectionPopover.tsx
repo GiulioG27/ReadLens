@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/tooltip";
 import { HEADER_HEIGHT } from "../lib/layout";
 import Skeleton from "react-loading-skeleton";
+import type { LogEvent } from "../hooks/useAnalytics";
 
 const GAP = 8;
 const MARGIN = 12;
@@ -63,6 +64,8 @@ export default function SelectionPopover({
   error,
   errorMessage,
   containerRef,
+  logEvent,
+  documentId,
 }: {
   selection: TextSelection | null;
   onClose: () => void;
@@ -72,6 +75,8 @@ export default function SelectionPopover({
   error: boolean;
   errorMessage: string;
   containerRef?: React.RefObject<HTMLElement | null>;
+  logEvent: LogEvent;
+  documentId?: string;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [liveRect, setLiveRect] = useState<DOMRect | null>(null);
@@ -82,12 +87,19 @@ export default function SelectionPopover({
 
   useEffect(() => {
     setShowLongSelectionToast(isLongSelection);
+    if (isLongSelection && selection) {
+      logEvent("long_selection_warning_shown", { length: selection.selectedText.length }, documentId);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection, isLongSelection]);
 
   // Dismiss as soon as the user does anything else, rather than on a timer.
   useEffect(() => {
     if (!showLongSelectionToast) return;
-    const dismiss = () => setShowLongSelectionToast(false);
+    const dismiss = () => {
+      setShowLongSelectionToast(false);
+      logEvent("long_selection_warning_dismissed", { method: "auto" }, documentId);
+    };
     document.addEventListener("mousedown", dismiss);
     document.addEventListener("keydown", dismiss);
     window.addEventListener("scroll", dismiss, { passive: true });
@@ -96,6 +108,7 @@ export default function SelectionPopover({
       document.removeEventListener("keydown", dismiss);
       window.removeEventListener("scroll", dismiss);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLongSelectionToast]);
 
   useEffect(() => {
@@ -158,7 +171,10 @@ export default function SelectionPopover({
           <button
             type="button"
             aria-label="Chiudi avviso"
-            onClick={() => setShowLongSelectionToast(false)}
+            onClick={() => {
+              setShowLongSelectionToast(false);
+              logEvent("long_selection_warning_dismissed", { method: "close_button" }, documentId);
+            }}
             className="shrink-0 text-gray-400 hover:text-white"
           >
             ✕

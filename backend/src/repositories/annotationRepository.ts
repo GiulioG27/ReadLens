@@ -36,7 +36,6 @@ export const annotationRepository = {
 
   async createInteraction(data: {
     annotationId: string;
-    mode: string;
     prompt: string;
     response: string;
     category?: string;

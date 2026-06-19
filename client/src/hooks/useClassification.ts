@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
+import type { LogEvent } from "./useAnalytics";
 import { apiPost } from "../lib/api";
 import { ALL_CATEGORIES, LLM_CATEGORIES, PROMPTS_BY_CATEGORY } from "../lib/promptsByCategory";
 
@@ -40,7 +41,9 @@ export function useClassification(
   selection: TextSelection,
   annotationId: string | undefined,
   initialClassification: StoredClassification | null | undefined,
-  legacyKnownCategory?: string | null,
+  legacyKnownCategory: string | null | undefined,
+  logEvent: LogEvent,
+  documentId?: string,
 ): { result: ClassifyApiResponse | null; loading: boolean; error: boolean } {
   const seedResult = initialClassification
     ? buildStoredResult(initialClassification)
@@ -76,10 +79,21 @@ export function useClassification(
       surroundingContext: context,
       annotationId,
     })
-      .then((data) => { if (!cancelled) setResult(data); })
+      .then((data) => {
+        if (cancelled) return;
+        setResult(data);
+        // Only the real LLM call, never the synthetic/stored seed paths above — this is the
+        // one moment category/rankedCategories actually become known for this annotation.
+        logEvent(
+          "annotation_classified",
+          { annotationId, category: data.category, rankedCategories: data.rankedCategories },
+          documentId,
+        );
+      })
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedText, context, annotationId, initialClassification, legacyKnownCategory]);
 
   return { result, loading, error };

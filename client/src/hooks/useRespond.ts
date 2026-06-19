@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { TextSelection } from "./useTextSelection";
+import type { LogEvent } from "./useAnalytics";
 import { apiPost } from "../lib/api";
 
 type RespondResult = {
@@ -44,6 +45,8 @@ export function useRespond(
   selection: TextSelection,
   annotationId?: string,
   initialPastInteractions?: PastInteraction[],
+  logEvent?: LogEvent,
+  documentId?: string,
 ): UseRespondReturn {
   const initLast = initialPastInteractions?.length
     ? initialPastInteractions[initialPastInteractions.length - 1]
@@ -76,12 +79,31 @@ export function useRespond(
   }, []);
 
   const dismissFeedbackField = useCallback(() => setFeedbackUIState("hidden"), []);
-  const submitFeedback = useCallback(() => setFeedbackUIState("submitted"), []);
-  const ratePositive = useCallback(() => setFeedbackUIState("hidden"), []);
+  const submitFeedback = useCallback(() => {
+    logEvent?.(
+      "regenerate_feedback_submitted",
+      { interactionId: interactionIdRef.current, feedbackText: regenerateFeedback },
+      documentId,
+    );
+    setFeedbackUIState("submitted");
+  }, [logEvent, documentId, regenerateFeedback]);
+  const ratePositive = useCallback(() => {
+    logEvent?.(
+      "regenerate_rated",
+      { interactionId: interactionIdRef.current, rating: "positive" },
+      documentId,
+    );
+    setFeedbackUIState("hidden");
+  }, [logEvent, documentId]);
   const rateNegative = useCallback(() => {
+    logEvent?.(
+      "regenerate_rated",
+      { interactionId: interactionIdRef.current, rating: "negative" },
+      documentId,
+    );
     setRegenerateFeedback("");
     setFeedbackUIState("input");
-  }, []);
+  }, [logEvent, documentId]);
 
   const submit = useCallback(
     async (promptText: string, category: string) => {
@@ -110,19 +132,32 @@ export function useRespond(
         conversationIdRef.current = data.conversationId;
         interactionIdRef.current = data.interactionId;
         setResult(data);
+        if (data.interactionId) {
+          logEvent?.(
+            "interaction_saved",
+            { annotationId, interactionId: data.interactionId },
+            documentId,
+          );
+        }
       } catch {
         setError(true);
       } finally {
         setLoading(false);
       }
     },
-    [selection, annotationId, submittedPrompt, result, error, respondCategory],
+    [selection, annotationId, submittedPrompt, result, error, respondCategory, logEvent, documentId],
   );
 
   const regenerate = useCallback(async () => {
     if (loading || !submittedPrompt || !respondCategory) return;
     const previousAnswer = result?.text ?? "";
     const feedbackSnapshot = regenerateFeedback;
+
+    logEvent?.(
+      "regenerate_clicked",
+      { interactionId: interactionIdRef.current, hadFeedback: !!feedbackSnapshot },
+      documentId,
+    );
 
     setFeedbackUIState("hidden");
     conversationIdRef.current = undefined;
@@ -147,7 +182,7 @@ export function useRespond(
     } finally {
       setLoading(false);
     }
-  }, [loading, selection, submittedPrompt, respondCategory, result, regenerateFeedback]);
+  }, [loading, selection, submittedPrompt, respondCategory, result, regenerateFeedback, logEvent, documentId]);
 
   return {
     result, loading, error, submittedPrompt, respondCategory, pastInteractions,

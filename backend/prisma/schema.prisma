@@ -55,10 +55,27 @@ model Interaction {
   id                String     @id @default(uuid())
   annotationId      String
   annotation        Annotation @relation(fields: [annotationId], references: [id], onDelete: Cascade)
-  mode              String     // "comprehension" | "practice"
   prompt            String
   response          String
   category          String     @default("")
   followUpPromptsIt String[]   @default([])
   createdAt         DateTime   @default(now())
+}
+
+model Participant {
+  id              String   @id @default(uuid()) // becomes the new "userId" everywhere
+  participantCode String   @unique              // the credential typed in at login; provisioned by the researcher, not self-served
+  createdAt       DateTime @default(now())
+}
+
+model AnalyticsEvent {
+  id            String   @id @default(uuid())
+  participantId String                          // = userId, not a FK (analytics must never break on a missing row)
+  documentId    String?
+  eventType     String
+  payload       Json     @default("{}")
+  createdAt     DateTime @default(now())
+
+  @@index([participantId])
+  @@index([eventType])
 }

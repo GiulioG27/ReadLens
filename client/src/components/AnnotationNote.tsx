@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/tooltip";
 import { MarkdownText } from "./LevelTwoPanel/shared";
 import type { AnnotationData } from "../types";
+import type { LogEvent } from "../hooks/useAnalytics";
 
 export default function AnnotationNote({
   annotation,
@@ -17,12 +18,16 @@ export default function AnnotationNote({
   onDeleteAnnotation,
   onDeleteInteraction,
   onExploreMore,
+  logEvent,
+  documentId,
 }: {
   annotation: AnnotationData;
   onClose: () => void;
   onDeleteAnnotation: () => void;
   onDeleteInteraction: (interactionId: string) => void;
   onExploreMore: () => void;
+  logEvent: LogEvent;
+  documentId?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   usePanelScroll(ref);
@@ -32,7 +37,12 @@ export default function AnnotationNote({
   function toggleInteraction(id: string) {
     setOpenIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+        logEvent("note_interaction_viewed", { annotationId: annotation.id, interactionId: id }, documentId);
+      }
       return next;
     });
   }

@@ -14,6 +14,9 @@ import PromptBadgeList from "./PromptBadgeList";
 import CustomQuestionInput from "./CustomQuestionInput";
 import { ErrorText, MarkdownText } from "./shared";
 import TabBar from "./TabBar";
+import type { LogEvent } from "../../hooks/useAnalytics";
+
+export type PromptType = "suggested" | "followup" | "freeform";
 
 interface ComprehensionPanelProps {
   respond: UseRespondReturn;
@@ -22,8 +25,11 @@ interface ComprehensionPanelProps {
   showSuggestedPrompts: boolean;
   hasAnswerForCurrentCategory: boolean;
   inputRef: React.RefObject<HTMLTextAreaElement>;
-  onPromptSubmit: (text: string) => void;
+  onPromptSubmit: (text: string, promptType: PromptType) => void;
   pastInteractions: PastInteraction[];
+  logEvent: LogEvent;
+  annotationId?: string;
+  documentId?: string;
 }
 
 export default function ComprehensionPanel({
@@ -35,6 +41,9 @@ export default function ComprehensionPanel({
   inputRef,
   onPromptSubmit,
   pastInteractions,
+  logEvent,
+  annotationId,
+  documentId,
 }: ComprehensionPanelProps) {
   const [selectedPastIndex, setSelectedPastIndex] = useState<number | null>(
     null,
@@ -59,7 +68,12 @@ export default function ComprehensionPanel({
           tabs={pastInteractions.map((item) => ({ label: item.prompt }))}
           currentLabel={respond.submittedPrompt ?? ""}
           selectedIndex={selectedPastIndex}
-          onSelect={setSelectedPastIndex}
+          onSelect={(index) => {
+            if (index !== null) {
+              logEvent("past_interaction_viewed", { annotationId, interactionIndex: index }, documentId);
+            }
+            setSelectedPastIndex(index);
+          }}
         />
       )}
 
@@ -235,7 +249,10 @@ export default function ComprehensionPanel({
       )}
 
       {showSuggestedPrompts && !respond.loading && (
-        <PromptBadgeList prompts={suggestedPrompts} onSelect={onPromptSubmit} />
+        <PromptBadgeList
+          prompts={suggestedPrompts}
+          onSelect={(text) => onPromptSubmit(text, "suggested")}
+        />
       )}
 
       {respond.result && !respond.loading && hasAnswerForCurrentCategory && (
@@ -243,7 +260,7 @@ export default function ComprehensionPanel({
           prompts={respond.result.followUpPrompts.it.map((label) => ({
             label,
           }))}
-          onSelect={onPromptSubmit}
+          onSelect={(text) => onPromptSubmit(text, "followup")}
         />
       )}
 
@@ -253,8 +270,14 @@ export default function ComprehensionPanel({
             variant="outline"
             role="button"
             tabIndex={0}
-            onClick={customQ.open}
-            onKeyDown={onActivationKey(customQ.open)}
+            onClick={() => {
+              logEvent("free_question_opened", { annotationId }, documentId);
+              customQ.open();
+            }}
+            onKeyDown={onActivationKey(() => {
+              logEvent("free_question_opened", { annotationId }, documentId);
+              customQ.open();
+            })}
             className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
           >
             Ho un&apos;altra domanda…
@@ -265,7 +288,7 @@ export default function ComprehensionPanel({
             canSubmit={customQ.canSubmit}
             inputRef={inputRef}
             onChange={customQ.onChange}
-            onSubmit={() => onPromptSubmit(customQ.value.trim())}
+            onSubmit={() => onPromptSubmit(customQ.value.trim(), "freeform")}
             onClose={customQ.close}
           />
         ))}

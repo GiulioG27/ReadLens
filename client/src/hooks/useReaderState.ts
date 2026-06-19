@@ -5,6 +5,7 @@ import type { TextSelection } from "./useTextSelection";
 import type { AnnotationData } from "../types";
 import type { PastInteraction } from "./useRespond";
 import type { StoredClassification } from "./useClassification";
+import type { LogEvent } from "./useAnalytics";
 import { apiPost } from "../lib/api";
 
 export type ExpandedState = {
@@ -68,6 +69,7 @@ export function useReaderState({
   docContent,
   userId,
   documentId,
+  logEvent,
 }: {
   selection: TextSelection | null;
   clearSelection: () => void;
@@ -79,6 +81,7 @@ export function useReaderState({
   docContent: string;
   userId: string;
   documentId?: string;
+  logEvent: LogEvent;
 }) {
   const pendingAnnotationRef = useRef<AnnotationData | null>(null);
   const [minimalSelection, setMinimalSelection] =
@@ -105,6 +108,23 @@ export function useReaderState({
   useEffect(() => {
     if (effectiveSelection && !exactAnnotation) setMinimalSelection(effectiveSelection);
   }, [effectiveSelection, exactAnnotation]);
+
+  // Drag-selections only: a brand-new selection (isNew: true) or re-selecting the exact bounds
+  // of an already-annotated passage (isNew: false). Clicking an underlined word to open its
+  // note is a distinct "note_opened" event, logged in handleAnnotationClick below.
+  useEffect(() => {
+    if (!effectiveSelection) return;
+    logEvent(
+      "selection",
+      {
+        selectedText: effectiveSelection.selectedText,
+        startOffset: effectiveSelection.absoluteStart,
+        endOffset: effectiveSelection.absoluteEnd,
+        isNew: !exactAnnotation,
+      },
+      documentId,
+    );
+  }, [effectiveSelection, exactAnnotation, documentId, logEvent]);
 
   const {
     responses: minimalResponsesFromApi,
@@ -162,9 +182,10 @@ export function useReaderState({
         if (prev && !prev.annotationId) return { ...prev, annotationId: id };
         return prev;
       });
+      logEvent("annotation_created", { annotationId: id, selectedText: sel.selectedText }, documentId);
     });
     return () => { cancelled = true; };
-  }, [minimalResponses, minimalSelection, userId, documentId]);
+  }, [minimalResponses, minimalSelection, userId, documentId, logEvent]);
 
   useEffect(() => {
     if (selection) {
@@ -176,7 +197,6 @@ export function useReaderState({
 
   function buildPastInteractions(annotation: AnnotationData): PastInteraction[] {
     return (annotation.interactions ?? [])
-      .filter((i) => i.mode === "comprehension")
       .map((i) => ({
         prompt: i.prompt,
         result: {
@@ -269,12 +289,14 @@ export function useReaderState({
     setActiveAnnotation(null);
     const built = buildExpandedStateForAnnotation(annotation);
     if (built) setExpandedState(built);
+    logEvent("explore_more_clicked", { annotationId: annotation.id }, documentId);
   }
 
   function handleAnnotationClick(annotations: AnnotationData[], rect: DOMRect) {
     clearSelection();
     setExpandedState(null);
     const sorted = [...annotations].sort((a, b) => a.startOffset - b.startOffset);
+    logEvent("note_opened", { annotationIds: sorted.map((a) => a.id) }, documentId);
     // The note should always appear next to the first paragraph the topmost annotation
     // touches, regardless of which paragraph's highlighted span the user actually clicked on.
     const articleEl = articleRef.current;

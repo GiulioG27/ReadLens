@@ -11,7 +11,9 @@ import { useCustomQuestion } from "../../hooks/useCustomQuestion";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import PanelHeader from "./PanelHeader";
 import ComprehensionPanel from "./ComprehensionPanel";
+import type { PromptType } from "./ComprehensionPanel";
 import { ErrorText } from "./shared";
+import type { LogEvent } from "../../hooks/useAnalytics";
 
 export default function LevelTwoPanel({
   selection,
@@ -19,12 +21,16 @@ export default function LevelTwoPanel({
   onClose,
   initialPastInteractions,
   initialClassification,
+  logEvent,
+  documentId,
 }: {
   selection: TextSelection;
   annotationId?: string;
   onClose: () => void;
   initialPastInteractions?: PastInteraction[];
   initialClassification?: StoredClassification | null;
+  logEvent: LogEvent;
+  documentId?: string;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -37,8 +43,10 @@ export default function LevelTwoPanel({
     annotationId,
     initialClassification,
     legacyKnownCategory,
+    logEvent,
+    documentId,
   );
-  const respond = useRespond(selection, annotationId, initialPastInteractions);
+  const respond = useRespond(selection, annotationId, initialPastInteractions, logEvent, documentId);
   const customQ = useCustomQuestion();
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -58,9 +66,14 @@ export default function LevelTwoPanel({
 
   const showSuggestedPrompts = !respond.submittedPrompt || !hasAnswerForCurrentCategory;
 
-  const handlePromptSubmit = (promptText: string) => {
+  const handlePromptSubmit = (promptText: string, promptType: PromptType) => {
     if (!activeCategory) return;
     customQ.close();
+    logEvent(
+      "prompt_clicked",
+      { annotationId, promptType, promptText, category: activeCategory },
+      documentId,
+    );
     respond.submit(promptText, activeCategory);
   };
 
@@ -107,6 +120,9 @@ export default function LevelTwoPanel({
                 inputRef={inputRef}
                 onPromptSubmit={handlePromptSubmit}
                 pastInteractions={respond.pastInteractions}
+                logEvent={logEvent}
+                annotationId={annotationId}
+                documentId={documentId}
               />
             </>
           )}

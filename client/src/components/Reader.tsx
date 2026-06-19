@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { AnnotationData, TextDocument } from "../types";
+import type { LogEvent } from "../hooks/useAnalytics";
 export type { TextDocument };
 
 const ANNOTATION_COLORS = [
@@ -369,11 +370,13 @@ export default function Reader({
   doc,
   userId,
   documentId,
+  logEvent,
   onBack,
 }: {
   doc: TextDocument;
   userId?: string;
   documentId?: string;
+  logEvent: LogEvent;
   onBack?: () => void;
 }) {
   const articleRef = useRef<HTMLElement>(null);
@@ -410,7 +413,7 @@ export default function Reader({
     refetch,
     removeAnnotation,
     removeInteraction,
-  } = useAnnotations(userId ?? "", documentId);
+  } = useAnnotations(userId ?? "", documentId, logEvent);
 
   const {
     effectiveSelection,
@@ -438,6 +441,7 @@ export default function Reader({
     docContent: doc.content,
     userId: userId ?? "",
     documentId,
+    logEvent,
   });
 
   useEffect(() => {
@@ -473,6 +477,8 @@ export default function Reader({
         error={minimalError}
         errorMessage={minimalErrorMessage}
         containerRef={articleRef}
+        logEvent={logEvent}
+        documentId={documentId}
       />
       <header className="fixed top-0 left-0 right-0 z-30 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between gap-4">
         {onBack ? (
@@ -572,6 +578,8 @@ export default function Reader({
                         initialClassification={
                           expandedState.initialClassification
                         }
+                        logEvent={logEvent}
+                        documentId={documentId}
                       />
                     }
                   />
@@ -680,6 +688,8 @@ export default function Reader({
                     )
                   }
                   onExploreMore={() => handleExploreMore(ann)}
+                  logEvent={logEvent}
+                  documentId={documentId}
                 />
               ))}
             </div>

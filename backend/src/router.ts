@@ -17,6 +17,8 @@ import {
   getDocumentHandler,
   deleteDocumentHandler,
 } from "./controllers/document.controller";
+import { loginHandler } from "./controllers/participant.controller";
+import { logEventHandler } from "./controllers/analytics.controller";
 
 const router = express.Router();
 
@@ -44,6 +46,12 @@ router.post("/api/annotations", createAnnotationHandler);
 router.get("/api/annotations", getAnnotationsHandler);
 router.delete("/api/annotations/:id", deleteAnnotationHandler);
 router.delete("/api/interactions/:id", deleteInteractionHandler);
+
+// participantCode -> userId, looked up against rows provisioned ahead of time (no self-enrollment)
+router.post("/api/participants/login", loginHandler);
+
+// fire-and-forget behavioral event logging for the deployment study
+router.post("/api/analytics/events", logEventHandler);
 
 // TODO: Logica di retry automatico lato backend (N tentativi configurabile via env)
 

@@ -1,22 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import Reader from "./Reader";
 import { fetchDocument } from "../lib/documents";
 import type { TextDocument } from "../types";
+import type { LogEvent } from "../hooks/useAnalytics";
 
-export default function ReaderPage({ userId }: { userId: string }) {
+export default function ReaderPage({
+  userId,
+  logEvent,
+}: {
+  userId: string;
+  logEvent: LogEvent;
+}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [doc, setDoc] = useState<TextDocument | null>(null);
   const [error, setError] = useState(false);
+  // Guards against StrictMode's dev-only double-invoke of this effect on mount, which would
+  // otherwise log "document_opened" twice for a single real page load.
+  const loggedOpenIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
     setDoc(null);
     setError(false);
     fetchDocument(id, userId)
-      .then(setDoc)
+      .then((fetched) => {
+        setDoc(fetched);
+        if (loggedOpenIdRef.current !== id) {
+          loggedOpenIdRef.current = id;
+          logEvent("document_opened", { title: fetched.title }, id);
+        }
+      })
       .catch(() => setError(true));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, userId]);
 
   if (!id) return null;
@@ -51,6 +68,7 @@ export default function ReaderPage({ userId }: { userId: string }) {
       doc={doc}
       documentId={id}
       userId={userId}
+      logEvent={logEvent}
       onBack={() => navigate("/")}
     />
   );
