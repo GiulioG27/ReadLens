@@ -8,9 +8,11 @@ import type { LogEvent } from "../hooks/useAnalytics";
 export default function ReaderPage({
   userId,
   logEvent,
+  hasSeenWalkthrough,
 }: {
   userId: string;
   logEvent: LogEvent;
+  hasSeenWalkthrough: boolean;
 }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -69,6 +71,7 @@ export default function ReaderPage({
       documentId={id}
       userId={userId}
       logEvent={logEvent}
+      hasSeenWalkthrough={hasSeenWalkthrough}
       onBack={() => navigate("/")}
     />
   );

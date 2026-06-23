@@ -2,7 +2,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiPost, ApiError } from "../lib/api";
 
-export default function Login({ onSuccess }: { onSuccess: (userId: string) => void }) {
+export default function Login({
+  onSuccess,
+}: {
+  onSuccess: (userId: string, hasSeenWalkthrough: boolean) => void;
+}) {
   const [participantCode, setParticipantCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -14,10 +18,13 @@ export default function Login({ onSuccess }: { onSuccess: (userId: string) => vo
     setSubmitting(true);
     setError(null);
     try {
-      const { id } = await apiPost<{ id: string }>("/api/participants/login", {
+      const { id, hasSeenWalkthrough } = await apiPost<{
+        id: string;
+        hasSeenWalkthrough: boolean;
+      }>("/api/participants/login", {
         participantCode: code,
       });
-      onSuccess(id);
+      onSuccess(id, hasSeenWalkthrough);
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         setError("Codice non valido.");

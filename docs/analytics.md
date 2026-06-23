@@ -35,5 +35,8 @@ Use `npx tsx backend/scripts/exportAnalytics.ts` to dump all events to CSV.
 | `regenerate_rated` | `{ interactionId, rating: "positive" \| "negative" }` | The user thumbs up/down a response before regenerating | `client/src/hooks/useRespond.ts` |
 | `long_selection_warning_shown` | `{ length }` | The "selection too long" toast appears | `client/src/components/SelectionPopover.tsx` |
 | `long_selection_warning_dismissed` | `{ method: "auto" \| "close_button" }` | The long-selection toast is dismissed, either automatically or by the user | `client/src/components/SelectionPopover.tsx` |
+| `walkthrough_started` | none | The one-time onboarding tour (react-joyride) starts for a participant who has never seen it | `client/src/hooks/useGuidedTour.ts` |
+| `walkthrough_completed` | `{ stepIndex }` | The onboarding tour reaches its last step and finishes | `client/src/hooks/useGuidedTour.ts` |
+| `walkthrough_skipped` | `{ stepIndex }` | The onboarding tour is dismissed before completion | `client/src/hooks/useGuidedTour.ts` |
 
-19 distinct event types as of this writing.
+22 distinct event types as of this writing.

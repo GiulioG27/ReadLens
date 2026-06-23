@@ -41,6 +41,7 @@ export default function CategoryDropdown({
     <div ref={menuRef} className="relative">
       <div className="flex items-center gap-1">
         <Badge
+          data-tour="category-dropdown"
           variant="secondary"
           role={isConfusingPassage ? undefined : "button"}
           tabIndex={isConfusingPassage ? undefined : 0}

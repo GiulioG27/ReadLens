@@ -8,4 +8,8 @@ export const participantService = {
     }
     return participant;
   },
+
+  async markWalkthroughSeen(participantId: string) {
+    await participantRepository.markWalkthroughSeen(participantId);
+  },
 };

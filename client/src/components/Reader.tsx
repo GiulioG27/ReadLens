@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import { Settings } from "lucide-react";
+import { Joyride } from "react-joyride";
 import { useTextSelection } from "../hooks/useTextSelection";
 import { useAnnotations } from "../hooks/useAnnotations";
 import { useReaderState } from "../hooks/useReaderState";
+import { useGuidedTour } from "../hooks/useGuidedTour";
 import SelectionPopover from "./SelectionPopover";
 import InlinePanel from "./LevelTwoPanel/InlinePanel";
 import AnnotationNote from "./AnnotationNote";
@@ -299,6 +301,12 @@ function SplitParagraph({
 
   return (
     <div>
+      {/* text-align-last:justify here is deliberate: computeSplitOffset always snaps the
+          split point to the natural end of its line, so this "before" fragment's last
+          line is the exact same set of words that line had as a justified middle-line of
+          the original, unified paragraph. Justifying it here reproduces that identical
+          spacing — leaving it ragged instead would visibly shift those words the instant
+          the panel opens. */}
       <p
         data-para-index={paraIndex}
         className={`${PARA_CLASS}${after ? " [text-align-last:justify]" : ""}`}
@@ -372,12 +380,14 @@ export default function Reader({
   documentId,
   logEvent,
   onBack,
+  hasSeenWalkthrough,
 }: {
   doc: TextDocument;
   userId?: string;
   documentId?: string;
   logEvent: LogEvent;
   onBack?: () => void;
+  hasSeenWalkthrough: boolean;
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -416,6 +426,25 @@ export default function Reader({
   } = useAnnotations(userId ?? "", documentId, logEvent);
 
   const {
+    run: tourRun,
+    stepIndex: tourStepIndex,
+    steps: tourSteps,
+    joyrideProps: tourJoyrideProps,
+    reportSignal: reportTourSignal,
+  } = useGuidedTour({ enabled: !hasSeenWalkthrough, logEvent });
+
+  const tourAwareLogEvent: LogEvent = useCallback(
+    (eventType, payload, eventDocumentId) => {
+      logEvent(eventType, payload, eventDocumentId);
+      if (eventType === "prompt_clicked") reportTourSignal("prompt_clicked");
+      else if (eventType === "explore_more_clicked") reportTourSignal("explore_more_clicked");
+      else if (eventType === "note_opened") reportTourSignal("note_opened");
+      else if (eventType === "note_interaction_viewed") reportTourSignal("note_interaction_viewed");
+    },
+    [logEvent, reportTourSignal],
+  );
+
+  const {
     effectiveSelection,
     minimalLoading,
     minimalResponses,
@@ -440,8 +469,28 @@ export default function Reader({
     paraData,
     docContent: doc.content,
     documentId,
-    logEvent,
+    logEvent: tourAwareLogEvent,
   });
+
+  const lastTourAnnotationIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (effectiveSelection && !minimalLoading && minimalResponses) {
+      reportTourSignal("translation_shown");
+    }
+  }, [effectiveSelection, minimalLoading, minimalResponses, reportTourSignal]);
+
+  useEffect(() => {
+    if (expandedState) {
+      lastTourAnnotationIdRef.current =
+        expandedState.annotationId ?? lastTourAnnotationIdRef.current;
+      reportTourSignal("panel_opened", { annotationId: expandedState.annotationId });
+    } else {
+      reportTourSignal("panel_closed", {
+        annotationId: lastTourAnnotationIdRef.current ?? undefined,
+      });
+    }
+  }, [expandedState, reportTourSignal]);
 
   useEffect(() => {
     if (!activeAnnotation) return;
@@ -449,6 +498,11 @@ export default function Reader({
       const target = e.target as HTMLElement;
       if (settingsRef.current?.contains(target)) return;
       if (target.closest("[data-annotation-note]")) return;
+      // The tour's Back/Next buttons render into react-joyride's own portal,
+      // appended directly to <body> — outside the note's DOM entirely. Without
+      // this check, clicking them registers as an "outside click" and closes
+      // the note out from under the tour.
+      if (target.closest("#react-joyride-portal")) return;
       setActiveAnnotation(null);
     }
     document.addEventListener("mousedown", onMouseDown);
@@ -467,6 +521,12 @@ export default function Reader({
         } as React.CSSProperties
       }
     >
+      <Joyride
+        run={tourRun}
+        stepIndex={tourStepIndex}
+        steps={tourSteps}
+        {...tourJoyrideProps}
+      />
       <SelectionPopover
         selection={effectiveSelection}
         onClose={handlePopoverClose}
@@ -476,7 +536,7 @@ export default function Reader({
         error={minimalError}
         errorMessage={minimalErrorMessage}
         containerRef={articleRef}
-        logEvent={logEvent}
+        logEvent={tourAwareLogEvent}
         documentId={documentId}
       />
       <header className="fixed top-0 left-0 right-0 z-30 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between gap-4">
@@ -577,7 +637,7 @@ export default function Reader({
                         initialClassification={
                           expandedState.initialClassification
                         }
-                        logEvent={logEvent}
+                        logEvent={tourAwareLogEvent}
                         documentId={documentId}
                       />
                     }
@@ -631,7 +691,12 @@ export default function Reader({
                 );
               }
               return (
-                <p key={i} data-para-index={i} className={PARA_CLASS}>
+                <p
+                  key={i}
+                  data-para-index={i}
+                  data-tour={i === 0 ? "first-paragraph" : undefined}
+                  className={PARA_CLASS}
+                >
                   {renderAnnotatedText(
                     para.content,
                     para.start,
@@ -687,7 +752,7 @@ export default function Reader({
                     )
                   }
                   onExploreMore={() => handleExploreMore(ann)}
-                  logEvent={logEvent}
+                  logEvent={tourAwareLogEvent}
                   documentId={documentId}
                 />
               ))}

@@ -81,6 +81,7 @@ export default function LevelTwoPanel({
     <div
       ref={panelRef}
       className="w-full"
+      data-tour="panel-intro"
       onMouseDown={(e) => {
         // Prevent mousedown from collapsing the text selection; textarea is exempt so it can receive focus
         if (!(e.target instanceof HTMLTextAreaElement)) e.preventDefault();

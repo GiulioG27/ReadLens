@@ -200,6 +200,7 @@ export default function SelectionPopover({
               <TooltipTrigger
                 render={
                   <button
+                    data-tour="popover-expand"
                     className="absolute bottom-0 right-1 h-6 w-6 text-gray-400 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                     onClick={onExpand}
                   />

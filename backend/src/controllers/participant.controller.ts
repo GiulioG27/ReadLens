@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { participantService } from "../services/participantService";
+import { participantRepository } from "../repositories/participantRepository";
 import { setSessionCookie } from "../middleware/requireAuth";
 
 function isHttpError(err: unknown): err is Error & { status: number } {
@@ -24,7 +25,7 @@ export async function loginHandler(
   try {
     const participant = await participantService.login(parsed.data.participantCode);
     setSessionCookie(res, participant.id);
-    res.json({ id: participant.id });
+    res.json({ id: participant.id, hasSeenWalkthrough: participant.hasSeenWalkthrough });
   } catch (err) {
     if (isHttpError(err) && err.status === 404) {
       res.status(404).json({ error: err.message });
@@ -34,6 +35,24 @@ export async function loginHandler(
   }
 }
 
-export function meHandler(req: Request, res: Response): void {
-  res.json({ id: req.participantId });
+export async function meHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const participant = await participantRepository.findById(req.participantId!);
+    res.json({ id: req.participantId, hasSeenWalkthrough: participant?.hasSeenWalkthrough ?? true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function markWalkthroughSeenHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    await participantService.markWalkthroughSeen(req.participantId!);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
 }

@@ -12,12 +12,14 @@ type AuthState = "checking" | "authenticated" | "unauthenticated";
 export default function App() {
   const [authState, setAuthState] = useState<AuthState>("checking");
   const [userId, setUserId] = useState<string | null>(null);
+  const [hasSeenWalkthrough, setHasSeenWalkthrough] = useState(true);
   const { logEvent } = useAnalytics();
 
   useEffect(() => {
-    apiGet<{ id: string }>("/api/participants/me")
-      .then(({ id }) => {
+    apiGet<{ id: string; hasSeenWalkthrough: boolean }>("/api/participants/me")
+      .then(({ id, hasSeenWalkthrough }) => {
         setUserId(id);
+        setHasSeenWalkthrough(hasSeenWalkthrough);
         setAuthState("authenticated");
       })
       .catch(() => setAuthState("unauthenticated"));
@@ -30,8 +32,9 @@ export default function App() {
   if (authState === "unauthenticated" || !userId) {
     return (
       <Login
-        onSuccess={(id) => {
+        onSuccess={(id, seenWalkthrough) => {
           setUserId(id);
+          setHasSeenWalkthrough(seenWalkthrough);
           setAuthState("authenticated");
         }}
       />
@@ -47,7 +50,13 @@ export default function App() {
       />
       <Route
         path="/reader/:id"
-        element={<ReaderPage userId={userId} logEvent={logEvent} />}
+        element={
+          <ReaderPage
+            userId={userId}
+            logEvent={logEvent}
+            hasSeenWalkthrough={hasSeenWalkthrough}
+          />
+        }
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

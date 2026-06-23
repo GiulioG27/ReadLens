@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePanelScroll } from "../hooks/usePanelScroll";
 import { Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +34,25 @@ export default function AnnotationNote({
   const [openIds, setOpenIds] = useState<Set<string>>(new Set()); //to allow multiple interactions to be open
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
+  // Gives the user a moment to read the note before the tour points at the
+  // toggle for expanding an individual interaction, instead of pointing at
+  // it the instant the note opens.
+  const [interactionTourReady, setInteractionTourReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setInteractionTourReady(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Same idea, but for the "Approfondisci" button: gives the user a moment to
+  // look at the interaction they just expanded before the tour points past it.
+  const [exploreMoreTourReady, setExploreMoreTourReady] = useState(false);
+  const exploreMoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (exploreMoreTimerRef.current) clearTimeout(exploreMoreTimerRef.current);
+    };
+  }, []);
+
   function toggleInteraction(id: string) {
     setOpenIds((prev) => {
       const next = new Set(prev);
@@ -42,6 +61,8 @@ export default function AnnotationNote({
       } else {
         next.add(id);
         logEvent("note_interaction_viewed", { annotationId: annotation.id, interactionId: id }, documentId);
+        if (exploreMoreTimerRef.current) clearTimeout(exploreMoreTimerRef.current);
+        exploreMoreTimerRef.current = setTimeout(() => setExploreMoreTourReady(true), 1500);
       }
       return next;
     });
@@ -91,6 +112,7 @@ export default function AnnotationNote({
                   >
                     <div className="flex items-center gap-1 py-2">
                       <button
+                        data-tour={interactionTourReady ? "note-interaction-toggle" : undefined}
                         aria-label={isOpen ? "Riduci" : "Espandi"}
                         className="flex-1 flex items-center justify-between gap-2 text-left"
                         onClick={() => toggleInteraction(interaction.id)}
@@ -142,6 +164,7 @@ export default function AnnotationNote({
           )}
           <div className="flex justify-between items-center border-t border-gray-100 pt-2">
             <Button
+              data-tour={exploreMoreTourReady ? "note-explore-more" : undefined}
               variant="ghost"
               size="sm"
               className="h-6 px-2 text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-muted"

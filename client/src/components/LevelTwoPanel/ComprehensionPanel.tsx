@@ -57,6 +57,18 @@ export default function ComprehensionPanel({
     prevLengthRef.current = pastInteractions.length;
   }, [pastInteractions.length]);
 
+  // Gives the user a moment to read the answer before the tour points at the
+  // regenerate button, instead of pointing at it the instant it appears.
+  const [regenerateTourReady, setRegenerateTourReady] = useState(false);
+  useEffect(() => {
+    if (!respond.result || respond.loading) {
+      setRegenerateTourReady(false);
+      return;
+    }
+    const timer = setTimeout(() => setRegenerateTourReady(true), 1500);
+    return () => clearTimeout(timer);
+  }, [respond.result, respond.loading]);
+
   useEffect(() => {
     if (customQ.isOpen) inputRef.current?.focus();
   }, [customQ.isOpen, inputRef]);
@@ -125,6 +137,7 @@ export default function ComprehensionPanel({
                   <TooltipTrigger
                     render={
                       <button
+                        data-tour={regenerateTourReady ? "regenerate-button" : undefined}
                         onClick={respond.regenerate}
                         className="text-gray-400 hover:text-gray-500 transition-colors"
                       />
@@ -249,10 +262,12 @@ export default function ComprehensionPanel({
       )}
 
       {showSuggestedPrompts && !respond.loading && (
-        <PromptBadgeList
-          prompts={suggestedPrompts}
-          onSelect={(text) => onPromptSubmit(text, "suggested")}
-        />
+        <div data-tour="suggested-prompts">
+          <PromptBadgeList
+            prompts={suggestedPrompts}
+            onSelect={(text) => onPromptSubmit(text, "suggested")}
+          />
+        </div>
       )}
 
       {respond.result && !respond.loading && hasAnswerForCurrentCategory && (
@@ -264,34 +279,49 @@ export default function ComprehensionPanel({
         />
       )}
 
-      {!respond.loading &&
-        (!customQ.isOpen ? (
-          <Badge
-            variant="outline"
-            role="button"
-            tabIndex={0}
-            onClick={() => {
-              logEvent("free_question_opened", { annotationId }, documentId);
-              customQ.open();
-            }}
-            onKeyDown={onActivationKey(() => {
-              logEvent("free_question_opened", { annotationId }, documentId);
-              customQ.open();
-            })}
-            className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
-          >
-            Ho un&apos;altra domanda…
-          </Badge>
-        ) : (
-          <CustomQuestionInput
-            value={customQ.value}
-            canSubmit={customQ.canSubmit}
-            inputRef={inputRef}
-            onChange={customQ.onChange}
-            onSubmit={() => onPromptSubmit(customQ.value.trim(), "freeform")}
-            onClose={customQ.close}
-          />
-        ))}
+      {!respond.loading && (
+        // The target stays on this wrapper, not the Badge, so the tour's
+        // FREE_QUESTION step keeps a stable anchor when the badge is swapped
+        // for the input on click (otherwise its target vanishes mid-step).
+        // w-fit when closed: this div is a flex column child, which would
+        // otherwise stretch to the panel's full width (the Badge itself has
+        // w-fit, but a plain wrapper div doesn't) and make the tour's
+        // spotlight cover a wide empty strip instead of hugging the badge.
+        // w-full when open: CustomQuestionInput's textarea needs the parent
+        // to actually provide a width for its own w-full to resolve against.
+        <div
+          data-tour="free-question-badge"
+          className={customQ.isOpen ? "w-full" : "w-fit"}
+        >
+          {!customQ.isOpen ? (
+            <Badge
+              variant="outline"
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                logEvent("free_question_opened", { annotationId }, documentId);
+                customQ.open();
+              }}
+              onKeyDown={onActivationKey(() => {
+                logEvent("free_question_opened", { annotationId }, documentId);
+                customQ.open();
+              })}
+              className="cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal hover:bg-muted hover:text-muted-foreground transition-colors"
+            >
+              Ho un&apos;altra domanda…
+            </Badge>
+          ) : (
+            <CustomQuestionInput
+              value={customQ.value}
+              canSubmit={customQ.canSubmit}
+              inputRef={inputRef}
+              onChange={customQ.onChange}
+              onSubmit={() => onPromptSubmit(customQ.value.trim(), "freeform")}
+              onClose={customQ.close}
+            />
+          )}
+        </div>
+      )}
     </>
   );
 }

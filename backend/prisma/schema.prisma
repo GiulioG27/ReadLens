@@ -63,9 +63,10 @@ model Interaction {
 }
 
 model Participant {
-  id              String   @id @default(uuid()) // becomes the new "userId" everywhere
-  participantCode String   @unique              // the credential typed in at login; provisioned by the researcher, not self-served
-  createdAt       DateTime @default(now())
+  id                 String   @id @default(uuid()) // becomes the new "userId" everywhere
+  participantCode    String   @unique              // the credential typed in at login; provisioned by the researcher, not self-served
+  createdAt          DateTime @default(now())
+  hasSeenWalkthrough Boolean  @default(false)
 }
 
 model AnalyticsEvent {

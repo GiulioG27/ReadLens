@@ -21,41 +21,77 @@ export type ActiveAnnotation = {
   cardTop: number;
 };
 
+// Maps a character offset within paraEl's text content to the (Text node, offset) pair
+// that contains it, walking the rendered DOM rather than the raw paragraph string — this
+// stays correct regardless of how many annotation <span> wrappers split up the text node.
+function resolveTextPosition(
+  paraEl: Element,
+  charIndex: number,
+): { node: Text; offset: number } | null {
+  const walker = document.createTreeWalker(paraEl, NodeFilter.SHOW_TEXT);
+  let consumed = 0;
+  let lastNode: Text | null = null;
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    const text = node as Text;
+    const len = text.data.length;
+    if (consumed + len >= charIndex) {
+      return { node: text, offset: charIndex - consumed };
+    }
+    consumed += len;
+    lastNode = text;
+  }
+  return lastNode ? { node: lastNode, offset: lastNode.data.length } : null;
+}
+
+// Top of the last visual line spanned by paraEl's text in [0, endOffset). Using a range
+// from the very start (rather than measuring a single character) avoids the ambiguous,
+// often-empty client rect browsers give a lone whitespace character sitting at a soft
+// line-wrap boundary.
+function lastLineTop(paraEl: Element, endOffset: number): number | null {
+  if (endOffset <= 0) return null;
+  const start = resolveTextPosition(paraEl, 0);
+  const end = resolveTextPosition(paraEl, endOffset);
+  if (!start || !end) return null;
+  const range = document.createRange();
+  range.setStart(start.node, start.offset);
+  range.setEnd(end.node, end.offset);
+  const rects = range.getClientRects();
+  return rects.length ? rects[rects.length - 1].top : null;
+}
+
+// Snaps a split point to the natural end of the line it falls on, purely via DOM text
+// measurement — no screen-coordinate hit-testing (document.elementsFromPoint /
+// caretRangeFromPoint) is involved. That hit-test approach used to intercept a probe point
+// against whatever was rendered on top of the page, which made it fragile against any
+// overlapping UI (react-joyride's tour overlay/spotlight in particular — its portal DOM can
+// linger asymmetrically around tour start/end, intermittently breaking the probe). Measuring
+// the paragraph's own text rects sidesteps that class of bug entirely.
 function computeSplitOffset(
   absoluteEnd: number,
-  rect: DOMRect,
   articleEl: HTMLElement,
   paraData: { content: string; start: number }[],
 ): number {
-  let splitOffset = absoluteEnd;
-  const articleRect = articleEl.getBoundingClientRect();
-  const caretRange = document.caretRangeFromPoint(
-    articleRect.right - 2,
-    rect.bottom - 2,
+  const paraIndex = paraData.findIndex(
+    (p) => absoluteEnd >= p.start && absoluteEnd <= p.start + p.content.length,
   );
-  if (caretRange) {
-    let node: Node | null = caretRange.startContainer;
-    let paraEl: Element | null = null;
-    while (node && node !== articleEl) {
-      if (
-        node.nodeType === Node.ELEMENT_NODE &&
-        (node as Element).hasAttribute("data-para-index")
-      ) {
-        paraEl = node as Element;
-        break;
-      }
-      node = node.parentNode;
-    }
-    if (paraEl) {
-      const paraIndex = parseInt(paraEl.getAttribute("data-para-index")!, 10);
-      const r = document.createRange();
-      r.setStart(paraEl, 0);
-      r.setEnd(caretRange.startContainer, caretRange.startOffset);
-      const computed = paraData[paraIndex].start + r.toString().length;
-      if (computed >= absoluteEnd) splitOffset = computed;
-    }
+  if (paraIndex === -1) return absoluteEnd;
+  const para = paraData[paraIndex];
+  const paraEl = articleEl.querySelector(`[data-para-index="${paraIndex}"]`);
+  if (!paraEl) return absoluteEnd;
+  const localOffset = absoluteEnd - para.start;
+  const totalLength = para.content.length;
+  if (localOffset <= 0 || localOffset >= totalLength) return absoluteEnd;
+
+  const refTop = lastLineTop(paraEl, localOffset);
+  if (refTop === null) return absoluteEnd;
+  let end = localOffset;
+  while (end < totalLength) {
+    const nextTop = lastLineTop(paraEl, end + 1);
+    if (nextTop === null || Math.abs(nextTop - refTop) > 2) break;
+    end++;
   }
-  return splitOffset;
+  return para.start + end;
 }
 
 export function useReaderState({
@@ -219,12 +255,7 @@ export function useReaderState({
     );
     const lastSpan = spans.length > 0 ? spans[spans.length - 1] : null;
     const splitOffset = lastSpan
-      ? computeSplitOffset(
-          annotation.endOffset,
-          lastSpan.getBoundingClientRect(),
-          articleEl,
-          paraData,
-        )
+      ? computeSplitOffset(annotation.endOffset, articleEl, paraData)
       : annotation.endOffset;
     const contextStart = Math.max(0, annotation.startOffset - 60);
     const contextEnd = Math.min(docContent.length, annotation.endOffset + 60);
@@ -257,7 +288,6 @@ export function useReaderState({
     }
     const splitOffset = computeSplitOffset(
       effectiveSelection.absoluteEnd,
-      effectiveSelection.rect,
       articleRef.current,
       paraData,
     );

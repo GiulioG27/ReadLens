@@ -17,7 +17,11 @@ import {
   getDocumentHandler,
   deleteDocumentHandler,
 } from "./controllers/document.controller";
-import { loginHandler, meHandler } from "./controllers/participant.controller";
+import {
+  loginHandler,
+  meHandler,
+  markWalkthroughSeenHandler,
+} from "./controllers/participant.controller";
 import { logEventHandler } from "./controllers/analytics.controller";
 import { requireAuth } from "./middleware/requireAuth";
 import { loginLimiter } from "./middleware/loginRateLimit";
@@ -52,6 +56,7 @@ router.delete("/api/interactions/:id", requireAuth, deleteInteractionHandler);
 // participantCode -> userId, looked up against rows provisioned ahead of time (no self-enrollment)
 router.post("/api/participants/login", loginLimiter, loginHandler);
 router.get("/api/participants/me", requireAuth, meHandler);
+router.post("/api/participants/walkthrough-seen", requireAuth, markWalkthroughSeenHandler);
 
 // fire-and-forget behavioral event logging for the deployment study
 router.post("/api/analytics/events", requireAuth, logEventHandler);
