@@ -6,7 +6,7 @@ import { annotationRepository } from "../repositories/annotationRepository";
 import { minimalPromptShort, minimalPromptLong } from "../llm/prompts/minimalResponse";
 import classifyResp_template_it from "../llm/prompts/classifyResponse_it";
 import respondResp_template_it from "../llm/prompts/respond_it";
-import rephraseEn_template from "../llm/prompts/rephrase_en";
+import { getSystemPromptByLabel } from "../llm/prompts/prompts";
 // practice mode deferred — prompts archived in backend/src/_future/practice/
 // import exercise_template from "../llm/prompts/exercise";
 // import practicePrompts_template from "../llm/prompts/practicePrompts";
@@ -113,8 +113,10 @@ function buildRespondMessage(
   isFirst: boolean,
   isRephrase: boolean,
 ): string {
+  const classificationNote = `Note: the user has classified this selection as "${options.category}". If this classification does not match the selected text, adapt your response to the actual text instead of forcing a response into the indicated category. Briefly flag the mismatch if relevant.`;
+
   if (isFirst && isRephrase) {
-    return `Selected text: "${options.selectedText}"\nSurrounding context: "${options.surroundingContext}"`;
+    return `Selected text: "${options.selectedText}"\nSurrounding context: "${options.surroundingContext}"\n\n${classificationNote}`;
   }
   if (isFirst) {
     let message = `Testo selezionato: "${options.selectedText}"
@@ -131,9 +133,11 @@ Domanda: ${options.prompt}`;
       message += `\nFornisci una risposta diversa, migliorata tenendo conto del feedback se presente.`;
     }
 
+    message += `\n\n${classificationNote}`;
+
     return message;
   }
-  return `Domanda: ${options.prompt}`;
+  return `Domanda: ${options.prompt}\n\n${classificationNote}`;
 }
 
 // export type ExerciseOptions = {
@@ -266,7 +270,8 @@ export const readingToolService = {
     const isRephrase =
       options.category === "confusing_passage" && options.prompt === "Parafrasi";
     const userMessage = buildRespondMessage(options, isFirstMessage, isRephrase);
-    const systemPrompt = isRephrase ? rephraseEn_template : respondResp_template_it;
+    const systemPrompt =
+      getSystemPromptByLabel(options.category, options.prompt) ?? respondResp_template_it;
 
     const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
