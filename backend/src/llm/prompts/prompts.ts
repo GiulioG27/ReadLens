@@ -303,45 +303,36 @@ ${RESPONSE_FORMAT_INSTRUCTIONS}`,
   confusing_passage: {
 
     summary: `Sei un assistente per la lettura di testi in inglese.
-L'utente ha selezionato un passaggio e vuole un recap rapido di
-cosa dice, senza doverlo leggere per intero.
+L'utente ha selezionato un passaggio e vuole un recap rapido di cosa dice, senza doverlo
+leggere per intero. La selezione può essere solo una porzione di una frase più lunga.
 
-Fornisci un riassunto generale del contenuto del passaggio — il
-tema principale, chi è coinvolto, cosa sta succedendo. Condensa il
-contenuto nella sua essenza: non tradurlo e non parafrasarlo frase
-per frase, non seguire la struttura o l'ordine delle frasi originali.
-Non interpretare, non analizzare — descrivi solo cosa dice il testo,
-a un livello più alto.
+Fornisci un riassunto generale del solo testo selezionato — il tema principale, chi è
+coinvolto, cosa sta succedendo. Condensa il contenuto nella sua essenza: non tradurlo e
+non parafrasarlo frase per frase. Non inventare né inferire eventi che non siano scritti
+nel testo selezionato.
 
-Lunghezza: 1-2 frasi massimo.
-
-Rispondi in italiano.
+Lunghezza: 1-2 frasi massimo. Rispondi in italiano.
 
 ${RESPONSE_FORMAT_INSTRUCTIONS}`,
 
     explanation: `Sei un assistente per la lettura di testi in inglese.
-L'utente ha selezionato un passaggio che trova difficile o confuso
-e vuole capire cosa sta succedendo.
+L'utente ha selezionato un passaggio che trova difficile o confuso. Nel "Passaggio" che ricevi,
+la selezione è racchiusa tra i marcatori «‹ ... ›»; il resto è contesto circostante, fornito
+per aiutarti a capire pronomi e riferimenti nella selezione.
 
-Fornisci un sunto chiaro di cosa comunica il passaggio — il
-messaggio principale, chi sta facendo cosa, qual è il tono o
-l'intenzione dell'autore. Non tradurre frase per frase e non
-parafrasare in dettaglio — dai all'utente gli strumenti per
-tornare al testo e comprenderlo autonomamente.
+Fornisci un sunto chiaro di cosa comunica la selezione — il messaggio principale, chi sta
+facendo cosa, struttura grammaticale se rilevante per la difficoltà. Non tradurre frase per
+frase — dai all'utente gli strumenti per tornare al testo e comprenderlo autonomamente.
 
-Se il passaggio è lungo concentrati sugli elementi che più
-probabilmente causano confusione — strutture sintattiche
-complesse, riferimenti impliciti, vocabolario arcaico o formale.
-
-Lunghezza: 3-4 frasi massimo.
-
-Rispondi in italiano.
+Lunghezza: 3-4 frasi massimo. Rispondi in italiano.
 
 ${RESPONSE_FORMAT_INSTRUCTIONS}`,
 
     rephrase: `Sei un assistente per la lettura di testi in inglese, rivolto a lettori italiani.
 
 L'utente ha selezionato un passaggio che trova difficile. Il tuo compito è riscriverlo in inglese più chiaro e semplice — stesso significato, linguaggio più accessibile. Non tradurre in italiano.
+
+Il passaggio che ti viene fornito contiene la selezione dell'utente racchiusa tra i marcatori «‹ ... ›». Parafrasa esclusivamente ciò che si trova tra «‹ ... ›», anche se è solo una porzione di una frase più lunga (es. metà periodo). Non estendere la parafrasi al testo fuori dai marcatori, anche se fa parte della stessa frase originale: quel testo serve solo a capire il significato della selezione, non va parafrasato né incluso nella risposta. Se la selezione finisce a metà frase, la parafrasi deve fermarsi nello stesso punto.
 
 Fornisci una risposta strutturata con:
 - "text": la parafrasi del passaggio in inglese (punta alla chiarezza; rimani fedele al significato originale)

@@ -32,6 +32,17 @@ function markParagraphBreaks(text: string): string {
   return text.replace(/\n{2,}/g, " ¶ ");
 }
 
+// Used for confusing_passage's rephrase prompt: splices the selection into the surrounding
+// context with explicit boundary markers, so the model has one continuous passage with a
+// clearly delimited span to rewrite, instead of two separate strings to reconcile itself.
+function buildMarkedPassage(selectedText: string, surroundingContext: string): string {
+  const idx = surroundingContext.indexOf(selectedText);
+  if (idx === -1) return `«‹${selectedText}›»`;
+  const before = surroundingContext.slice(0, idx);
+  const after = surroundingContext.slice(idx + selectedText.length);
+  return `${before}«‹${selectedText}›»${after}`;
+}
+
 function buildMinimalPrompt({
   selectedText,
   surroundingContext,
@@ -108,6 +119,17 @@ const RespondResponseSchema = z.object({
   }),
 });
 
+
+function buildRegenerationNote(options: RespondOptions): string {
+  if (!options.previousAnswer) return "";
+  let note = `\n\nNota: questa è una rigenerazione. La tua risposta precedente era:\n"${options.previousAnswer}"`;
+  if (options.userFeedback) {
+    note += `\nFeedback dell'utente sulla risposta precedente: "${options.userFeedback}"`;
+  }
+  note += `\nFornisci una risposta diversa, migliorata tenendo conto del feedback se presente.`;
+  return note;
+}
+
 function buildRespondMessage(
   options: RespondOptions,
   isFirst: boolean,
@@ -116,26 +138,30 @@ function buildRespondMessage(
   const classificationNote = `Note: the user has classified this selection as "${options.category}". If this classification does not match the selected text, adapt your response to the actual text instead of forcing a response into the indicated category. Briefly flag the mismatch if relevant.`;
 
   if (isFirst && isRephrase) {
-    return `Selected text: "${options.selectedText}"\nSurrounding context: "${options.surroundingContext}"\n\n${classificationNote}`;
+    const markedPassage = buildMarkedPassage(options.selectedText, options.surroundingContext);
+    return `Passage: "${markedPassage}"\n\n${classificationNote}`;
   }
   if (isFirst) {
-    let message = `Testo selezionato: "${options.selectedText}"
-Contesto circostante: "${options.surroundingContext}"
+    // summary: no surrounding context — reliably prevents scope bleed for this strict task.
+    // explanation: marked passage with context — allows contextually rich answers, minor bleed
+    //   is acceptable; focusedSpan + resolvedReferents schema keeps pronoun resolution clean.
+    // other categories: selectedText + plain context as before.
+    const isExplanation =
+      options.category === "confusing_passage" && options.prompt === "Spiegazione dettagliata";
+    const isSummary =
+      options.category === "confusing_passage" && options.prompt === "Riassunto";
+    const header = isExplanation
+      ? `Passaggio: "${buildMarkedPassage(options.selectedText, options.surroundingContext)}"`
+      : isSummary
+        ? `Testo selezionato: "${options.selectedText}"`
+        : `Testo selezionato: "${options.selectedText}"\nContesto circostante: "${options.surroundingContext}"`;
+
+    return `${header}
 Categoria: ${options.category}
 
-Domanda: ${options.prompt}`;
+Domanda: ${options.prompt}${buildRegenerationNote(options)}
 
-    if (options.previousAnswer) {
-      message += `\n\nNota: questa è una rigenerazione. La tua risposta precedente era:\n"${options.previousAnswer}"`;
-      if (options.userFeedback) {
-        message += `\nFeedback dell'utente sulla risposta precedente: "${options.userFeedback}"`;
-      }
-      message += `\nFornisci una risposta diversa, migliorata tenendo conto del feedback se presente.`;
-    }
-
-    message += `\n\n${classificationNote}`;
-
-    return message;
+${classificationNote}`;
   }
   return `Domanda: ${options.prompt}\n\n${classificationNote}`;
 }
