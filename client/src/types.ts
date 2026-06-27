@@ -15,6 +15,7 @@ export interface InteractionData {
   response: string;
   category: string;
   followUpPromptsIt: string[];
+  savedToNote: boolean;
   createdAt: string;
 }
 

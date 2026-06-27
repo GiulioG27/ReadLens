@@ -243,6 +243,33 @@ export async function deleteAnnotationHandler(
   }
 }
 
+export async function updateInteractionSavedStatusHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const { id } = req.params;
+  if (!id) {
+    res.status(400).json({ error: "id path param is required" });
+    return;
+  }
+  const parsed = z.object({ savedToNote: z.boolean() }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+  try {
+    await annotationService.updateInteractionSavedStatus(id, req.participantId!, parsed.data.savedToNote);
+    res.json({ ok: true });
+  } catch (err) {
+    if (isHttpError(err) && (err.status === 404 || err.status === 403)) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    next(err);
+  }
+}
+
 export async function deleteInteractionHandler(
   req: Request,
   res: Response,

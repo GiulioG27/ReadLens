@@ -44,11 +44,27 @@ export const annotationRepository = {
     return prisma.interaction.create({ data });
   },
 
+  async findInteractionById(id: string) {
+    return prisma.interaction.findUnique({ where: { id } });
+  },
+
   async updateInteraction(id: string, data: {
     response: string;
-    followUpPromptsIt: string[];
+    followUpPromptsIt?: string[];
   }) {
-    return prisma.interaction.update({ where: { id }, data });
+    const updateData: { response: string; followUpPromptsIt?: string[] } = { response: data.response };
+    if (data.followUpPromptsIt !== undefined) updateData.followUpPromptsIt = data.followUpPromptsIt;
+    return prisma.interaction.update({ where: { id }, data: updateData });
+  },
+
+  async updateInteractionSavedStatus(id: string, userId: string, savedToNote: boolean) {
+    const interaction = await prisma.interaction.findUnique({
+      where: { id },
+      include: { annotation: true },
+    });
+    if (!interaction) throw Object.assign(new Error("Interaction not found"), { status: 404 });
+    if (interaction.annotation.userId !== userId) throw Object.assign(new Error("Forbidden"), { status: 403 });
+    return prisma.interaction.update({ where: { id }, data: { savedToNote } });
   },
 
   async deleteAnnotationById(id: string, userId: string) {

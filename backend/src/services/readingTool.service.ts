@@ -119,6 +119,11 @@ const RespondResponseSchema = z.object({
   }),
 });
 
+const RegenerateResponseSchema = z.object({ text: z.string() });
+
+// The category system prompts instruct the model to always output followUpPrompts.
+// This suffix overrides that instruction for regen calls so the schema and prompt agree.
+const REGEN_SYSTEM_PROMPT_SUFFIX = `\n\nIMPORTANTE: Questa è una rigenerazione. Restituisci SOLO il campo "text" nel JSON — NON includere "followUpPrompts".`;
 
 function buildRegenerationNote(options: RespondOptions): string {
   if (!options.previousAnswer) return "";
@@ -299,6 +304,40 @@ export const readingToolService = {
     const systemPrompt =
       getSystemPromptByLabel(options.category, options.prompt) ?? respondResp_template_it;
 
+    const isRegeneration = Boolean(options.interactionId);
+
+    if (isRegeneration) {
+      const existing = await annotationRepository.findInteractionById(options.interactionId!);
+      const existingFollowUps = existing?.followUpPromptsIt ?? [];
+
+      const regenResult = await llmClient.generateStructured({
+        model: "gpt-4o-mini",
+        systemPrompt: systemPrompt + REGEN_SYSTEM_PROMPT_SUFFIX,
+        userPrompt: userMessage,
+        history,
+        schema: RegenerateResponseSchema,
+        schemaName: "regenerate_result",
+        temperature: 0.5,
+        maxTokens: RESPOND_MAX_TOKENS,
+      });
+
+      await conversationRepository.appendMessages(conversationId, [
+        { role: "user", content: userMessage },
+        { role: "assistant", content: regenResult.text },
+      ]);
+
+      await annotationRepository.updateInteraction(options.interactionId!, {
+        response: regenResult.text,
+      });
+
+      return {
+        conversationId,
+        interactionId: options.interactionId,
+        text: regenResult.text,
+        followUpPrompts: { it: existingFollowUps },
+      };
+    }
+
     const result = await llmClient.generateStructured({
       model: "gpt-4o-mini",
       systemPrompt,
@@ -316,13 +355,7 @@ export const readingToolService = {
     ]);
 
     let interactionId: string | undefined;
-    if (options.interactionId) {
-      await annotationRepository.updateInteraction(options.interactionId, {
-        response: result.text,
-        followUpPromptsIt: result.followUpPrompts.it,
-      });
-      interactionId = options.interactionId;
-    } else if (options.annotationId) {
+    if (options.annotationId) {
       const interaction = await annotationRepository.createInteraction({
         annotationId: options.annotationId,
         prompt: options.prompt,

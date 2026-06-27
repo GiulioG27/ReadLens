@@ -23,4 +23,8 @@ export const annotationService = {
   async deleteInteraction(id: string, userId: string) {
     return annotationRepository.deleteInteractionById(id, userId);
   },
+
+  async updateInteractionSavedStatus(id: string, userId: string, savedToNote: boolean) {
+    return annotationRepository.updateInteractionSavedStatus(id, userId, savedToNote);
+  },
 };

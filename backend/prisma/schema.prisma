@@ -59,6 +59,7 @@ model Interaction {
   response          String
   category          String     @default("")
   followUpPromptsIt String[]   @default([])
+  savedToNote       Boolean    @default(false)
   createdAt         DateTime   @default(now())
 }
 

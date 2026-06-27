@@ -23,6 +23,7 @@ export default function LevelTwoPanel({
   initialClassification,
   logEvent,
   documentId,
+  onToggleSave,
 }: {
   selection: TextSelection;
   annotationId?: string;
@@ -31,6 +32,7 @@ export default function LevelTwoPanel({
   initialClassification?: StoredClassification | null;
   logEvent: LogEvent;
   documentId?: string;
+  onToggleSave: (interactionId: string, savedToNote: boolean) => Promise<void>;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -61,11 +63,6 @@ export default function LevelTwoPanel({
 
   useClickOutside(panelRef, onClose);
 
-  const hasAnswerForCurrentCategory =
-    respond.result !== null && activeCategory === respond.respondCategory;
-
-  const showSuggestedPrompts = !respond.submittedPrompt || !hasAnswerForCurrentCategory;
-
   const handlePromptSubmit = (promptText: string, promptType: PromptType) => {
     if (!activeCategory) return;
     customQ.close();
@@ -83,8 +80,8 @@ export default function LevelTwoPanel({
       className="w-full"
       data-tour="panel-intro"
       onMouseDown={(e) => {
-        // Prevent mousedown from collapsing the text selection; textarea is exempt so it can receive focus
-        if (!(e.target instanceof HTMLTextAreaElement)) e.preventDefault();
+        // Prevent mousedown from collapsing the text selection; inputs are exempt so they can receive focus
+        if (!(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLInputElement)) e.preventDefault();
       }}
       onMouseUp={(e) => e.stopPropagation()}
     >
@@ -116,14 +113,13 @@ export default function LevelTwoPanel({
                 respond={respond}
                 customQ={customQ}
                 suggestedPrompts={result.prompts["it"]?.[activeCategory] ?? []}
-                showSuggestedPrompts={showSuggestedPrompts}
-                hasAnswerForCurrentCategory={hasAnswerForCurrentCategory}
                 inputRef={inputRef}
                 onPromptSubmit={handlePromptSubmit}
                 pastInteractions={respond.pastInteractions}
                 logEvent={logEvent}
                 annotationId={annotationId}
                 documentId={documentId}
+                onToggleSave={onToggleSave}
               />
             </>
           )}

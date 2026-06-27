@@ -305,9 +305,9 @@ export function useGuidedTour({ enabled, logEvent }: UseGuidedTourArgs): UseGuid
     () => ({
       continuous: true,
       onEvent,
-      // skipScroll: the app already scrolls panels/notes into view itself (usePanelScroll);
-      // Joyride's own scroll-to-target fights that and yanks the page so the target sits
-      // at the very top of the viewport, hiding everything above it.
+      // skipScroll: the app already scrolls the level-two panel into view itself
+      // (usePanelScroll); Joyride's own scroll-to-target fights that and yanks the page
+      // so the target sits at the very top of the viewport, hiding everything above it.
       // overlayClickAction: false — an accidental click on the dimmed backdrop must not
       // do anything. The default ('close') leaves Joyride in a closed-but-mounted state
       // where the tooltip/spotlight vanish but the full-page dimming overlay stays up

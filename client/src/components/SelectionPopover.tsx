@@ -88,9 +88,13 @@ export default function SelectionPopover({
   useEffect(() => {
     setShowLongSelectionToast(isLongSelection);
     if (isLongSelection && selection) {
-      logEvent("long_selection_warning_shown", { length: selection.selectedText.length }, documentId);
+      logEvent(
+        "long_selection_warning_shown",
+        { length: selection.selectedText.length },
+        documentId,
+      );
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection, isLongSelection]);
 
   // Dismiss as soon as the user does anything else, rather than on a timer.
@@ -98,7 +102,11 @@ export default function SelectionPopover({
     if (!showLongSelectionToast) return;
     const dismiss = () => {
       setShowLongSelectionToast(false);
-      logEvent("long_selection_warning_dismissed", { method: "auto" }, documentId);
+      logEvent(
+        "long_selection_warning_dismissed",
+        { method: "auto" },
+        documentId,
+      );
     };
     document.addEventListener("mousedown", dismiss);
     document.addEventListener("keydown", dismiss);
@@ -108,7 +116,7 @@ export default function SelectionPopover({
       document.removeEventListener("keydown", dismiss);
       window.removeEventListener("scroll", dismiss);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLongSelectionToast]);
 
   useEffect(() => {
@@ -165,15 +173,19 @@ export default function SelectionPopover({
           className="pointer-events-auto flex w-56 items-start gap-1.5 rounded-md bg-gray-800 px-2 py-1.5 font-sans text-xs text-gray-100 shadow-md"
         >
           <p className="flex-1 leading-snug">
-            Selezioni brevi aiutano a imparare meglio: tradurre frasi intere
-            può rallentare l'apprendimento della lingua nel tempo.
+            Selezioni brevi aiutano a imparare meglio: tradurre frasi intere può
+            rallentare l'apprendimento della lingua nel tempo.
           </p>
           <button
             type="button"
             aria-label="Chiudi avviso"
             onClick={() => {
               setShowLongSelectionToast(false);
-              logEvent("long_selection_warning_dismissed", { method: "close_button" }, documentId);
+              logEvent(
+                "long_selection_warning_dismissed",
+                { method: "close_button" },
+                documentId,
+              );
             }}
             className="shrink-0 text-gray-400 hover:text-white"
           >
@@ -192,24 +204,26 @@ export default function SelectionPopover({
             {loading ? (
               <Skeleton height={14} width={skeletonWidth} />
             ) : (
-              <p className="font-serif text-base leading-[1.8] text-gray-700 pr-7">
-                {error ? errorMessage : (responses?.it ?? "")}
-              </p>
+              <div>
+                <p className="font-serif text-base leading-[1.8] text-gray-700 pr-6">
+                  {error ? errorMessage : (responses?.it ?? "")}
+                </p>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        data-tour="popover-expand"
+                        className="absolute bottom-0.5 right-1 h-6 w-6 text-gray-400 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                        onClick={onExpand}
+                      />
+                    }
+                  >
+                    ⤢
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Approfondisci</TooltipContent>
+                </Tooltip>
+              </div>
             )}
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <button
-                    data-tour="popover-expand"
-                    className="absolute bottom-0 right-1 h-6 w-6 text-gray-400 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-                    onClick={onExpand}
-                  />
-                }
-              >
-                ⤢
-              </TooltipTrigger>
-              <TooltipContent side="right">Approfondisci</TooltipContent>
-            </Tooltip>
           </CardContent>
         </Card>
       </div>

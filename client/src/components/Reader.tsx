@@ -1,14 +1,15 @@
 import { useCallback, useMemo, useRef, useState, useEffect } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Settings } from "lucide-react";
 import { Joyride } from "react-joyride";
 import { useTextSelection } from "../hooks/useTextSelection";
 import { useAnnotations } from "../hooks/useAnnotations";
-import { useReaderState } from "../hooks/useReaderState";
+import { useReaderState, type ActiveAnnotation } from "../hooks/useReaderState";
+import { useKeepNoteVisible } from "../hooks/useKeepNoteVisible";
 import { useGuidedTour } from "../hooks/useGuidedTour";
 import SelectionPopover from "./SelectionPopover";
 import InlinePanel from "./LevelTwoPanel/InlinePanel";
-import AnnotationNote from "./AnnotationNote";
+import AnnotationNote, { MIN_NOTE_HEIGHT } from "./AnnotationNote";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -19,12 +20,15 @@ import type { AnnotationData, TextDocument } from "../types";
 import type { LogEvent } from "../hooks/useAnalytics";
 export type { TextDocument };
 
+// `text` is a darkened shade of the same hue, picked to clear WCAG AA
+// (>=4.5:1 contrast on white) for use as a font color — the pastel `bg`/
+// `active` shades are only legible as backgrounds, not as text.
 const ANNOTATION_COLORS = [
-  { label: "Giallo", bg: "#fef9c3", active: "#fef08a", multiBg: "#fde047", multiActive: "#facc15" },
-  { label: "Verde", bg: "#dcfce7", active: "#bbf7d0", multiBg: "#86efac", multiActive: "#4ade80" },
-  { label: "Azzurro", bg: "#e0f2fe", active: "#bae6fd", multiBg: "#7dd3fc", multiActive: "#38bdf8" },
-  { label: "Rosa", bg: "#fce7f3", active: "#fbcfe8", multiBg: "#f9a8d4", multiActive: "#f472b6" },
-  { label: "Viola", bg: "#f3e8ff", active: "#e9d5ff", multiBg: "#d8b4fe", multiActive: "#c084fc" },
+  { label: "Giallo", bg: "#fef9c3", active: "#fef08a", multiBg: "#fde047", multiActive: "#facc15", text: "#a16207" },
+  { label: "Verde", bg: "#dcfce7", active: "#bbf7d0", multiBg: "#86efac", multiActive: "#4ade80", text: "#15803d" },
+  { label: "Azzurro", bg: "#e0f2fe", active: "#bae6fd", multiBg: "#7dd3fc", multiActive: "#38bdf8", text: "#0369a1" },
+  { label: "Rosa", bg: "#fce7f3", active: "#fbcfe8", multiBg: "#f9a8d4", multiActive: "#f472b6", text: "#be185d" },
+  { label: "Viola", bg: "#f3e8ff", active: "#e9d5ff", multiBg: "#d8b4fe", multiActive: "#c084fc", text: "#7e22ce" },
 ];
 
 const PARA_CLASS =
@@ -98,7 +102,17 @@ function renderAnnotatedText(
       <span
         key={`${covering.map((a) => a.id).join("-")}-${segStart}`}
         data-annotation-id={covering.map((a) => a.id).join(" ")}
-        className="cursor-pointer [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+        role="button"
+        tabIndex={0}
+        aria-label={
+          isMulti
+            ? `Annotazioni salvate (${covering.length}). Premi Invio per aprire.`
+            : "Annotazione salvata. Premi Invio per aprire."
+        }
+        // Underline is the affordance that survives color: it's the cue that a
+        // highlighted span is interactive even for users who can't distinguish the
+        // background tint (low contrast, color-blindness) from the page background.
+        className="cursor-pointer underline decoration-dotted decoration-2 underline-offset-[3px] decoration-gray-500/60 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1 [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
         style={{
           backgroundColor: isHovered
             ? isMulti
@@ -110,10 +124,18 @@ function renderAnnotatedText(
         }}
         onMouseEnter={() => onHoverChange(covering[0].id)}
         onMouseLeave={() => onHoverChange(null)}
+        onFocus={() => onHoverChange(covering[0].id)}
+        onBlur={() => onHoverChange(null)}
         onClick={(e) => {
           // The clicked span is about to be replaced by the "active" highlight markup,
           // which has no onMouseLeave handler, so the hover state would otherwise be
           // stuck on until a later, unrelated hover+leave cycle clears it.
+          onHoverChange(null);
+          onClick(covering, e.currentTarget.getBoundingClientRect());
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
           onHoverChange(null);
           onClick(covering, e.currentTarget.getBoundingClientRect());
         }}
@@ -251,9 +273,7 @@ function renderActiveAnnotationParagraph(
         data-annotation-id={covering.map((a) => a.id).join(" ")}
         className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
         style={{
-          backgroundColor: isMulti
-            ? "var(--ann-multi-active)"
-            : "var(--ann-active)",
+          backgroundColor: "var(--ann-open-single)",
         }}
       >
         {para.content.slice(segStart, segEnd)}
@@ -374,6 +394,94 @@ function SplitParagraph({
   );
 }
 
+const GROUP_GAP = 12; // matches gap-3
+
+function GroupNoteContainer({
+  activeAnnotation,
+  annotations,
+  headerRef,
+  setActiveAnnotation,
+  removeAnnotation,
+  updateInteractionSaved,
+  handleExploreMore,
+  logEvent,
+  documentId,
+}: {
+  activeAnnotation: ActiveAnnotation;
+  annotations: AnnotationData[];
+  headerRef: RefObject<HTMLElement | null>;
+  setActiveAnnotation: (update: (prev: ActiveAnnotation | null) => ActiveAnnotation | null) => void;
+  removeAnnotation: (id: string) => Promise<void>;
+  updateInteractionSaved: (annotationId: string, interactionId: string, savedToNote: boolean) => Promise<void>;
+  handleExploreMore: (ann: AnnotationData) => void;
+  logEvent: LogEvent;
+  documentId?: string;
+}) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const n = activeAnnotation.annotations.length;
+  const minGroupHeight = n * MIN_NOTE_HEIGHT + (n - 1) * GROUP_GAP;
+
+  const { shiftY, maxHeight } = useKeepNoteVisible(
+    groupRef,
+    groupRef,
+    null,
+    minGroupHeight,
+    headerRef,
+    activeAnnotation.selectionLineHeight,
+  );
+
+  // Distribute available height equally among notes when the group is
+  // height-constrained (i.e. too tall for the viewport even when shifted up).
+  const noteMaxHeight =
+    maxHeight !== undefined
+      ? Math.max(
+          Math.floor((maxHeight - (n - 1) * GROUP_GAP) / n),
+          MIN_NOTE_HEIGHT,
+        )
+      : undefined;
+
+  return (
+    <div
+      ref={groupRef}
+      className="absolute z-10 w-full flex flex-col gap-3"
+      style={{
+        top: activeAnnotation.cardTop,
+        transform: shiftY ? `translateY(${-shiftY}px)` : undefined,
+      }}
+    >
+      {activeAnnotation.annotations.map((ann) => (
+        <AnnotationNote
+          key={ann.id}
+          annotation={annotations.find((a) => a.id === ann.id) ?? ann}
+          onClose={() =>
+            setActiveAnnotation((prev) => {
+              if (!prev) return null;
+              const remaining = prev.annotations.filter((a) => a.id !== ann.id);
+              return remaining.length > 0 ? { ...prev, annotations: remaining } : null;
+            })
+          }
+          onDeleteAnnotation={() => {
+            removeAnnotation(ann.id).catch(console.error);
+            setActiveAnnotation((prev) => {
+              if (!prev) return null;
+              const remaining = prev.annotations.filter((a) => a.id !== ann.id);
+              return remaining.length > 0 ? { ...prev, annotations: remaining } : null;
+            });
+          }}
+          onDeleteInteraction={(interactionId) =>
+            updateInteractionSaved(ann.id, interactionId, false).catch(console.error)
+          }
+          onExploreMore={() => handleExploreMore(ann)}
+          logEvent={logEvent}
+          documentId={documentId}
+          disablePositioning
+          externalMaxHeight={noteMaxHeight}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function Reader({
   doc,
   userId,
@@ -391,6 +499,7 @@ export default function Reader({
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hoveredAnnotationId, setHoveredAnnotationId] = useState<
     string | null
@@ -423,6 +532,7 @@ export default function Reader({
     refetch,
     removeAnnotation,
     removeInteraction,
+    updateInteractionSaved,
   } = useAnnotations(userId ?? "", documentId, logEvent);
 
   const {
@@ -503,6 +613,13 @@ export default function Reader({
       // this check, clicking them registers as an "outside click" and closes
       // the note out from under the tour.
       if (target.closest("#react-joyride-portal")) return;
+      // Clicking another annotated word is handled by that span's own click
+      // handler, which replaces activeAnnotation with the new word's note.
+      // Closing here first would re-render the paragraph (e.g. dropping the
+      // "active" highlight styling) before the click event fires, which can
+      // detach the original target from the DOM and swallow the click —
+      // leaving the note closed instead of substituted.
+      if (target.closest("[data-annotation-id]")) return;
       setActiveAnnotation(null);
     }
     document.addEventListener("mousedown", onMouseDown);
@@ -518,6 +635,9 @@ export default function Reader({
           "--ann-active": annColor.active,
           "--ann-bg-multi": annColor.multiBg,
           "--ann-multi-active": annColor.multiActive,
+          "--ann-open-single": annColor.multiActive,
+          "--ann-open-multi": annColor.active,
+          "--ann-text": annColor.text,
         } as React.CSSProperties
       }
     >
@@ -539,7 +659,10 @@ export default function Reader({
         logEvent={tourAwareLogEvent}
         documentId={documentId}
       />
-      <header className="fixed top-0 left-0 right-0 z-30 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between gap-4">
+      <header
+        ref={headerRef}
+        className="fixed top-0 left-0 right-0 z-30 bg-[#faf9f6] border-b border-gray-200 px-6 py-3 flex items-center justify-between gap-4"
+      >
         {onBack ? (
           <button
             onClick={onBack}
@@ -553,47 +676,49 @@ export default function Reader({
           </span>
         )}
 
-        <div className="relative shrink-0" ref={settingsRef}>
-          <button
-            onClick={() => setSettingsOpen((v) => !v)}
-            className="p-1.5 text-gray-400 hover:text-gray-700 transition-colors rounded"
-            aria-label="Colore annotazioni"
-          >
-            <Settings size={15} />
-          </button>
-          {settingsOpen && (
-            <div className="absolute right-0 top-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg p-3 flex flex-col gap-2 z-20">
-              <span className="text-[0.7rem] text-gray-400 font-sans uppercase tracking-wide">
-                Colore annotazioni
-              </span>
-              <div className="flex gap-2">
-                {ANNOTATION_COLORS.map((color) => (
-                  <Tooltip key={color.bg}>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          onClick={() => {
-                            setAnnColor(color);
-                            localStorage.setItem("annotationColor", color.bg);
-                            setSettingsOpen(false);
-                          }}
-                          className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
-                          style={{
-                            backgroundColor: color.active,
-                            borderColor:
-                              annColor.bg === color.bg
-                                ? "#6b7280"
-                                : "transparent",
-                          }}
-                        />
-                      }
-                    />
-                    <TooltipContent>{color.label}</TooltipContent>
-                  </Tooltip>
-                ))}
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="relative shrink-0" ref={settingsRef}>
+            <button
+              onClick={() => setSettingsOpen((v) => !v)}
+              className="p-1.5 text-gray-400 hover:text-gray-700 transition-colors rounded"
+              aria-label="Colore annotazioni"
+            >
+              <Settings size={15} />
+            </button>
+            {settingsOpen && (
+              <div className="absolute right-0 top-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg p-3 flex flex-col gap-2 z-20">
+                <span className="text-[0.7rem] text-gray-400 font-sans uppercase tracking-wide">
+                  Colore annotazioni
+                </span>
+                <div className="flex gap-2">
+                  {ANNOTATION_COLORS.map((color) => (
+                    <Tooltip key={color.bg}>
+                      <TooltipTrigger
+                        render={
+                          <button
+                            onClick={() => {
+                              setAnnColor(color);
+                              localStorage.setItem("annotationColor", color.bg);
+                              setSettingsOpen(false);
+                            }}
+                            className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
+                            style={{
+                              backgroundColor: color.active,
+                              borderColor:
+                                annColor.bg === color.bg
+                                  ? "#6b7280"
+                                  : "transparent",
+                            }}
+                          />
+                        }
+                      />
+                      <TooltipContent>{color.label}</TooltipContent>
+                    </Tooltip>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </header>
 
@@ -639,6 +764,13 @@ export default function Reader({
                         }
                         logEvent={tourAwareLogEvent}
                         documentId={documentId}
+                        onToggleSave={(interactionId, savedToNote) =>
+                          updateInteractionSaved(
+                            expandedState.annotationId ?? "",
+                            interactionId,
+                            savedToNote,
+                          )
+                        }
                       />
                     }
                   />
@@ -713,50 +845,64 @@ export default function Reader({
 
         {activeAnnotation && (
           <div className="relative [grid-column:3] [grid-row:1]">
-            <div
-              className="absolute z-10 w-full flex flex-col gap-3"
-              style={{ top: activeAnnotation.cardTop }}
-            >
-              {activeAnnotation.annotations.map((ann) => (
-                <AnnotationNote
-                  key={ann.id}
-                  annotation={
-                    annotations.find((a) => a.id === ann.id) ?? ann
-                  }
-                  onClose={() =>
-                    setActiveAnnotation((prev) => {
-                      if (!prev) return null;
-                      const remaining = prev.annotations.filter(
-                        (a) => a.id !== ann.id,
-                      );
-                      return remaining.length > 0
-                        ? { ...prev, annotations: remaining }
-                        : null;
-                    })
-                  }
-                  onDeleteAnnotation={() => {
-                    removeAnnotation(ann.id).catch(console.error);
-                    setActiveAnnotation((prev) => {
-                      if (!prev) return null;
-                      const remaining = prev.annotations.filter(
-                        (a) => a.id !== ann.id,
-                      );
-                      return remaining.length > 0
-                        ? { ...prev, annotations: remaining }
-                        : null;
-                    });
-                  }}
-                  onDeleteInteraction={(interactionId) =>
-                    removeInteraction(ann.id, interactionId).catch(
-                      console.error,
-                    )
-                  }
-                  onExploreMore={() => handleExploreMore(ann)}
-                  logEvent={tourAwareLogEvent}
-                  documentId={documentId}
-                />
-              ))}
-            </div>
+            {activeAnnotation.annotations.length > 1 ? (
+              <GroupNoteContainer
+                activeAnnotation={activeAnnotation}
+                annotations={annotations}
+                headerRef={headerRef}
+                setActiveAnnotation={setActiveAnnotation}
+                removeAnnotation={removeAnnotation}
+                updateInteractionSaved={updateInteractionSaved}
+                handleExploreMore={handleExploreMore}
+                logEvent={tourAwareLogEvent}
+                documentId={documentId}
+              />
+            ) : (
+              <div
+                className="absolute z-10 w-full"
+                style={{ top: activeAnnotation.cardTop }}
+              >
+                {activeAnnotation.annotations.map((ann) => (
+                  <AnnotationNote
+                    key={ann.id}
+                    annotation={annotations.find((a) => a.id === ann.id) ?? ann}
+                    onClose={() =>
+                      setActiveAnnotation((prev) => {
+                        if (!prev) return null;
+                        const remaining = prev.annotations.filter(
+                          (a) => a.id !== ann.id,
+                        );
+                        return remaining.length > 0
+                          ? { ...prev, annotations: remaining }
+                          : null;
+                      })
+                    }
+                    onDeleteAnnotation={() => {
+                      removeAnnotation(ann.id).catch(console.error);
+                      setActiveAnnotation((prev) => {
+                        if (!prev) return null;
+                        const remaining = prev.annotations.filter(
+                          (a) => a.id !== ann.id,
+                        );
+                        return remaining.length > 0
+                          ? { ...prev, annotations: remaining }
+                          : null;
+                      });
+                    }}
+                    onDeleteInteraction={(interactionId) =>
+                      updateInteractionSaved(ann.id, interactionId, false).catch(
+                        console.error,
+                      )
+                    }
+                    onExploreMore={() => handleExploreMore(ann)}
+                    logEvent={tourAwareLogEvent}
+                    documentId={documentId}
+                    topBoundaryRef={headerRef}
+                    selectionLineHeight={activeAnnotation.selectionLineHeight}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useTabScroller } from "../../hooks/useTabScroller";
+import { useTabScroller } from "./useTabScroller";
 
 function truncatePrompt(text: string, max = 22) {
   return text.length > max ? text.slice(0, max) + "…" : text;

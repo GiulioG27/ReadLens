@@ -10,6 +10,7 @@ import {
   getAnnotationsHandler,
   deleteAnnotationHandler,
   deleteInteractionHandler,
+  updateInteractionSavedStatusHandler,
 } from "./controllers/readingTool.controller";
 import {
   createDocumentHandler,
@@ -52,6 +53,7 @@ router.post("/api/annotations", requireAuth, createAnnotationHandler);
 router.get("/api/annotations", requireAuth, getAnnotationsHandler);
 router.delete("/api/annotations/:id", requireAuth, deleteAnnotationHandler);
 router.delete("/api/interactions/:id", requireAuth, deleteInteractionHandler);
+router.patch("/api/interactions/:id/saved", requireAuth, updateInteractionSavedStatusHandler);
 
 // participantCode -> userId, looked up against rows provisioned ahead of time (no self-enrollment)
 router.post("/api/participants/login", loginLimiter, loginHandler);

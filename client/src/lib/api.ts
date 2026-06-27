@@ -62,3 +62,14 @@ export async function apiDelete(path: string): Promise<void> {
   const res = await fetch(path, { method: "DELETE", credentials: "include" });
   if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
 }
+
+export async function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new ApiError(res.status, `API error ${res.status}: ${path}`);
+  return res.json() as Promise<T>;
+}

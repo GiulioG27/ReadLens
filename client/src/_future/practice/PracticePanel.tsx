@@ -7,7 +7,7 @@ import { onActivationKey } from "../../lib/a11y";
 import PromptBadgeList from "../../components/LevelTwoPanel/PromptBadgeList";
 import CustomQuestionInput from "../../components/LevelTwoPanel/CustomQuestionInput";
 import { ErrorText, MarkdownText } from "../../components/LevelTwoPanel/shared";
-import TabBar from "../../components/LevelTwoPanel/TabBar";
+import TabBar from "./TabBar";
 
 const MIN_ANSWER_LENGTH = 3;
 

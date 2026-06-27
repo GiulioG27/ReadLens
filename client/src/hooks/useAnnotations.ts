@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiGet, apiDelete } from "../lib/api";
+import { apiGet, apiDelete, apiPatch } from "../lib/api";
 import type { AnnotationData } from "../types";
 import type { LogEvent } from "./useAnalytics";
 
@@ -65,5 +65,24 @@ export function useAnnotations(
     [documentId, logEvent],
   );
 
-  return { annotations, addAnnotation, refetch, removeAnnotation, removeInteraction };
+  const updateInteractionSaved = useCallback(
+    async (annotationId: string, interactionId: string, savedToNote: boolean) => {
+      await apiPatch(`/api/interactions/${encodeURIComponent(interactionId)}/saved`, { savedToNote });
+      setAnnotations((prev) =>
+        prev.map((a) =>
+          a.id !== annotationId
+            ? a
+            : {
+                ...a,
+                interactions: a.interactions?.map((i) =>
+                  i.id !== interactionId ? i : { ...i, savedToNote },
+                ),
+              },
+        ),
+      );
+    },
+    [],
+  );
+
+  return { annotations, addAnnotation, refetch, removeAnnotation, removeInteraction, updateInteractionSaved };
 }

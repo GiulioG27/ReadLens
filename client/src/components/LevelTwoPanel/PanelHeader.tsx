@@ -3,7 +3,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { ClassifyApiResponse } from "../../hooks/useClassification";
 import CategoryDropdown from "./CategoryDropdown";
 
@@ -33,17 +33,6 @@ export default function PanelHeader({
         />
       </div>
       <div className="flex items-center gap-1">
-        <Tooltip>
-          <TooltipTrigger
-            render={<span className="flex items-center gap-1 cursor-default" />}
-          >
-            <Sparkles size={13} className="text-violet-400 shrink-0" />
-            <span className="font-sans text-[11px] text-violet-400 select-none">
-              AI
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>Risposte generate da AI</TooltipContent>
-        </Tooltip>
         <Tooltip>
           <TooltipTrigger
             render={

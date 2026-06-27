@@ -19,6 +19,7 @@ export type ExpandedState = {
 export type ActiveAnnotation = {
   annotations: AnnotationData[]; // sorted ascending by startOffset
   cardTop: number;
+  selectionLineHeight: number;
 };
 
 // Maps a character offset within paraEl's text content to the (Text node, offset) pair
@@ -232,9 +233,11 @@ export function useReaderState({
     return (annotation.interactions ?? [])
       .map((i) => ({
         prompt: i.prompt,
+        interactionId: i.id,
+        savedToNote: i.savedToNote,
         result: {
           conversationId: undefined,
-          interactionId: undefined,
+          interactionId: i.id,
           text: i.response,
           followUpPrompts: { it: i.followUpPromptsIt },
         },
@@ -335,7 +338,9 @@ export function useReaderState({
     const cardTop = articleRect
       ? targetRect.top - articleRect.top
       : targetRect.top;
-    setActiveAnnotation({ annotations: sorted, cardTop });
+    const firstLineRect = firstSpan?.getClientRects()[0];
+    const selectionLineHeight = firstLineRect?.height ?? targetRect.height;
+    setActiveAnnotation({ annotations: sorted, cardTop, selectionLineHeight });
   }
 
   // Uses index explicitly because look-ahead to paraData[i+1] is needed

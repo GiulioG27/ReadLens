@@ -11,6 +11,9 @@ export function useClickOutside(
     const onMouseDown = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest("[data-language-switch]")) return;
       if ((e.target as HTMLElement).closest("[data-selection-toast]")) return;
+      // Dev-only panel-mode toggle in the header is outside the panel ref by
+      // design — switching modes must not also close the panel being compared.
+      if ((e.target as HTMLElement).closest("[data-panel-mode-toggle]")) return;
       // react-joyride renders its tooltip/buttons in a portal attached to document.body,
       // outside any ref this hook could match — without this, clicking "Avanti"/"Indietro"
       // registers as an outside click and closes whatever panel the tour is pointing at.
