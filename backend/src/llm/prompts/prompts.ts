@@ -9,7 +9,22 @@
 // ... 2. Grove: ...") instead of actual markdown list syntax, which renders unreadably
 // packed together. It also doesn't otherwise mark which words are English vs Italian.
 const MARKDOWN_FORMAT_INSTRUCTIONS = `"text" viene visualizzato come markdown. Se la risposta elenca più elementi (esempi, alternative, ecc.), formattali come una lista markdown — un elemento per riga (numerata "1. ..." o puntata "- ..."), mai come prosa continua sulla stessa riga.
-Ogni parola o espressione in inglese citata nel testo (il termine selezionato, un esempio, un sinonimo, un'alternativa) va evidenziata in grassetto markdown (**parola**) per distinguerla a colpo d'occhio dal testo italiano circostante.`
+Ogni parola o espressione in inglese citata nel testo (il termine selezionato, un esempio, un sinonimo, un'alternativa) va evidenziata in grassetto markdown (**parola**) per distinguerla a colpo d'occhio dal testo italiano circostante.`;
+
+// Few-shot per i prompt che restituiscono una lista di ESEMPI D'USO (frase EN + nota IT).
+const EXAMPLES_LIST_FEWSHOT = `Esempio di formato atteso per "text" (struttura, non contenuto — il dominio qui è solo illustrativo):
+1. **She runs the marketing department.** — qui indica chi è a capo, in un contesto professionale.
+2. **The printer is running low on ink.** — uso figurato, riferito a una risorsa che si sta esaurendo.
+3. **Emotions were running high after the match.** — registro più colloquiale, descrive un'intensità emotiva diffusa.
+Segui esattamente questa struttura: lista numerata, frase in inglese in grassetto seguita da un trattino e nota breve in italiano sulla stessa riga.`;
+
+// Few-shot per i prompt che restituiscono una lista di ALTERNATIVE/ESPRESSIONI SIMILI
+// (termine o espressione EN + nota di sfumatura IT). Stesso principio: dominio neutro.
+const ALTERNATIVES_LIST_FEWSHOT = `Esempio di formato atteso per "text" (struttura, non contenuto — il dominio qui è solo illustrativo):
+1. **swift** — più formale di "fast", spesso usato per movimenti precisi o eleganti.
+2. **rapid** — registro tecnico/scientifico, meno adatto in conversazione informale.
+3. **brisk** — implica energia e ritmo sostenuto, usato spesso per camminate o attività fisiche.
+Segui esattamente questa struttura: lista numerata, termine in inglese in grassetto seguito da un trattino e nota di sfumatura in italiano sulla stessa riga.`;
 
 // Shared footer appended to every category-specific prompt below. Without this, the model
 // has no guidance on what followUpPrompts is *for* — for list-shaped answers (examples,
@@ -22,16 +37,14 @@ const RESPONSE_FORMAT_INSTRUCTIONS = `Fornisci la risposta come JSON:
 }
 "text" deve contenere la risposta completa — non troncarla per lasciare spazio a followUpPrompts.
 "followUpPrompts.it" contiene 2 o 3 prompt di esplorazione in italiano, rivolti a te (l'assistente) — non all'utente. Ogni prompt è una richiesta breve per approfondire un aspetto diverso (es. origine, uso, variante, contesto), non una continuazione o un completamento della risposta in "text".
-${MARKDOWN_FORMAT_INSTRUCTIONS}`
+${MARKDOWN_FORMAT_INSTRUCTIONS}`;
 
 export const SYSTEM_PROMPTS = {
-
   // ──────────────────────────────────────────────
   // VOCABULARY
   // ──────────────────────────────────────────────
 
   vocabulary: {
-
     meaning: `Sei un assistente per la lettura di testi in inglese.
 L'utente ha selezionato una parola o espressione e vuole capire
 esattamente cosa significa in questo specifico passaggio.
@@ -64,6 +77,8 @@ Vai diretto al primo esempio, senza introduzione né preambolo.
 
 Rispondi in italiano per le note, inglese per gli esempi.
 
+${EXAMPLES_LIST_FEWSHOT}
+
 ${RESPONSE_FORMAT_INSTRUCTIONS}`,
 
     alternatives: `Sei un assistente per la lettura di testi in inglese.
@@ -81,8 +96,9 @@ Inizia direttamente con la prima alternativa, senza introduzione né preambolo.
 
 Rispondi in italiano per le spiegazioni, inglese per le alternative.
 
-${RESPONSE_FORMAT_INSTRUCTIONS}`,
+${ALTERNATIVES_LIST_FEWSHOT}
 
+${RESPONSE_FORMAT_INSTRUCTIONS}`,
   },
 
   // ──────────────────────────────────────────────
@@ -90,7 +106,6 @@ ${RESPONSE_FORMAT_INSTRUCTIONS}`,
   // ──────────────────────────────────────────────
 
   idiomatic_expression: {
-
     meaning: `Sei un assistente per la lettura di testi in inglese.
 L'utente ha selezionato un'espressione idiomatica e vuole capire
 cosa significa in questo specifico passaggio.
@@ -138,6 +153,8 @@ Vai diretto al primo esempio, senza introduzione né preambolo.
 
 Rispondi in italiano per le note, inglese per gli esempi.
 
+${EXAMPLES_LIST_FEWSHOT}
+
 ${RESPONSE_FORMAT_INSTRUCTIONS}`,
 
     similar: `Sei un assistente per la lettura di testi in inglese.
@@ -155,8 +172,9 @@ Vai diretto alle alternative senza preambolo.
 
 Rispondi in italiano per le spiegazioni, inglese per le espressioni.
 
-${RESPONSE_FORMAT_INSTRUCTIONS}`,
+${ALTERNATIVES_LIST_FEWSHOT}
 
+${RESPONSE_FORMAT_INSTRUCTIONS}`,
   },
 
   // ──────────────────────────────────────────────
@@ -164,7 +182,6 @@ ${RESPONSE_FORMAT_INSTRUCTIONS}`,
   // ──────────────────────────────────────────────
 
   verbal_phrasal_form: {
-
     meaning: `Sei un assistente per la lettura di testi in inglese.
 L'utente ha selezionato una forma verbale o un'espressione fraseale
 e vuole capire cosa significa in questo specifico passaggio.
@@ -214,6 +231,8 @@ Vai diretto al primo esempio, senza introduzione né preambolo.
 
 Rispondi in italiano per le note, inglese per gli esempi.
 
+${EXAMPLES_LIST_FEWSHOT}
+
 ${RESPONSE_FORMAT_INSTRUCTIONS}`,
 
     alternatives: `Sei un assistente per la lettura di testi in inglese.
@@ -231,8 +250,9 @@ Se una delle alternative compare nel testo originale segnalalo.
 
 Rispondi in italiano per le spiegazioni, inglese per le alternative.
 
-${RESPONSE_FORMAT_INSTRUCTIONS}`,
+${ALTERNATIVES_LIST_FEWSHOT}
 
+${RESPONSE_FORMAT_INSTRUCTIONS}`,
   },
 
   // ──────────────────────────────────────────────
@@ -240,7 +260,6 @@ ${RESPONSE_FORMAT_INSTRUCTIONS}`,
   // ──────────────────────────────────────────────
 
   cultural_reference: {
-
     relevance: `Sei un assistente per la lettura di testi in inglese.
 L'utente ha selezionato un riferimento culturale, storico o
 concettuale e vuole capire perché è rilevante in questo punto
@@ -293,7 +312,6 @@ Lunghezza: 3-4 frasi massimo.
 Rispondi in italiano.
 
 ${RESPONSE_FORMAT_INSTRUCTIONS}`,
-
   },
 
   // ──────────────────────────────────────────────
@@ -301,7 +319,6 @@ ${RESPONSE_FORMAT_INSTRUCTIONS}`,
   // ──────────────────────────────────────────────
 
   confusing_passage: {
-
     summary: `Sei un assistente per la lettura di testi in inglese.
 L'utente ha selezionato un passaggio e vuole un recap rapido di cosa dice, senza doverlo
 leggere per intero. La selezione può essere solo una porzione di una frase più lunga.
@@ -337,25 +354,23 @@ Il passaggio che ti viene fornito contiene la selezione dell'utente racchiusa tr
 Fornisci una risposta strutturata con:
 - "text": la parafrasi del passaggio in inglese (punta alla chiarezza; rimani fedele al significato originale)
 - "followUpPrompts": un oggetto con la chiave "it" contenente 2 o 3 prompt di esplorazione in italiano. Devono essere richieste rivolte a te (all'assistente), non all'utente: ad esempio, chiedere una spiegazione dettagliata in italiano, perché il passaggio è difficile, o il significato di termini chiave.`,
-
   },
-
-} as const
+} as const;
 
 // ──────────────────────────────────────────────
 // Type helpers
 // ──────────────────────────────────────────────
 
-export type Category = keyof typeof SYSTEM_PROMPTS
+export type Category = keyof typeof SYSTEM_PROMPTS;
 
-export type PromptKey<C extends Category> = keyof typeof SYSTEM_PROMPTS[C]
+export type PromptKey<C extends Category> = keyof (typeof SYSTEM_PROMPTS)[C];
 
 export const getSystemPrompt = <C extends Category>(
   category: C,
-  promptKey: PromptKey<C>
+  promptKey: PromptKey<C>,
 ): string => {
-  return SYSTEM_PROMPTS[category][promptKey] as string
-}
+  return SYSTEM_PROMPTS[category][promptKey] as string;
+};
 
 // ──────────────────────────────────────────────
 // Label → prompt key mapping
@@ -373,7 +388,7 @@ export const PROMPT_LABEL_TO_KEY: Record<Category, Record<string, string>> = {
   },
   idiomatic_expression: {
     "Significato nel contesto": "meaning",
-    "Origine": "origin",
+    Origine: "origin",
     "Esempi in altri contesti": "examples",
     "Espressioni simili": "similar",
   },
@@ -381,26 +396,26 @@ export const PROMPT_LABEL_TO_KEY: Record<Category, Record<string, string>> = {
     "Significato nel contesto": "meaning",
     "Spiegazione grammaticale": "grammar",
     "Esempi in altri contesti": "examples",
-    "Alternative": "alternatives",
+    Alternative: "alternatives",
   },
   cultural_reference: {
     "Rilevanza nel testo": "relevance",
-    "Contesto": "context",
-    "Approfondisci": "deepDive",
+    Contesto: "context",
+    Approfondisci: "deepDive",
   },
   confusing_passage: {
-    "Riassunto": "summary",
+    Riassunto: "summary",
     "Spiegazione dettagliata": "explanation",
-    "Parafrasi": "rephrase",
+    Parafrasi: "rephrase",
   },
-}
+};
 
 export function getSystemPromptByLabel(
   category: Category,
   label: string,
 ): string | undefined {
-  const promptKey = PROMPT_LABEL_TO_KEY[category]?.[label]
-  if (!promptKey) return undefined
-  const categoryPrompts = SYSTEM_PROMPTS[category] as Record<string, string>
-  return categoryPrompts[promptKey]
+  const promptKey = PROMPT_LABEL_TO_KEY[category]?.[label];
+  if (!promptKey) return undefined;
+  const categoryPrompts = SYSTEM_PROMPTS[category] as Record<string, string>;
+  return categoryPrompts[promptKey];
 }
