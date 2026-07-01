@@ -443,7 +443,7 @@ function GroupNoteContainer({
   return (
     <div
       ref={groupRef}
-      className="absolute z-10 w-full flex flex-col gap-3"
+      className="absolute z-10 w-full max-w-[65ch] flex flex-col gap-3"
       style={{
         top: activeAnnotation.cardTop,
         transform: shiftY ? `translateY(${-shiftY}px)` : undefined,
@@ -859,7 +859,7 @@ export default function Reader({
               />
             ) : (
               <div
-                className="absolute z-10 w-full"
+                className="absolute z-10 w-full max-w-[65ch]"
                 style={{ top: activeAnnotation.cardTop }}
               >
                 {activeAnnotation.annotations.map((ann) => (
