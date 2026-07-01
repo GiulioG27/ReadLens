@@ -294,7 +294,22 @@ export const readingToolService = {
   },
 
   async respond(options: RespondOptions): Promise<RespondResult> {
-    const conversationId = options.conversationId ?? randomUUID();
+    const isRegeneration = Boolean(options.interactionId);
+    const existing = isRegeneration
+      ? await annotationRepository.findInteractionById(options.interactionId!)
+      : null;
+
+    const resolvedAnnotationId = options.annotationId ?? existing?.annotationId;
+    const annotation = resolvedAnnotationId
+      ? await annotationRepository.findById(resolvedAnnotationId)
+      : null;
+
+    const conversationId =
+      options.conversationId ?? annotation?.conversationId ?? randomUUID();
+    if (annotation && !annotation.conversationId) {
+      await annotationRepository.setConversationId(annotation.id, conversationId);
+    }
+
     const history = await conversationRepository.getHistory(conversationId);
     const isFirstMessage = history.length === 0;
 
@@ -304,10 +319,7 @@ export const readingToolService = {
     const systemPrompt =
       getSystemPromptByLabel(options.category, options.prompt) ?? respondResp_template_it;
 
-    const isRegeneration = Boolean(options.interactionId);
-
     if (isRegeneration) {
-      const existing = await annotationRepository.findInteractionById(options.interactionId!);
       const existingFollowUps = existing?.followUpPromptsIt ?? [];
 
       const regenResult = await llmClient.generateStructured({

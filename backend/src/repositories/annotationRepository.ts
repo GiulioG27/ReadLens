@@ -34,6 +34,18 @@ export const annotationRepository = {
     });
   },
 
+  async findById(id: string) {
+    return prisma.annotation.findUnique({ where: { id } });
+  },
+
+  async setConversationId(id: string, conversationId: string) {
+    // Guarded: only ever sets it once, never clobbers a thread already in progress.
+    await prisma.annotation.updateMany({
+      where: { id, conversationId: null },
+      data: { conversationId },
+    });
+  },
+
   async createInteraction(data: {
     annotationId: string;
     prompt: string;

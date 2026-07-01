@@ -48,6 +48,7 @@ model Annotation {
   category         String?
   rankedCategories Json?
   createdAt        DateTime      @default(now())
+  conversationId   String?
   interactions     Interaction[]
 }
 

@@ -211,7 +211,6 @@ export function useRespond(
 
     setFeedbackUIState("hidden");
     setIsRegenerating(true);
-    conversationIdRef.current = undefined;
     setLoading(true);
     setError(false);
     try {
