@@ -122,7 +122,7 @@ export function useRespond(
   const ratePositive = useCallback(() => {
     if (currentRating === "positive") {
       setCurrentRating(null);
-      setFeedbackUIState("hidden");
+      setFeedbackUIState("rating");
       return;
     }
     logEvent?.(
@@ -136,7 +136,7 @@ export function useRespond(
   const rateNegative = useCallback(() => {
     if (currentRating === "negative") {
       setCurrentRating(null);
-      setFeedbackUIState("hidden");
+      setFeedbackUIState("rating");
       return;
     }
     logEvent?.(
