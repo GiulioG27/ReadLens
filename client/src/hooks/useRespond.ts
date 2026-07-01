@@ -41,12 +41,15 @@ export interface UseRespondReturn extends RespondState {
   submit: (promptText: string, category: string) => Promise<void>;
   reset: () => void;
   regenerate: () => Promise<void>;
+  regeneratePast: (params: { interactionId: string; prompt: string; category: string; previousAnswer: string | null }) => Promise<void>;
   setRegenerateFeedback: (v: string) => void;
   submitFeedback: () => void;
   ratePositive: () => void;
   rateNegative: () => void;
   dismissFeedbackField: () => void;
   toggleCurrentSave: () => Promise<void>;
+  regeneratingPastId: string | null;
+  currentRating: "positive" | "negative" | null;
 }
 
 export function useRespond(
@@ -79,6 +82,8 @@ export function useRespond(
   const [currentSavedToNote, setCurrentSavedToNote] = useState<boolean>(
     initLast?.savedToNote ?? false,
   );
+  const [regeneratingPastId, setRegeneratingPastId] = useState<string | null>(null);
+  const [currentRating, setCurrentRating] = useState<"positive" | "negative" | null>(null);
   const conversationIdRef = useRef<string | undefined>(undefined);
   const interactionIdRef = useRef<string | undefined>(initLast?.interactionId);
 
@@ -94,6 +99,7 @@ export function useRespond(
     setIsRegenerating(false);
     setCurrentInteractionId(undefined);
     setCurrentSavedToNote(false);
+    setCurrentRating(null);
     conversationIdRef.current = undefined;
     interactionIdRef.current = undefined;
   }, []);
@@ -114,22 +120,67 @@ export function useRespond(
   }, [feedbackUIState]);
 
   const ratePositive = useCallback(() => {
+    if (currentRating === "positive") {
+      setCurrentRating(null);
+      setFeedbackUIState("hidden");
+      return;
+    }
     logEvent?.(
       "regenerate_rated",
       { interactionId: interactionIdRef.current, rating: "positive" },
       documentId,
     );
+    setCurrentRating("positive");
     setFeedbackUIState("thank-you");
-  }, [logEvent, documentId]);
+  }, [logEvent, documentId, currentRating]);
   const rateNegative = useCallback(() => {
+    if (currentRating === "negative") {
+      setCurrentRating(null);
+      setFeedbackUIState("hidden");
+      return;
+    }
     logEvent?.(
       "regenerate_rated",
       { interactionId: interactionIdRef.current, rating: "negative" },
       documentId,
     );
+    setCurrentRating("negative");
     setRegenerateFeedback("");
     setFeedbackUIState("input");
-  }, [logEvent, documentId]);
+  }, [logEvent, documentId, currentRating]);
+
+  const regeneratePast = useCallback(
+    async (params: { interactionId: string; prompt: string; category: string; previousAnswer: string | null }): Promise<void> => {
+      if (regeneratingPastId !== null) return;
+      const { interactionId, prompt, category, previousAnswer } = params;
+      setRegeneratingPastId(interactionId);
+      logEvent?.("regenerate_clicked", { interactionId, isPast: true }, documentId);
+      try {
+        const data = await apiPost<RespondResult>("/api/respond", {
+          selectedText: selection.selectedText,
+          surroundingContext: selection.context,
+          category,
+          prompt,
+          interactionId,
+          previousAnswer: previousAnswer ?? undefined,
+        });
+        setPastInteractions((prev) =>
+          prev.map((p) =>
+            p.interactionId === interactionId ? { ...p, result: data, error: false } : p,
+          ),
+        );
+      } catch {
+        setPastInteractions((prev) =>
+          prev.map((p) =>
+            p.interactionId === interactionId ? { ...p, error: true } : p,
+          ),
+        );
+      } finally {
+        setRegeneratingPastId(null);
+      }
+    },
+    [regeneratingPastId, selection, logEvent, documentId],
+  );
 
   const toggleCurrentSave = useCallback(async () => {
     if (!interactionIdRef.current) return;
@@ -164,6 +215,7 @@ export function useRespond(
       setRespondCategory(category);
       setRegenerateFeedback("");
       setFeedbackUIState("hidden");
+      setCurrentRating(null);
       setCurrentSavedToNote(false);
       setCurrentInteractionId(undefined);
       interactionIdRef.current = undefined;
@@ -210,6 +262,7 @@ export function useRespond(
     );
 
     setFeedbackUIState("hidden");
+    setCurrentRating(null);
     setIsRegenerating(true);
     setLoading(true);
     setError(false);
@@ -241,7 +294,8 @@ export function useRespond(
     result, loading, error, submittedPrompt, respondCategory, pastInteractions,
     regenerateFeedback, feedbackUIState, ratingContext, isRegenerating,
     currentInteractionId, currentSavedToNote,
-    submit, reset, regenerate, setRegenerateFeedback,
+    regeneratingPastId, currentRating,
+    submit, reset, regenerate, regeneratePast, setRegenerateFeedback,
     submitFeedback, ratePositive, rateNegative, dismissFeedbackField, toggleCurrentSave,
   };
 }

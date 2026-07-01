@@ -45,6 +45,7 @@ interface TranscriptEntry {
   isCurrent: boolean;
   interactionId?: string;
   savedToNote?: boolean;
+  category: string;
 }
 
 type Page = { entry: TranscriptEntry; pageNum: number; totalPages: number };
@@ -66,12 +67,13 @@ export default function ComprehensionPanel({
 }: ComprehensionPanelProps) {
   const entries: TranscriptEntry[] = pastInteractions.map((p) => ({
     prompt: p.prompt,
-    loading: false,
+    loading: p.interactionId === respond.regeneratingPastId,
     error: p.error,
     text: p.result?.text ?? null,
     isCurrent: false,
     interactionId: p.interactionId,
     savedToNote: p.savedToNote,
+    category: p.category,
   }));
   if (respond.submittedPrompt) {
     entries.push({
@@ -82,6 +84,7 @@ export default function ComprehensionPanel({
       isCurrent: true,
       interactionId: respond.currentInteractionId,
       savedToNote: respond.currentSavedToNote,
+      category: respond.respondCategory ?? "",
     });
   }
 
@@ -108,6 +111,55 @@ export default function ComprehensionPanel({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [respond.currentInteractionId]);
+
+  const [pastFeedback, setPastFeedback] = useState<{
+    id: string;
+    state: "hidden" | "input" | "submitted" | "rating" | "thank-you";
+    feedback: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (pastFeedback?.state !== "thank-you" && pastFeedback?.state !== "submitted") return;
+    const timer = setTimeout(() => setPastFeedback(null), 2500);
+    return () => clearTimeout(timer);
+  }, [pastFeedback?.state]);
+
+  const [ratingMap, setRatingMap] = useState<Map<string, "positive" | "negative">>(new Map());
+
+  useEffect(() => {
+    if (!respond.regeneratingPastId) return;
+    setRatingMap((prev) => {
+      const next = new Map(prev);
+      next.delete(respond.regeneratingPastId!);
+      return next;
+    });
+  }, [respond.regeneratingPastId]);
+
+  const handlePastRatePositive = (id: string) => {
+    if (ratingMap.get(id) === "positive") {
+      setRatingMap((prev) => { const next = new Map(prev); next.delete(id); return next; });
+      if (pastFeedback?.id === id) setPastFeedback(null);
+      return;
+    }
+    logEvent("regenerate_rated", { interactionId: id, rating: "positive" }, documentId);
+    setRatingMap((prev) => new Map(prev).set(id, "positive"));
+    setPastFeedback({ id, state: "thank-you", feedback: "" });
+  };
+  const handlePastRateNegative = (id: string) => {
+    if (ratingMap.get(id) === "negative") {
+      setRatingMap((prev) => { const next = new Map(prev); next.delete(id); return next; });
+      if (pastFeedback?.id === id) setPastFeedback(null);
+      return;
+    }
+    logEvent("regenerate_rated", { interactionId: id, rating: "negative" }, documentId);
+    setRatingMap((prev) => new Map(prev).set(id, "negative"));
+    setPastFeedback({ id, state: "input", feedback: "" });
+  };
+  const handlePastSubmitFeedback = () => {
+    logEvent("regenerate_feedback_submitted", { interactionId: pastFeedback?.id, feedbackText: pastFeedback?.feedback }, documentId);
+    setPastFeedback((prev) => prev ? { ...prev, state: "submitted" } : null);
+  };
+  const handlePastDismissFeedback = () => setPastFeedback(null);
 
   const handleToggleSave = async (entry: TranscriptEntry) => {
     const id = entry.isCurrent
@@ -342,14 +394,39 @@ export default function ComprehensionPanel({
               ? respond.currentInteractionId
               : entry.interactionId;
             const isSaved = entryId ? (savedMap.get(entryId) ?? false) : false;
-            const showThumbs =
-              entry.isCurrent && respond.feedbackUIState === "rating";
-            const showInput =
-              entry.isCurrent && respond.feedbackUIState === "input";
-            const showSubmitted =
-              entry.isCurrent && respond.feedbackUIState === "submitted";
-            const showThankYou =
-              entry.isCurrent && respond.feedbackUIState === "thank-you";
+            const isPastFocused = !entry.isCurrent && pastFeedback?.id === entry.interactionId;
+            const showThumbs = entry.isCurrent
+              ? respond.feedbackUIState === "rating" ||
+                (respond.feedbackUIState === "hidden" && respond.currentRating !== null)
+              : !isPastFocused || pastFeedback?.state === "rating";
+            const entryRating: "positive" | "negative" | null = entry.isCurrent
+              ? respond.currentRating
+              : (ratingMap.get(entry.interactionId ?? "") ?? null);
+            const showInput = entry.isCurrent
+              ? respond.feedbackUIState === "input"
+              : isPastFocused && pastFeedback?.state === "input";
+            const showSubmitted = entry.isCurrent
+              ? respond.feedbackUIState === "submitted"
+              : isPastFocused && pastFeedback?.state === "submitted";
+            const showThankYou = entry.isCurrent
+              ? respond.feedbackUIState === "thank-you"
+              : isPastFocused && pastFeedback?.state === "thank-you";
+            const onRegenerate = entry.isCurrent
+              ? respond.regenerate
+              : () => respond.regeneratePast({
+                  interactionId: entry.interactionId!,
+                  prompt: entry.prompt,
+                  category: entry.category,
+                  previousAnswer: entry.text,
+                });
+            const onRatePositive = entry.isCurrent ? respond.ratePositive : () => handlePastRatePositive(entry.interactionId!);
+            const onRateNegative = entry.isCurrent ? respond.rateNegative : () => handlePastRateNegative(entry.interactionId!);
+            const onSubmitFeedback = entry.isCurrent ? respond.submitFeedback : handlePastSubmitFeedback;
+            const onDismiss = entry.isCurrent ? respond.dismissFeedbackField : handlePastDismissFeedback;
+            const feedbackText = entry.isCurrent ? respond.regenerateFeedback : (pastFeedback?.feedback ?? "");
+            const onFeedbackChange = entry.isCurrent
+              ? (v: string) => respond.setRegenerateFeedback(v)
+              : (v: string) => setPastFeedback((prev) => prev ? { ...prev, feedback: v } : null);
             const isLastPage = pageNum === totalPages - 1;
             const fullH = fullHeights.get(entry.prompt) ?? SNAP_HEIGHT;
             const slotH = isLastPage
@@ -438,26 +515,28 @@ export default function ComprehensionPanel({
                           </TooltipContent>
                         </Tooltip>
 
-                        {entry.isCurrent && (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <button
-                                  data-tour={
-                                    regenerateTourReady
-                                      ? "regenerate-button"
-                                      : undefined
-                                  }
-                                  onClick={respond.regenerate}
-                                  className="text-gray-400 hover:text-gray-500 transition-colors"
-                                />
-                              }
-                            >
-                              <RefreshCw size={15} />
-                            </TooltipTrigger>
-                            <TooltipContent>Rigenera risposta</TooltipContent>
-                          </Tooltip>
-                        )}
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <button
+                                data-tour={
+                                  entry.isCurrent && regenerateTourReady
+                                    ? "regenerate-button"
+                                    : undefined
+                                }
+                                onClick={onRegenerate}
+                                disabled={
+                                  !entry.isCurrent &&
+                                  (respond.regeneratingPastId !== null || respond.loading)
+                                }
+                                className="text-gray-400 hover:text-gray-500 transition-colors disabled:opacity-30"
+                              />
+                            }
+                          >
+                            <RefreshCw size={15} />
+                          </TooltipTrigger>
+                          <TooltipContent>Rigenera risposta</TooltipContent>
+                        </Tooltip>
 
                         {showThumbs && (
                           <>
@@ -465,35 +544,39 @@ export default function ComprehensionPanel({
                               <TooltipTrigger
                                 render={
                                   <button
-                                    onClick={respond.ratePositive}
-                                    className="text-gray-400 hover:text-green-500 transition-colors"
+                                    onClick={onRatePositive}
+                                    className={
+                                      entryRating === "positive"
+                                        ? "text-gray-600 transition-colors"
+                                        : entryRating === "negative"
+                                          ? "text-gray-300 hover:text-gray-600 transition-colors"
+                                          : "text-gray-400 hover:text-gray-600 transition-colors"
+                                    }
                                   />
                                 }
                               >
-                                <ThumbsUp size={15} />
+                                <ThumbsUp size={15} fill={entryRating === "positive" ? "currentColor" : "none"} />
                               </TooltipTrigger>
-                              <TooltipContent>
-                                {respond.ratingContext === "regen"
-                                  ? "Sì, è migliore"
-                                  : "Utile"}
-                              </TooltipContent>
+                              <TooltipContent>Utile</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger
                                 render={
                                   <button
-                                    onClick={respond.rateNegative}
-                                    className="text-gray-400 hover:text-red-400 transition-colors"
+                                    onClick={onRateNegative}
+                                    className={
+                                      entryRating === "negative"
+                                        ? "text-gray-600 transition-colors"
+                                        : entryRating === "positive"
+                                          ? "text-gray-300 hover:text-gray-600 transition-colors"
+                                          : "text-gray-400 hover:text-gray-600 transition-colors"
+                                    }
                                   />
                                 }
                               >
-                                <ThumbsDown size={15} />
+                                <ThumbsDown size={15} fill={entryRating === "negative" ? "currentColor" : "none"} />
                               </TooltipTrigger>
-                              <TooltipContent>
-                                {respond.ratingContext === "regen"
-                                  ? "No, non è migliore"
-                                  : "Non utile"}
-                              </TooltipContent>
+                              <TooltipContent>Non utile</TooltipContent>
                             </Tooltip>
                           </>
                         )}
@@ -502,14 +585,11 @@ export default function ComprehensionPanel({
                           <>
                             <input
                               autoFocus
-                              value={respond.regenerateFeedback}
-                              onChange={(e) =>
-                                respond.setRegenerateFeedback(e.target.value)
-                              }
+                              value={feedbackText}
+                              onChange={(e) => onFeedbackChange(e.target.value)}
                               onKeyDown={(e) => {
-                                if (e.key === "Enter") respond.submitFeedback();
-                                if (e.key === "Escape")
-                                  respond.dismissFeedbackField();
+                                if (e.key === "Enter") onSubmitFeedback();
+                                if (e.key === "Escape") onDismiss();
                               }}
                               placeholder="Cosa miglioreresti? (opzionale)"
                               className="flex-1 min-w-0 rounded border border-gray-200 bg-white px-2 py-0.5 font-sans text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
@@ -518,7 +598,7 @@ export default function ComprehensionPanel({
                               <TooltipTrigger
                                 render={
                                   <button
-                                    onClick={respond.submitFeedback}
+                                    onClick={onSubmitFeedback}
                                     className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
                                   />
                                 }
@@ -531,7 +611,7 @@ export default function ComprehensionPanel({
                               <TooltipTrigger
                                 render={
                                   <button
-                                    onClick={respond.dismissFeedbackField}
+                                    onClick={onDismiss}
                                     className="shrink-0 text-gray-300 hover:text-gray-500 transition-colors"
                                   />
                                 }
@@ -553,7 +633,7 @@ export default function ComprehensionPanel({
                               <TooltipTrigger
                                 render={
                                   <button
-                                    onClick={respond.dismissFeedbackField}
+                                    onClick={onDismiss}
                                     className="shrink-0 text-gray-300 hover:text-gray-500 transition-colors"
                                   />
                                 }
