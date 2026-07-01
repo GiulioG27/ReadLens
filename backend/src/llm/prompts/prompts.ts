@@ -8,7 +8,7 @@
 // writes numbered/bulleted enumerations as inline prose on a single line (e.g. "1. Forest:
 // ... 2. Grove: ...") instead of actual markdown list syntax, which renders unreadably
 // packed together. It also doesn't otherwise mark which words are English vs Italian.
-const MARKDOWN_FORMAT_INSTRUCTIONS = `"text" viene visualizzato come markdown. Se la risposta elenca più elementi (esempi, alternative, ecc.), formattali come una lista markdown — un elemento per riga (numerata "1. ..." o puntata "- ..."), mai come prosa continua sulla stessa riga.
+export const MARKDOWN_FORMAT_INSTRUCTIONS = `"text" viene visualizzato come markdown. Se la risposta elenca più elementi (esempi, alternative, ecc.), formattali come una lista markdown — un elemento per riga (numerata "1. ..." o puntata "- ..."), mai come prosa continua sulla stessa riga.
 Ogni parola o espressione in inglese citata nel testo (il termine selezionato, un esempio, un sinonimo, un'alternativa) va evidenziata in grassetto markdown (**parola**) per distinguerla a colpo d'occhio dal testo italiano circostante.`;
 
 // Few-shot per i prompt che restituiscono una lista di ESEMPI D'USO (frase EN + nota IT).
