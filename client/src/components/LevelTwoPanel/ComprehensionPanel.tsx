@@ -152,7 +152,7 @@ export default function ComprehensionPanel({
 
   const [focusedPageIdx, setFocusedPageIdx] = useState<number | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const prevSubmittedPromptRef = useRef(respond.submittedPrompt);
+  const prevSubmittedPromptRef = useRef<string | null>(null);
 
   // Re-measure whenever the set of entries changes.
   // ResizeObserver avoids the render→setState infinite loop that would occur if
