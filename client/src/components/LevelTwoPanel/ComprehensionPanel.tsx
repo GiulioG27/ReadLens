@@ -195,16 +195,39 @@ export default function ComprehensionPanel({
     if (respond.submittedPrompt !== prevSubmittedPromptRef.current) {
       prevSubmittedPromptRef.current = respond.submittedPrompt;
       setFocusedPageIdx(null);
-      requestAnimationFrame(() => {
-        const container = scrollContainerRef.current;
-        if (container)
-          container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-      });
     }
   }, [respond.submittedPrompt]);
 
+  // Flat page index of the last entry's first slot — the default target
+  // whenever nothing is explicitly focused (fresh mount/reopen, or right
+  // after a new prompt is submitted).
+  const lastEntryFirstPageIdx = (() => {
+    const lastEntry = entries[entries.length - 1];
+    if (!lastEntry) return Math.max(0, pages.length - 1);
+    const idx = pages.findIndex(
+      (pg) => pg.entry === lastEntry && pg.pageNum === 0,
+    );
+    return idx === -1 ? Math.max(0, pages.length - 1) : idx;
+  })();
+
+  // While no page is explicitly focused, keep the view on the first slot of
+  // the last entry. Re-runs whenever pageMap changes so it can't get stuck
+  // on a flat page index computed before slot counts were fully measured.
+  useEffect(() => {
+    if (focusedPageIdx !== null) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    requestAnimationFrame(() => {
+      container.scrollTo({
+        top: lastEntryFirstPageIdx * SNAP_HEIGHT,
+        behavior: "smooth",
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedPageIdx, entryKey, pageMap]);
+
   const currentPageIdx = Math.min(
-    focusedPageIdx ?? Math.max(0, pages.length - 1),
+    focusedPageIdx ?? lastEntryFirstPageIdx,
     Math.max(0, pages.length - 1),
   );
   const focusedEntry = pages[currentPageIdx]?.entry ?? null;
