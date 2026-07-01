@@ -157,7 +157,7 @@ export default function AnnotationNote({
           // of letting only the interactions list scroll internally.
           style={
             effectiveMaxHeight !== undefined
-              ? { height: effectiveMaxHeight }
+              ? { height: `min(fit-content, ${effectiveMaxHeight}px)` }
               : undefined
           }
         >
