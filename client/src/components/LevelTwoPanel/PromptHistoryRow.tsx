@@ -29,7 +29,7 @@ export function PromptBadge({
       tabIndex={0}
       onClick={onSelect}
       onKeyDown={onActivationKey(onSelect)}
-      className={`cursor-pointer h-auto py-1 px-2.5 text-xs transition-colors flex items-center gap-1 !rounded-md ${active ? "" : "hover:bg-muted hover:text-muted-foreground"} ${className}`}
+      className={`cursor-pointer h-auto py-1 px-2.5 text-xs transition-colors flex items-center gap-1 !rounded-md ${active ? "" : "bg-slate-50 hover:bg-slate-100 hover:text-muted-foreground"} ${className}`}
     >
       <span>{label}</span>
       {dismissible && onDismiss && (

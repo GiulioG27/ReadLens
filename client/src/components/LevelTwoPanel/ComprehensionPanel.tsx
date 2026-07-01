@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bookmark,
   RefreshCw,
@@ -49,7 +49,7 @@ interface TranscriptEntry {
 
 type Page = { entry: TranscriptEntry; pageNum: number; totalPages: number };
 
-// Must match the h-60 class on the snap container (15rem = 240px at 16px base)
+// Height of one snap slot in px — must stay in sync with SNAP_HEIGHT used in scrollToPage.
 const SNAP_HEIGHT = 240;
 
 export default function ComprehensionPanel({
@@ -85,17 +85,15 @@ export default function ComprehensionPanel({
     });
   }
 
-  // Local save state map — keyed by interactionId, initialized from entries.
-  // Kept in sync with optimistic toggles; the source of truth is the API.
   const [savedMap, setSavedMap] = useState<Map<string, boolean>>(() => {
     const m = new Map<string, boolean>();
     for (const e of entries) {
-      if (e.interactionId != null) m.set(e.interactionId, e.savedToNote ?? false);
+      if (e.interactionId != null)
+        m.set(e.interactionId, e.savedToNote ?? false);
     }
     return m;
   });
 
-  // Sync savedMap when entries change (e.g. new answer arrived, interactionId newly set)
   useEffect(() => {
     setSavedMap((prev) => {
       const next = new Map(prev);
@@ -108,11 +106,13 @@ export default function ComprehensionPanel({
       }
       return changed ? next : prev;
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [respond.currentInteractionId]);
 
   const handleToggleSave = async (entry: TranscriptEntry) => {
-    const id = entry.isCurrent ? respond.currentInteractionId : entry.interactionId;
+    const id = entry.isCurrent
+      ? respond.currentInteractionId
+      : entry.interactionId;
     if (!id) return;
     const current = savedMap.get(id) ?? false;
     const next = !current;
@@ -128,47 +128,77 @@ export default function ComprehensionPanel({
     }
   };
 
-  // Number of snap slots each entry needs (1 until content is measured)
+  // pageMap: page count per entry driven by text-only height (footer excluded).
+  // fullHeights: total content height (text + footer) used to size the last slot.
   const [pageMap, setPageMap] = useState<Map<string, number>>(new Map());
-  // Refs to the absolute content div of each entry's page-0 slot, used for measurement
+  const [fullHeights, setFullHeights] = useState<Map<string, number>>(new Map());
+
+  // textRefs: wrapper around badge + text only — drives page count.
+  // contentRefs: outer div including invisible footer — drives adaptive last-slot height.
+  const textRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const contentRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  // Flat list of snap slots: long entries span multiple slots
+  // Flat list of snap slots
   const pages: Page[] = entries.flatMap((entry) => {
     const n = pageMap.get(entry.prompt) ?? 1;
-    return Array.from({ length: n }, (_, p) => ({ entry, pageNum: p, totalPages: n }));
+    return Array.from({ length: n }, (_, p) => ({
+      entry,
+      pageNum: p,
+      totalPages: n,
+    }));
   });
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
 
-  // Index of the currently visible snap slot (null = last slot)
   const [focusedPageIdx, setFocusedPageIdx] = useState<number | null>(null);
-
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const prevSubmittedPromptRef = useRef(respond.submittedPrompt);
 
-  // After every render, measure content heights and update pageMap if counts changed.
-  // scrollHeight of an absolute-positioned div reflects its natural height even when
-  // the parent slot clips it with overflow-hidden.
-  useLayoutEffect(() => {
-    const updates = new Map<string, number>();
-    contentRefs.current.forEach((el, prompt) => {
-      updates.set(prompt, Math.max(1, Math.ceil(el.scrollHeight / SNAP_HEIGHT)));
-    });
-    setPageMap((prev) => {
-      let same = updates.size === prev.size;
-      if (same) updates.forEach((v, k) => { if (prev.get(k) !== v) same = false; });
-      return same ? prev : new Map(updates);
-    });
-  });
+  // Re-measure whenever the set of entries changes.
+  // ResizeObserver avoids the render→setState infinite loop that would occur if
+  // scrollbar appearance changed content width on every render.
+  const entryKey = entries.map((e) => e.prompt).join("\x00");
+  useEffect(() => {
+    const measure = () => {
+      const pageUpdates = new Map<string, number>();
+      const heightUpdates = new Map<string, number>();
+
+      textRefs.current.forEach((el, prompt) => {
+        const h = el.scrollHeight;
+        pageUpdates.set(prompt, h > SNAP_HEIGHT ? Math.ceil(h / SNAP_HEIGHT) : 1);
+      });
+      contentRefs.current.forEach((el, prompt) => {
+        heightUpdates.set(prompt, el.scrollHeight);
+      });
+
+      setPageMap((prev) => {
+        let same = pageUpdates.size === prev.size;
+        if (same) pageUpdates.forEach((v, k) => { if (prev.get(k) !== v) same = false; });
+        return same ? prev : new Map(pageUpdates);
+      });
+      setFullHeights((prev) => {
+        let same = heightUpdates.size === prev.size;
+        if (same) heightUpdates.forEach((v, k) => { if (prev.get(k) !== v) same = false; });
+        return same ? prev : new Map(heightUpdates);
+      });
+    };
+
+    const ro = new ResizeObserver(measure);
+    textRefs.current.forEach((el) => ro.observe(el));
+    contentRefs.current.forEach((el) => ro.observe(el));
+    measure();
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entryKey]);
 
   useEffect(() => {
     if (respond.submittedPrompt !== prevSubmittedPromptRef.current) {
       prevSubmittedPromptRef.current = respond.submittedPrompt;
-      setFocusedPageIdx(null); // null → last slot → new entry
+      setFocusedPageIdx(null);
       requestAnimationFrame(() => {
         const container = scrollContainerRef.current;
-        if (container) container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+        if (container)
+          container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
       });
     }
   }, [respond.submittedPrompt]);
@@ -178,6 +208,19 @@ export default function ComprehensionPanel({
     Math.max(0, pages.length - 1),
   );
   const focusedEntry = pages[currentPageIdx]?.entry ?? null;
+
+  // Container height: SNAP_HEIGHT for non-last pages; expands to fit text
+  // remainder + footer when the last slot of an entry is focused.
+  const currentPageData = pages[currentPageIdx] ?? null;
+  const isOnLastSlot =
+    currentPageData != null &&
+    currentPageData.pageNum === currentPageData.totalPages - 1;
+  const focusedFullH = currentPageData
+    ? (fullHeights.get(currentPageData.entry.prompt) ?? SNAP_HEIGHT)
+    : SNAP_HEIGHT;
+  const containerH = isOnLastSlot
+    ? Math.max(SNAP_HEIGHT, focusedFullH - currentPageData!.pageNum * SNAP_HEIGHT)
+    : SNAP_HEIGHT;
 
   const askedSet = new Set([
     ...pastInteractions.map((p) => p.prompt),
@@ -203,7 +246,11 @@ export default function ComprehensionPanel({
       scrollToPage(firstPageIdx);
       const entryIdx = entries.findIndex((e) => e.prompt === label);
       if (entryIdx !== -1 && !entries[entryIdx].isCurrent) {
-        logEvent("past_interaction_viewed", { annotationId, interactionIndex: entryIdx }, documentId);
+        logEvent(
+          "past_interaction_viewed",
+          { annotationId, interactionIndex: entryIdx },
+          documentId,
+        );
       }
     } else {
       if (respond.loading) return;
@@ -230,12 +277,12 @@ export default function ComprehensionPanel({
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
-    const handleScroll = () => {
-      const idx = Math.round(container.scrollTop / container.clientHeight);
+    const handleScrollEnd = () => {
+      const idx = Math.round(container.scrollTop / SNAP_HEIGHT);
       if (idx >= 0 && idx < pagesRef.current.length) setFocusedPageIdx(idx);
     };
-    container.addEventListener("scroll", handleScroll, { passive: true });
-    return () => container.removeEventListener("scroll", handleScroll);
+    container.addEventListener("scrollend", handleScrollEnd, { passive: true });
+    return () => container.removeEventListener("scrollend", handleScrollEnd);
   }, [hasPages]);
 
   useEffect(() => {
@@ -262,17 +309,37 @@ export default function ComprehensionPanel({
       )}
 
       {pages.length > 0 && (
-        <>
-          <div
-            ref={scrollContainerRef}
-            className={`h-60 snap-y snap-mandatory ${pages.length >= 2 ? "overflow-y-scroll" : "overflow-hidden"}`}
-          >
-            {pages.map(({ entry, pageNum, totalPages }) => (
+        <div
+          ref={scrollContainerRef}
+          className="overflow-y-auto snap-y snap-mandatory"
+          style={{ height: containerH }}
+        >
+          {pages.map(({ entry, pageNum, totalPages }) => {
+            const entryId = entry.isCurrent
+              ? respond.currentInteractionId
+              : entry.interactionId;
+            const isSaved = entryId ? (savedMap.get(entryId) ?? false) : false;
+            const showThumbs =
+              entry.isCurrent && respond.feedbackUIState === "rating";
+            const showInput =
+              entry.isCurrent && respond.feedbackUIState === "input";
+            const showSubmitted =
+              entry.isCurrent && respond.feedbackUIState === "submitted";
+            const showThankYou =
+              entry.isCurrent && respond.feedbackUIState === "thank-you";
+            const isLastPage = pageNum === totalPages - 1;
+            const fullH = fullHeights.get(entry.prompt) ?? SNAP_HEIGHT;
+            const slotH = isLastPage
+              ? Math.max(SNAP_HEIGHT, fullH - (totalPages - 1) * SNAP_HEIGHT)
+              : SNAP_HEIGHT;
+
+            return (
               <div
                 key={`${entry.prompt}-p${pageNum}`}
-                className="snap-start snap-always h-full overflow-hidden relative"
+                className="snap-start snap-always overflow-hidden relative"
+                style={{ height: slotH }}
               >
-                {/* Full entry content, shifted so page N shows the Nth 240px window */}
+                {/* Full content div — measured by contentRef (includes invisible footer). */}
                 <div
                   ref={
                     pageNum === 0
@@ -283,37 +350,92 @@ export default function ComprehensionPanel({
                       : undefined
                   }
                   className="absolute inset-x-0 top-0 flex flex-col gap-2"
-                  style={{ transform: pageNum > 0 ? `translateY(-${pageNum * SNAP_HEIGHT}px)` : undefined }}
+                  style={{
+                    transform:
+                      pageNum > 0
+                        ? `translateY(-${pageNum * SNAP_HEIGHT}px)`
+                        : undefined,
+                  }}
                 >
-                  {!isDefaultPrompt(entry.prompt) && (
-                    <Badge
-                      variant="default"
-                      className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default w-fit"
-                    >
-                      {entry.prompt}
-                    </Badge>
-                  )}
+                  {/* Text wrapper — measured by textRef (badge + text, no footer). */}
+                  <div
+                    ref={
+                      pageNum === 0
+                        ? (el) => {
+                            if (el) textRefs.current.set(entry.prompt, el);
+                            else textRefs.current.delete(entry.prompt);
+                          }
+                        : undefined
+                    }
+                    className="flex flex-col gap-2"
+                  >
+                    {!isDefaultPrompt(entry.prompt) && (
+                      <Badge
+                        variant="default"
+                        className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default w-fit"
+                      >
+                        {entry.prompt}
+                      </Badge>
+                    )}
 
-                  {entry.loading && <Skeleton count={3} />}
+                    {entry.loading && <Skeleton count={3} />}
 
-                  {entry.error && !entry.loading && <ErrorText />}
+                    {entry.error && !entry.loading && <ErrorText />}
 
+                    {!entry.loading && !entry.error && entry.text && (
+                      <MarkdownText
+                        text={entry.text}
+                        className="font-sans text-sm text-gray-800 leading-relaxed"
+                      />
+                    )}
+                  </div>
+
+                  {/* Footer — invisible on non-last pages so its layout height is
+                      always counted by the ResizeObserver, preventing oscillation. */}
                   {!entry.loading && !entry.error && entry.text && (
-                    <MarkdownText
-                      text={entry.text}
-                      className="font-sans text-sm text-gray-800 leading-relaxed"
-                    />
-                  )}
-
-                  {!entry.loading && !entry.error && entry.text && pageNum === totalPages - 1 && (() => {
-                    const entryId = entry.isCurrent ? respond.currentInteractionId : entry.interactionId;
-                    const isSaved = entryId ? (savedMap.get(entryId) ?? false) : false;
-                    const showThumbs = entry.isCurrent && respond.feedbackUIState === "rating";
-                    const showInput = entry.isCurrent && respond.feedbackUIState === "input";
-                    const showSubmitted = entry.isCurrent && respond.feedbackUIState === "submitted";
-                    const showThankYou = entry.isCurrent && respond.feedbackUIState === "thank-you";
-                    return (
+                    <div className={isLastPage ? undefined : "invisible"}>
                       <div className="flex items-center gap-2 w-full">
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <button
+                                onClick={() => handleToggleSave(entry)}
+                                disabled={!entryId}
+                                className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-30"
+                              />
+                            }
+                          >
+                            <Bookmark
+                              size={15}
+                              fill={isSaved ? "currentColor" : "none"}
+                            />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {isSaved ? "Rimuovi dalla nota" : "Salva nella nota"}
+                          </TooltipContent>
+                        </Tooltip>
+
+                        {entry.isCurrent && (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <button
+                                  data-tour={
+                                    regenerateTourReady
+                                      ? "regenerate-button"
+                                      : undefined
+                                  }
+                                  onClick={respond.regenerate}
+                                  className="text-gray-400 hover:text-gray-500 transition-colors"
+                                />
+                              }
+                            >
+                              <RefreshCw size={15} />
+                            </TooltipTrigger>
+                            <TooltipContent>Rigenera risposta</TooltipContent>
+                          </Tooltip>
+                        )}
+
                         {showThumbs && (
                           <>
                             <Tooltip>
@@ -325,10 +447,12 @@ export default function ComprehensionPanel({
                                   />
                                 }
                               >
-                                <ThumbsUp size={13} />
+                                <ThumbsUp size={15} />
                               </TooltipTrigger>
                               <TooltipContent>
-                                {respond.ratingContext === "regen" ? "Sì, è migliore" : "Utile"}
+                                {respond.ratingContext === "regen"
+                                  ? "Sì, è migliore"
+                                  : "Utile"}
                               </TooltipContent>
                             </Tooltip>
                             <Tooltip>
@@ -340,10 +464,12 @@ export default function ComprehensionPanel({
                                   />
                                 }
                               >
-                                <ThumbsDown size={13} />
+                                <ThumbsDown size={15} />
                               </TooltipTrigger>
                               <TooltipContent>
-                                {respond.ratingContext === "regen" ? "No, non è migliore" : "Non utile"}
+                                {respond.ratingContext === "regen"
+                                  ? "No, non è migliore"
+                                  : "Non utile"}
                               </TooltipContent>
                             </Tooltip>
                           </>
@@ -354,10 +480,13 @@ export default function ComprehensionPanel({
                             <input
                               autoFocus
                               value={respond.regenerateFeedback}
-                              onChange={(e) => respond.setRegenerateFeedback(e.target.value)}
+                              onChange={(e) =>
+                                respond.setRegenerateFeedback(e.target.value)
+                              }
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") respond.submitFeedback();
-                                if (e.key === "Escape") respond.dismissFeedbackField();
+                                if (e.key === "Escape")
+                                  respond.dismissFeedbackField();
                               }}
                               placeholder="Cosa miglioreresti? (opzionale)"
                               className="flex-1 min-w-0 rounded border border-gray-200 bg-white px-2 py-0.5 font-sans text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
@@ -371,7 +500,7 @@ export default function ComprehensionPanel({
                                   />
                                 }
                               >
-                                <Send size={13} />
+                                <Send size={15} />
                               </TooltipTrigger>
                               <TooltipContent>Invia feedback</TooltipContent>
                             </Tooltip>
@@ -384,18 +513,18 @@ export default function ComprehensionPanel({
                                   />
                                 }
                               >
-                                <X size={14} />
+                                <X size={15} />
                               </TooltipTrigger>
                               <TooltipContent>Chiudi</TooltipContent>
                             </Tooltip>
-                            <div className="h-3 w-px shrink-0 bg-gray-200" />
                           </>
                         )}
 
                         {showSubmitted && (
                           <>
                             <span className="flex-1 min-w-0 truncate font-sans text-xs text-gray-400 italic">
-                              Feedback salvato — verrà usato per le prossime rigenerazioni.
+                              Feedback salvato — verrà usato per le prossime
+                              rigenerazioni.
                             </span>
                             <Tooltip>
                               <TooltipTrigger
@@ -406,60 +535,30 @@ export default function ComprehensionPanel({
                                   />
                                 }
                               >
-                                <X size={14} />
+                                <X size={15} />
                               </TooltipTrigger>
                               <TooltipContent>Chiudi</TooltipContent>
                             </Tooltip>
-                            <div className="h-3 w-px shrink-0 bg-gray-200" />
                           </>
                         )}
 
                         {showThankYou && (
-                          <span className="flex-1 font-sans text-xs text-gray-400 italic">Grazie per il feedback!</span>
+                          <span className="font-sans text-xs text-gray-400 italic">
+                            Grazie per il feedback!
+                          </span>
                         )}
 
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <button
-                                onClick={() => handleToggleSave(entry)}
-                                disabled={!entryId}
-                                className="ml-auto text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-30"
-                              />
-                            }
-                          >
-                            <Bookmark size={13} fill={isSaved ? "currentColor" : "none"} />
-                          </TooltipTrigger>
-                          <TooltipContent>{isSaved ? "Rimuovi dalla nota" : "Salva nella nota"}</TooltipContent>
-                        </Tooltip>
-                        {entry.isCurrent && (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <button
-                                  data-tour={regenerateTourReady ? "regenerate-button" : undefined}
-                                  onClick={respond.regenerate}
-                                  className="text-gray-400 hover:text-gray-500 transition-colors"
-                                />
-                              }
-                            >
-                              <RefreshCw size={13} />
-                            </TooltipTrigger>
-                            <TooltipContent>Rigenera risposta</TooltipContent>
-                          </Tooltip>
-                        )}
+                        <div className="ml-auto flex items-center pr-1">
+                          <AiBadge />
+                        </div>
                       </div>
-                    );
-                  })()}
+                    </div>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
-
-          <div className="flex items-center">
-            <AiBadge />
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
 
       {followupsLoading ? (
@@ -474,7 +573,9 @@ export default function ComprehensionPanel({
       ) : (
         cappedFollowups.length > 0 && (
           <div className="flex flex-col gap-1">
-            <p className="font-sans text-xs text-gray-400">Domande suggerite</p>
+            <p className="font-sans text-xs text-gray-400">
+              Per approfondire...
+            </p>
             <div className="flex w-full flex-row flex-wrap gap-1.5">
               {cappedFollowups.map((p) => (
                 <FollowupBadge

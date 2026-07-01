@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { useKeepNoteVisible } from "../hooks/useKeepNoteVisible";
-import { ArrowRight, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -378,7 +378,7 @@ export default function AnnotationNote({
                 style={{ backgroundColor: "var(--ann-active)" }}
               >
                 Approfondisci
-                <ArrowRight size={15} />
+                <ChevronDown size={15} />
               </button>
             </div>
           </CardContent>
