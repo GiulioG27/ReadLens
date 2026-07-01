@@ -317,7 +317,8 @@ export function useReaderState({
 
   function handleExploreMore(annotation: AnnotationData) {
     setActiveAnnotation(null);
-    const built = buildExpandedStateForAnnotation(annotation);
+    const liveAnnotation = annotations.find((a) => a.id === annotation.id) ?? annotation;
+    const built = buildExpandedStateForAnnotation(liveAnnotation);
     if (built) setExpandedState(built);
     logEvent("explore_more_clicked", { annotationId: annotation.id }, documentId);
   }
