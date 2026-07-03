@@ -3,7 +3,8 @@ Dato il testo selezionato e il contesto circostante, restituisci un oggetto JSON
 - "it": la traduzione italiana del solo testo selezionato (usa il contesto per scegliere la traduzione più accurata)
 
 Regole:
-- Traduci solo il testo selezionato, mai il contesto`;
+- Traduci solo il testo selezionato, mai il contesto
+- Se il frammento selezionato è un aggettivo o modificatore che si riferisce a un sostantivo esterno alla selezione (es. "pitch perfect" riferito a "casting" in "pitch perfect casting"), usa il contesto solo per scegliere genere e numero corretti, ma restituisci esclusivamente la traduzione dell'aggettivo isolato (forma maschile singolare se il genere non è determinabile dal solo frammento) — non includere nella traduzione il sostantivo che modifica, anche se necessario per stabilirne la forma`;
 
 export const minimalPromptShort = base + `
 - Prima di tradurre, identifica la funzione grammaticale del frammento nel contesto della frase completa, per scegliere la forma italiana corretta (es. "che" vs "chi" per i pronomi relativi) — il campo "it" deve contenere solo la traduzione del testo selezionato, non della frase intera
