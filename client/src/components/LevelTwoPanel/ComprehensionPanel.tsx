@@ -19,7 +19,7 @@ import type { UseCustomQuestionReturn } from "../../hooks/useCustomQuestion";
 import { FollowupBadge } from "./PromptBadgeList";
 import { PromptBadge } from "./PromptHistoryRow";
 import CustomQuestionInput from "./CustomQuestionInput";
-import { AiBadge, ErrorText, FreeQuestionButton, MarkdownText } from "./shared";
+import { AiBadge, ErrorText, FreeQuestionButton, InlineMarkdown, MarkdownText } from "./shared";
 import type { LogEvent } from "../../hooks/useAnalytics";
 
 export type PromptType = "suggested" | "followup" | "freeform";
@@ -530,7 +530,7 @@ export default function ComprehensionPanel({
                         variant="default"
                         className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default w-fit"
                       >
-                        {entry.prompt}
+                        <InlineMarkdown text={entry.prompt} />
                       </Badge>
                     )}
 

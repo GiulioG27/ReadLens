@@ -57,6 +57,24 @@ export function AiBadge() {
   );
 }
 
+// Inline-only markdown for badge labels — badges default to a <span> root,
+// so a block-level <p> (as MarkdownText renders) would be invalid nesting.
+// Only strong/em are mapped since that's all the follow-up prompt formatting
+// instructions ask the model to produce.
+export function InlineMarkdown({ text }: { text: string }) {
+  return (
+    <ReactMarkdown
+      components={{
+        p: ({ children }) => <>{children}</>,
+        strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+        em: ({ children }) => <em className="italic">{children}</em>,
+      }}
+    >
+      {text}
+    </ReactMarkdown>
+  );
+}
+
 export function MarkdownText({ text, className }: { text: string; className?: string }) {
   return (
     <div className={className} data-copyable-text>

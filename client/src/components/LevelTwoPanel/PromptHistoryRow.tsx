@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { onActivationKey } from "../../lib/a11y";
+import { InlineMarkdown } from "./shared";
 
 export type HistoryLayout = "wrap-cap" | "scroll";
 
@@ -31,7 +32,7 @@ export function PromptBadge({
       onKeyDown={onActivationKey(onSelect)}
       className={`cursor-pointer h-auto py-1 px-2.5 text-xs transition-colors flex items-center gap-1 !rounded-md ${active ? "" : "bg-slate-50 hover:bg-slate-100 hover:text-muted-foreground"} ${className}`}
     >
-      <span>{label}</span>
+      <InlineMarkdown text={label} />
       {dismissible && onDismiss && (
         <span
           role="button"

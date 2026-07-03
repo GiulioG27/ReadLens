@@ -1,6 +1,7 @@
 import { Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { onActivationKey } from "../../lib/a11y";
+import { InlineMarkdown } from "./shared";
 
 // Violet border marks these as LLM-suggested follow-ups, distinct from the
 // plain outline look of the fixed default prompts (see PromptBadge in
@@ -29,7 +30,7 @@ export function FollowupBadge({
       className={`cursor-pointer h-auto py-1 px-2.5 text-xs whitespace-normal transition-colors flex items-center gap-1 ${active ? "" : "border-2 border-violet-300 bg-violet-50 hover:bg-violet-100 hover:text-muted-foreground"}`}
     >
       <Sparkles size={10} className={`shrink-0 ${active ? "opacity-70" : "text-violet-400"}`} />
-      <span>{label}</span>
+      <InlineMarkdown text={label} />
       {dismissible && onDismiss && (
         <span
           role="button"
