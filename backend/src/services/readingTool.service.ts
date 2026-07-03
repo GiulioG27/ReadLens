@@ -141,6 +141,7 @@ function buildRespondMessage(
   isRephrase: boolean,
 ): string {
   const classificationNote = `Note: the user has classified this selection as "${options.category}". If this classification does not match the selected text, adapt your response to the actual text instead of forcing a response into the indicated category. Briefly flag the mismatch if relevant.`;
+  const regenerationNote = buildRegenerationNote(options);
 
   if (isFirst && isRephrase) {
     const markedPassage = buildMarkedPassage(options.selectedText, options.surroundingContext);
@@ -164,11 +165,11 @@ function buildRespondMessage(
     return `${header}
 Categoria: ${options.category}
 
-Domanda: ${options.prompt}${buildRegenerationNote(options)}
+Domanda: ${options.prompt}${regenerationNote}
 
 ${classificationNote}`;
   }
-  return `Domanda: ${options.prompt}\n\n${classificationNote}`;
+  return `Domanda: ${options.prompt}${regenerationNote}\n\n${classificationNote}`;
 }
 
 // export type ExerciseOptions = {
