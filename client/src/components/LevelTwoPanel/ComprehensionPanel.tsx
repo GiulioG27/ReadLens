@@ -119,12 +119,18 @@ export default function ComprehensionPanel({
   } | null>(null);
 
   useEffect(() => {
-    if (pastFeedback?.state !== "thank-you" && pastFeedback?.state !== "submitted") return;
+    if (
+      pastFeedback?.state !== "thank-you" &&
+      pastFeedback?.state !== "submitted"
+    )
+      return;
     const timer = setTimeout(() => setPastFeedback(null), 2500);
     return () => clearTimeout(timer);
   }, [pastFeedback?.state]);
 
-  const [ratingMap, setRatingMap] = useState<Map<string, "positive" | "negative">>(new Map());
+  const [ratingMap, setRatingMap] = useState<
+    Map<string, "positive" | "negative">
+  >(new Map());
 
   useEffect(() => {
     if (!respond.regeneratingPastId) return;
@@ -137,27 +143,47 @@ export default function ComprehensionPanel({
 
   const handlePastRatePositive = (id: string) => {
     if (ratingMap.get(id) === "positive") {
-      setRatingMap((prev) => { const next = new Map(prev); next.delete(id); return next; });
+      setRatingMap((prev) => {
+        const next = new Map(prev);
+        next.delete(id);
+        return next;
+      });
       if (pastFeedback?.id === id) setPastFeedback(null);
       return;
     }
-    logEvent("regenerate_rated", { interactionId: id, rating: "positive" }, documentId);
+    logEvent(
+      "regenerate_rated",
+      { interactionId: id, rating: "positive" },
+      documentId,
+    );
     setRatingMap((prev) => new Map(prev).set(id, "positive"));
     setPastFeedback({ id, state: "thank-you", feedback: "" });
   };
   const handlePastRateNegative = (id: string) => {
     if (ratingMap.get(id) === "negative") {
-      setRatingMap((prev) => { const next = new Map(prev); next.delete(id); return next; });
+      setRatingMap((prev) => {
+        const next = new Map(prev);
+        next.delete(id);
+        return next;
+      });
       if (pastFeedback?.id === id) setPastFeedback(null);
       return;
     }
-    logEvent("regenerate_rated", { interactionId: id, rating: "negative" }, documentId);
+    logEvent(
+      "regenerate_rated",
+      { interactionId: id, rating: "negative" },
+      documentId,
+    );
     setRatingMap((prev) => new Map(prev).set(id, "negative"));
     setPastFeedback({ id, state: "input", feedback: "" });
   };
   const handlePastSubmitFeedback = () => {
-    logEvent("regenerate_feedback_submitted", { interactionId: pastFeedback?.id, feedbackText: pastFeedback?.feedback }, documentId);
-    setPastFeedback((prev) => prev ? { ...prev, state: "submitted" } : null);
+    logEvent(
+      "regenerate_feedback_submitted",
+      { interactionId: pastFeedback?.id, feedbackText: pastFeedback?.feedback },
+      documentId,
+    );
+    setPastFeedback((prev) => (prev ? { ...prev, state: "submitted" } : null));
   };
   const handlePastDismissFeedback = () => setPastFeedback(null);
 
@@ -183,7 +209,9 @@ export default function ComprehensionPanel({
   // pageMap: page count per entry driven by text-only height (footer excluded).
   // fullHeights: total content height (text + footer) used to size the last slot.
   const [pageMap, setPageMap] = useState<Map<string, number>>(new Map());
-  const [fullHeights, setFullHeights] = useState<Map<string, number>>(new Map());
+  const [fullHeights, setFullHeights] = useState<Map<string, number>>(
+    new Map(),
+  );
 
   // textRefs: wrapper around badge + text only — drives page count.
   // contentRefs: outer div including invisible footer — drives adaptive last-slot height.
@@ -217,7 +245,10 @@ export default function ComprehensionPanel({
 
       textRefs.current.forEach((el, prompt) => {
         const h = el.scrollHeight;
-        pageUpdates.set(prompt, h > SNAP_HEIGHT ? Math.ceil(h / SNAP_HEIGHT) : 1);
+        pageUpdates.set(
+          prompt,
+          h > SNAP_HEIGHT ? Math.ceil(h / SNAP_HEIGHT) : 1,
+        );
       });
       contentRefs.current.forEach((el, prompt) => {
         heightUpdates.set(prompt, el.scrollHeight);
@@ -225,12 +256,18 @@ export default function ComprehensionPanel({
 
       setPageMap((prev) => {
         let same = pageUpdates.size === prev.size;
-        if (same) pageUpdates.forEach((v, k) => { if (prev.get(k) !== v) same = false; });
+        if (same)
+          pageUpdates.forEach((v, k) => {
+            if (prev.get(k) !== v) same = false;
+          });
         return same ? prev : new Map(pageUpdates);
       });
       setFullHeights((prev) => {
         let same = heightUpdates.size === prev.size;
-        if (same) heightUpdates.forEach((v, k) => { if (prev.get(k) !== v) same = false; });
+        if (same)
+          heightUpdates.forEach((v, k) => {
+            if (prev.get(k) !== v) same = false;
+          });
         return same ? prev : new Map(heightUpdates);
       });
     };
@@ -294,7 +331,10 @@ export default function ComprehensionPanel({
     ? (fullHeights.get(currentPageData.entry.prompt) ?? SNAP_HEIGHT)
     : SNAP_HEIGHT;
   const containerH = isOnLastSlot
-    ? Math.max(SNAP_HEIGHT, focusedFullH - currentPageData!.pageNum * SNAP_HEIGHT)
+    ? Math.max(
+        SNAP_HEIGHT,
+        focusedFullH - currentPageData!.pageNum * SNAP_HEIGHT,
+      )
     : SNAP_HEIGHT;
 
   const askedSet = new Set([
@@ -394,10 +434,12 @@ export default function ComprehensionPanel({
               ? respond.currentInteractionId
               : entry.interactionId;
             const isSaved = entryId ? (savedMap.get(entryId) ?? false) : false;
-            const isPastFocused = !entry.isCurrent && pastFeedback?.id === entry.interactionId;
+            const isPastFocused =
+              !entry.isCurrent && pastFeedback?.id === entry.interactionId;
             const showThumbs = entry.isCurrent
               ? respond.feedbackUIState === "rating" ||
-                (respond.feedbackUIState === "hidden" && respond.currentRating !== null)
+                (respond.feedbackUIState === "hidden" &&
+                  respond.currentRating !== null)
               : !isPastFocused || pastFeedback?.state === "rating";
             const entryRating: "positive" | "negative" | null = entry.isCurrent
               ? respond.currentRating
@@ -413,20 +455,34 @@ export default function ComprehensionPanel({
               : isPastFocused && pastFeedback?.state === "thank-you";
             const onRegenerate = entry.isCurrent
               ? respond.regenerate
-              : () => respond.regeneratePast({
-                  interactionId: entry.interactionId!,
-                  prompt: entry.prompt,
-                  category: entry.category,
-                  previousAnswer: entry.text,
-                });
-            const onRatePositive = entry.isCurrent ? respond.ratePositive : () => handlePastRatePositive(entry.interactionId!);
-            const onRateNegative = entry.isCurrent ? respond.rateNegative : () => handlePastRateNegative(entry.interactionId!);
-            const onSubmitFeedback = entry.isCurrent ? respond.submitFeedback : handlePastSubmitFeedback;
-            const onDismiss = entry.isCurrent ? respond.dismissFeedbackField : handlePastDismissFeedback;
-            const feedbackText = entry.isCurrent ? respond.regenerateFeedback : (pastFeedback?.feedback ?? "");
+              : () =>
+                  respond.regeneratePast({
+                    interactionId: entry.interactionId!,
+                    prompt: entry.prompt,
+                    category: entry.category,
+                    previousAnswer: entry.text,
+                  });
+            const onRatePositive = entry.isCurrent
+              ? respond.ratePositive
+              : () => handlePastRatePositive(entry.interactionId!);
+            const onRateNegative = entry.isCurrent
+              ? respond.rateNegative
+              : () => handlePastRateNegative(entry.interactionId!);
+            const onSubmitFeedback = entry.isCurrent
+              ? respond.submitFeedback
+              : handlePastSubmitFeedback;
+            const onDismiss = entry.isCurrent
+              ? respond.dismissFeedbackField
+              : handlePastDismissFeedback;
+            const feedbackText = entry.isCurrent
+              ? respond.regenerateFeedback
+              : (pastFeedback?.feedback ?? "");
             const onFeedbackChange = entry.isCurrent
               ? (v: string) => respond.setRegenerateFeedback(v)
-              : (v: string) => setPastFeedback((prev) => prev ? { ...prev, feedback: v } : null);
+              : (v: string) =>
+                  setPastFeedback((prev) =>
+                    prev ? { ...prev, feedback: v } : null,
+                  );
             const isLastPage = pageNum === totalPages - 1;
             const fullH = fullHeights.get(entry.prompt) ?? SNAP_HEIGHT;
             const slotH = isLastPage
@@ -494,166 +550,192 @@ export default function ComprehensionPanel({
                       always counted by the ResizeObserver, preventing oscillation. */}
                   {!entry.loading && !entry.error && entry.text && (
                     <div className={isLastPage ? undefined : "invisible"}>
-                      <div className="flex items-center gap-2 w-full">
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <button
-                                onClick={() => handleToggleSave(entry)}
-                                disabled={!entryId}
-                                className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-30"
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-2 w-full">
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <button
+                                  onClick={() => handleToggleSave(entry)}
+                                  disabled={!entryId}
+                                  className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-30"
+                                />
+                              }
+                            >
+                              <Bookmark
+                                size={15}
+                                fill={isSaved ? "currentColor" : "none"}
                               />
-                            }
-                          >
-                            <Bookmark
-                              size={15}
-                              fill={isSaved ? "currentColor" : "none"}
-                            />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {isSaved ? "Rimuovi dalla nota" : "Salva nella nota"}
-                          </TooltipContent>
-                        </Tooltip>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {isSaved
+                                ? "Rimuovi dalla nota"
+                                : "Salva nella nota"}
+                            </TooltipContent>
+                          </Tooltip>
 
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <button
-                                data-tour={
-                                  entry.isCurrent && regenerateTourReady
-                                    ? "regenerate-button"
-                                    : undefined
-                                }
-                                onClick={onRegenerate}
-                                disabled={
-                                  !entry.isCurrent &&
-                                  (respond.regeneratingPastId !== null || respond.loading)
-                                }
-                                className="text-gray-400 hover:text-gray-500 transition-colors disabled:opacity-30"
-                              />
-                            }
-                          >
-                            <RefreshCw size={15} />
-                          </TooltipTrigger>
-                          <TooltipContent>Rigenera risposta</TooltipContent>
-                        </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <button
+                                  data-tour={
+                                    entry.isCurrent && regenerateTourReady
+                                      ? "regenerate-button"
+                                      : undefined
+                                  }
+                                  onClick={onRegenerate}
+                                  disabled={
+                                    !entry.isCurrent &&
+                                    (respond.regeneratingPastId !== null ||
+                                      respond.loading)
+                                  }
+                                  className="text-gray-400 hover:text-gray-500 transition-colors disabled:opacity-30"
+                                />
+                              }
+                            >
+                              <RefreshCw size={15} />
+                            </TooltipTrigger>
+                            <TooltipContent>Rigenera risposta</TooltipContent>
+                          </Tooltip>
 
-                        {showThumbs && (
-                          <>
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <button
-                                    onClick={onRatePositive}
-                                    className={
+                          {showThumbs && (
+                            <>
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <button
+                                      onClick={onRatePositive}
+                                      className={
+                                        entryRating === "positive"
+                                          ? "text-gray-600 transition-colors"
+                                          : entryRating === "negative"
+                                            ? "text-gray-300 hover:text-gray-600 transition-colors"
+                                            : "text-gray-400 hover:text-gray-600 transition-colors"
+                                      }
+                                    />
+                                  }
+                                >
+                                  <ThumbsUp
+                                    size={15}
+                                    fill={
                                       entryRating === "positive"
-                                        ? "text-gray-600 transition-colors"
-                                        : entryRating === "negative"
-                                          ? "text-gray-300 hover:text-gray-600 transition-colors"
-                                          : "text-gray-400 hover:text-gray-600 transition-colors"
+                                        ? "currentColor"
+                                        : "none"
                                     }
                                   />
-                                }
-                              >
-                                <ThumbsUp size={15} fill={entryRating === "positive" ? "currentColor" : "none"} />
-                              </TooltipTrigger>
-                              <TooltipContent>Utile</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <button
-                                    onClick={onRateNegative}
-                                    className={
+                                </TooltipTrigger>
+                                <TooltipContent>Utile</TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <button
+                                      onClick={onRateNegative}
+                                      className={
+                                        entryRating === "negative"
+                                          ? "text-gray-600 transition-colors"
+                                          : entryRating === "positive"
+                                            ? "text-gray-300 hover:text-gray-600 transition-colors"
+                                            : "text-gray-400 hover:text-gray-600 transition-colors"
+                                      }
+                                    />
+                                  }
+                                >
+                                  <ThumbsDown
+                                    size={15}
+                                    fill={
                                       entryRating === "negative"
-                                        ? "text-gray-600 transition-colors"
-                                        : entryRating === "positive"
-                                          ? "text-gray-300 hover:text-gray-600 transition-colors"
-                                          : "text-gray-400 hover:text-gray-600 transition-colors"
+                                        ? "currentColor"
+                                        : "none"
                                     }
                                   />
-                                }
-                              >
-                                <ThumbsDown size={15} fill={entryRating === "negative" ? "currentColor" : "none"} />
-                              </TooltipTrigger>
-                              <TooltipContent>Non utile</TooltipContent>
-                            </Tooltip>
-                          </>
-                        )}
+                                </TooltipTrigger>
+                                <TooltipContent>Non utile</TooltipContent>
+                              </Tooltip>
+                            </>
+                          )}
 
-                        {showInput && (
-                          <>
-                            <input
-                              autoFocus
-                              value={feedbackText}
-                              onChange={(e) => onFeedbackChange(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") onSubmitFeedback();
-                                if (e.key === "Escape") onDismiss();
-                              }}
-                              placeholder="Cosa miglioreresti? (opzionale)"
-                              className="flex-1 min-w-0 rounded border border-gray-200 bg-white px-2 py-0.5 font-sans text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
-                            />
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <button
-                                    onClick={onSubmitFeedback}
-                                    className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
-                                  />
+                          {showInput && (
+                            <>
+                              <input
+                                autoFocus
+                                value={feedbackText}
+                                onChange={(e) =>
+                                  onFeedbackChange(e.target.value)
                                 }
-                              >
-                                <Send size={15} />
-                              </TooltipTrigger>
-                              <TooltipContent>Invia feedback</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <button
-                                    onClick={onDismiss}
-                                    className="shrink-0 text-gray-300 hover:text-gray-500 transition-colors"
-                                  />
-                                }
-                              >
-                                <X size={15} />
-                              </TooltipTrigger>
-                              <TooltipContent>Chiudi</TooltipContent>
-                            </Tooltip>
-                          </>
-                        )}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") onSubmitFeedback();
+                                  if (e.key === "Escape") onDismiss();
+                                }}
+                                placeholder="Cosa miglioreresti? (opzionale)"
+                                className="flex-1 min-w-0 rounded border border-gray-200 bg-white px-2 py-0.5 font-sans text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
+                              />
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <button
+                                      onClick={onSubmitFeedback}
+                                      className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+                                    />
+                                  }
+                                >
+                                  <Send size={15} />
+                                </TooltipTrigger>
+                                <TooltipContent>Invia feedback</TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <button
+                                      onClick={onDismiss}
+                                      className="shrink-0 text-gray-300 hover:text-gray-500 transition-colors"
+                                    />
+                                  }
+                                >
+                                  <X size={15} />
+                                </TooltipTrigger>
+                                <TooltipContent>Chiudi</TooltipContent>
+                              </Tooltip>
+                            </>
+                          )}
 
-                        {showSubmitted && (
-                          <>
-                            <span className="flex-1 min-w-0 truncate font-sans text-xs text-gray-400 italic">
-                              Feedback salvato — verrà usato per le prossime
-                              rigenerazioni.
+                          {showSubmitted && (
+                            <>
+                              <span className="flex-1 min-w-0 truncate font-sans text-xs text-gray-400 italic">
+                                Feedback salvato — verrà usato per le prossime
+                                rigenerazioni.
+                              </span>
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <button
+                                      onClick={onDismiss}
+                                      className="shrink-0 text-gray-300 hover:text-gray-500 transition-colors"
+                                    />
+                                  }
+                                >
+                                  <X size={15} />
+                                </TooltipTrigger>
+                                <TooltipContent>Chiudi</TooltipContent>
+                              </Tooltip>
+                            </>
+                          )}
+
+                          {showThankYou && (
+                            <span className="font-sans text-xs text-gray-400 italic">
+                              Grazie per il feedback!
                             </span>
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <button
-                                    onClick={onDismiss}
-                                    className="shrink-0 text-gray-300 hover:text-gray-500 transition-colors"
-                                  />
-                                }
-                              >
-                                <X size={15} />
-                              </TooltipTrigger>
-                              <TooltipContent>Chiudi</TooltipContent>
-                            </Tooltip>
-                          </>
-                        )}
+                          )}
 
-                        {showThankYou && (
-                          <span className="font-sans text-xs text-gray-400 italic">
-                            Grazie per il feedback!
-                          </span>
-                        )}
-
-                        <div className="ml-auto flex items-center pr-1">
-                          <AiBadge />
+                          <div className="ml-auto flex items-center pr-1">
+                            <AiBadge />
+                          </div>
                         </div>
+                        {showInput && (
+                          <p className="ml-[46px] font-sans text-[10px] text-gray-400 select-none">
+                            Invio per inviare · Esc per chiudere
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -666,7 +748,7 @@ export default function ComprehensionPanel({
 
       {followupsLoading ? (
         <div className="flex flex-col gap-1">
-          <p className="font-sans text-xs text-gray-400">Domande suggerite</p>
+          <p className="font-sans text-xs text-gray-400">Per approfondire...</p>
           <div className="flex w-full flex-row flex-wrap gap-1.5">
             <Skeleton width={130} height={24} borderRadius={9999} inline />
             <Skeleton width={100} height={24} borderRadius={9999} inline />

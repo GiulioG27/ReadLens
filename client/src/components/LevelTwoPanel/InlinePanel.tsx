@@ -80,8 +80,16 @@ export default function LevelTwoPanel({
       className="w-full"
       data-tour="panel-intro"
       onMouseDown={(e) => {
-        // Prevent mousedown from collapsing the text selection; inputs are exempt so they can receive focus
-        if (!(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+        // Prevent mousedown from collapsing the text selection; inputs are exempt so they can
+        // receive focus, and answer text is exempt so it can be selected/copied.
+        const target = e.target as HTMLElement;
+        if (
+          !(target instanceof HTMLTextAreaElement) &&
+          !(target instanceof HTMLInputElement) &&
+          !target.closest("[data-copyable-text]")
+        ) {
+          e.preventDefault();
+        }
       }}
       onMouseUp={(e) => e.stopPropagation()}
     >

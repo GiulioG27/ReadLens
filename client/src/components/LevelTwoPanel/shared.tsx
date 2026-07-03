@@ -52,14 +52,14 @@ export function AiBadge() {
         <Sparkles size={13} className="text-violet-400 shrink-0" />
         <span className="font-sans text-[11px] text-violet-400 select-none">AI</span>
       </TooltipTrigger>
-      <TooltipContent>Risposte generate da AI</TooltipContent>
+      <TooltipContent>Risposta generata da AI</TooltipContent>
     </Tooltip>
   );
 }
 
 export function MarkdownText({ text, className }: { text: string; className?: string }) {
   return (
-    <div className={className}>
+    <div className={className} data-copyable-text>
       <ReactMarkdown
         components={{
           p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
