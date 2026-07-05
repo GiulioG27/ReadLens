@@ -112,7 +112,8 @@ function renderAnnotatedText(
         // Underline is the affordance that survives color: it's the cue that a
         // highlighted span is interactive even for users who can't distinguish the
         // background tint (low contrast, color-blindness) from the page background.
-        className="cursor-pointer underline decoration-dotted decoration-2 underline-offset-[3px] decoration-gray-500/60 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1 [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+        // It bolds in lockstep with the background on hover so both cues escalate together.
+        className={`cursor-pointer underline decoration-dotted underline-offset-[3px] rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1 [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ${isHovered ? "decoration-[3px] decoration-gray-700/80" : "decoration-2 decoration-gray-500/60"}`}
         style={{
           backgroundColor: isHovered
             ? isMulti
@@ -271,7 +272,7 @@ function renderActiveAnnotationParagraph(
       <span
         key={`active-${covering.map((a) => a.id).join("-")}-${segStart}`}
         data-annotation-id={covering.map((a) => a.id).join(" ")}
-        className="[-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
+        className="underline decoration-dotted decoration-[3px] underline-offset-[3px] decoration-gray-700/80 [-webkit-box-decoration-break:clone] [box-decoration-break:clone]"
         style={{
           backgroundColor: "var(--ann-open-single)",
         }}

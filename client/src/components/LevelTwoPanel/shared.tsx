@@ -59,13 +59,17 @@ export function AiBadge() {
 
 // Inline-only markdown for badge labels — badges default to a <span> root,
 // so a block-level <p> (as MarkdownText renders) would be invalid nesting.
+// Rendered as a <span> rather than a Fragment so the whole label stays one
+// flex item inside the badge — a Fragment would let each text/strong/em
+// segment become its own anonymous flex item, picking up the badge's gap-1
+// spacing between them and breaking the label's natural text flow.
 // Only strong/em are mapped since that's all the follow-up prompt formatting
 // instructions ask the model to produce.
 export function InlineMarkdown({ text }: { text: string }) {
   return (
     <ReactMarkdown
       components={{
-        p: ({ children }) => <>{children}</>,
+        p: ({ children }) => <span>{children}</span>,
         strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
         em: ({ children }) => <em className="italic">{children}</em>,
       }}
