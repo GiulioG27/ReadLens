@@ -33,6 +33,7 @@ export default function AnnotationNote({
   selectionLineHeight,
   disablePositioning = false,
   externalMaxHeight,
+  onContentChange,
 }: {
   annotation: AnnotationData;
   onClose: () => void;
@@ -45,12 +46,14 @@ export default function AnnotationNote({
   selectionLineHeight?: number;
   disablePositioning?: boolean;
   externalMaxHeight?: number;
+  onContentChange?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const interactionsRef = useRef<HTMLDivElement>(null);
   const savedInteractions = annotation.interactions?.filter((i) => i.savedToNote) ?? [];
   const hasInteractions = savedInteractions.length > 0;
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set()); //to allow multiple interactions to be open
   const { shiftY, maxHeight } = useKeepNoteVisible(
     ref,
     contentRef,
@@ -59,9 +62,9 @@ export default function AnnotationNote({
     topBoundaryRef,
     selectionLineHeight,
     disablePositioning,
+    openIds,
   );
   const effectiveMaxHeight = externalMaxHeight ?? maxHeight;
-  const [openIds, setOpenIds] = useState<Set<string>>(new Set()); //to allow multiple interactions to be open
   const translationRef = useRef<HTMLParagraphElement>(null);
   const [translationOverflows, setTranslationOverflows] = useState(false);
   const [translationOpen, setTranslationOpen] = useState(false);
@@ -103,6 +106,7 @@ export default function AnnotationNote({
   }, []);
 
   function toggleInteraction(id: string) {
+    onContentChange?.();
     setOpenIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -155,9 +159,16 @@ export default function AnnotationNote({
           // percentage-height resolution, so flex-1 does nothing and the whole
           // card just overflows and gets blindly clipped at the bottom instead
           // of letting only the interactions list scroll internally.
+          // A plain pixel height, not `fit-content(Npx)`: that CSS function is
+          // only valid as a grid track size, not as a general width/height
+          // value (CSS.supports('height', 'fit-content(400px)') is false even
+          // in current Chromium) — the browser silently drops the whole
+          // declaration. effectiveMaxHeight is already pre-clamped to the
+          // note's natural height by the hook, so a definite height here can't
+          // stretch the box taller than its actual content.
           style={
             effectiveMaxHeight !== undefined
-              ? { height: `min(fit-content, ${effectiveMaxHeight}px)` }
+              ? { height: `${effectiveMaxHeight}px` }
               : undefined
           }
         >

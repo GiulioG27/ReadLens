@@ -421,6 +421,10 @@ function GroupNoteContainer({
   const groupRef = useRef<HTMLDivElement>(null);
   const n = activeAnnotation.annotations.length;
   const minGroupHeight = n * MIN_NOTE_HEIGHT + (n - 1) * GROUP_GAP;
+  // Bumped whenever any child note's interactions expand/collapse, so the
+  // group recomputes even once clamped — see useKeepNoteVisible's
+  // recomputeSignal for why ResizeObserver alone can miss that.
+  const [contentTick, setContentTick] = useState(0);
 
   const { shiftY, maxHeight } = useKeepNoteVisible(
     groupRef,
@@ -429,6 +433,8 @@ function GroupNoteContainer({
     minGroupHeight,
     headerRef,
     activeAnnotation.selectionLineHeight,
+    false,
+    contentTick,
   );
 
   // Distribute available height equally among notes when the group is
@@ -477,6 +483,7 @@ function GroupNoteContainer({
           documentId={documentId}
           disablePositioning
           externalMaxHeight={noteMaxHeight}
+          onContentChange={() => setContentTick((t) => t + 1)}
         />
       ))}
     </div>

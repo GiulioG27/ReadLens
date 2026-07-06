@@ -410,7 +410,7 @@ export default function ComprehensionPanel({
   return (
     <>
       {suggestedPrompts.length > 0 && (
-        <div className="flex w-full flex-row flex-wrap gap-1.5">
+        <div data-tour="suggested-prompts" className="flex w-full flex-row flex-wrap gap-1.5">
           {suggestedPrompts.map((p) => (
             <PromptBadge
               key={p.id ?? p.label}
@@ -556,6 +556,11 @@ export default function ComprehensionPanel({
                             <TooltipTrigger
                               render={
                                 <button
+                                  data-tour={
+                                    entry.isCurrent && regenerateTourReady
+                                      ? "save-note-button"
+                                      : undefined
+                                  }
                                   onClick={() => handleToggleSave(entry)}
                                   disabled={!entryId}
                                   className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-30"
@@ -757,7 +762,7 @@ export default function ComprehensionPanel({
         </div>
       ) : (
         cappedFollowups.length > 0 && (
-          <div className="flex flex-col gap-1">
+          <div data-tour="followup-prompts" className="flex flex-col gap-1">
             <p className="font-sans text-xs text-gray-400">
               Per approfondire...
             </p>
@@ -776,7 +781,7 @@ export default function ComprehensionPanel({
       )}
 
       <div
-        data-tour="suggested-prompts"
+        data-tour="free-question-badge"
         className={customQ.isOpen ? "w-full" : "w-fit"}
       >
         {!customQ.isOpen ? (

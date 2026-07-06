@@ -21,7 +21,7 @@ export interface UseGuidedTourReturn {
   run: boolean;
   stepIndex: number;
   steps: Step[];
-  joyrideProps: Pick<JoyrideProps, "continuous" | "onEvent" | "options">;
+  joyrideProps: Pick<JoyrideProps, "continuous" | "onEvent" | "options" | "locale">;
   reportSignal: (signal: TourSignal, payload?: { annotationId?: string }) => void;
 }
 
@@ -31,12 +31,14 @@ const STEP = {
   PANEL_INTRO: 2,
   CLASSIFY: 3,
   SUGGESTED_PROMPT: 4,
-  ANSWER_REGENERATE_INFO: 5,
-  FREE_QUESTION: 6,
-  NOTE_SAVED: 7,
-  NOTE_INTRO: 8,
-  NOTE_EXPAND_INTERACTION: 9,
-  REOPEN_FROM_NOTE: 10,
+  ANSWER_BOOKMARK_INFO: 5,
+  ANSWER_REGENERATE_INFO: 6,
+  FOLLOWUP_INFO: 7,
+  FREE_QUESTION: 8,
+  NOTE_SAVED: 9,
+  NOTE_INTRO: 10,
+  NOTE_EXPAND_INTERACTION: 11,
+  REOPEN_FROM_NOTE: 12,
 } as const;
 
 // Gives the user a moment to actually read the translation before the tooltip moves on.
@@ -123,7 +125,7 @@ export function useGuidedTour({ enabled, logEvent }: UseGuidedTourArgs): UseGuid
           // suggested-prompts list (loading state mounts in its place). Moving the
           // step index here — rather than waiting for the answer to finish loading —
           // means Joyride never re-renders against a step whose target just vanished.
-          if (current === STEP.SUGGESTED_PROMPT) setStepIndex(STEP.ANSWER_REGENERATE_INFO);
+          if (current === STEP.SUGGESTED_PROMPT) setStepIndex(STEP.ANSWER_BOOKMARK_INFO);
           break;
         case "panel_closed":
           if (current === STEP.FREE_QUESTION) {
@@ -211,8 +213,20 @@ export function useGuidedTour({ enabled, logEvent }: UseGuidedTourArgs): UseGuid
       },
       {
         target: '[data-tour="suggested-prompts"]',
-        content: "Scegli uno dei prompt suggeriti per continuare l'esplorazione.",
+        content:
+          "In base alla categoria ti verranno proposti degli aspetti che potresti voler approfondire, prova a cliccare uno dei bottoni!",
         buttons: [],
+      },
+      {
+        // Same deferred-attribute pattern as the regenerate button right after it (they sit
+        // in the same per-answer action row, gated by the same regenerateTourReady flag).
+        // hideOverlay: same reasoning as regenerate-button below — don't drag attention away
+        // from the answer with a dimmed spotlight the instant it appears.
+        target: '[data-tour="save-note-button"]',
+        content: "Se la risposta ti sembra utile, salvala nella tua nota cliccando qui.",
+        buttons: ["back", "primary"],
+        targetWaitTimeout: 15000,
+        hideOverlay: true,
       },
       {
         // The regenerate button doesn't exist until the answer finishes loading, and its
@@ -227,6 +241,18 @@ export function useGuidedTour({ enabled, logEvent }: UseGuidedTourArgs): UseGuid
         buttons: ["back", "primary"],
         targetWaitTimeout: 15000,
         hideOverlay: true,
+      },
+      {
+        // cappedFollowups comes from the same respond.result the regenerate/bookmark buttons
+        // above already gate on, so by the time the user reaches this step it's resolved.
+        // buttons: a real Next/Back is a safety net — if the model returns zero follow-ups
+        // for this interaction, the target never renders, and the existing TARGET_NOT_FOUND +
+        // button-driven fallback in onEvent lets the tour continue instead of stalling.
+        target: '[data-tour="followup-prompts"]',
+        content:
+          "Anche qui l'intelligenza artificiale ti suggerisce alcune domande utili per continuare ad approfondire l'argomento.",
+        buttons: ["back", "primary"],
+        targetWaitTimeout: 5000,
       },
       {
         // hideOverlay: the dimming overlay covers the whole page outside the spotlight
@@ -313,6 +339,7 @@ export function useGuidedTour({ enabled, logEvent }: UseGuidedTourArgs): UseGuid
       // where the tooltip/spotlight vanish but the full-page dimming overlay stays up
       // with pointer-events enabled, blocking the rest of the page.
       options: { skipBeacon: true, skipScroll: true, overlayClickAction: false as const },
+      locale: { back: "Indietro", close: "Chiudi", last: "Fine", next: "Avanti", skip: "Salta" },
     }),
     [onEvent],
   );
