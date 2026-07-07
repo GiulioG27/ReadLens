@@ -73,7 +73,9 @@ export function useRespond(
   const [respondCategory, setRespondCategory] = useState<string | null>(initLast?.category ?? null);
   const [pastInteractions, setPastInteractions] = useState<PastInteraction[]>(initPast);
   const [regenerateFeedback, setRegenerateFeedback] = useState<string>("");
-  const [feedbackUIState, setFeedbackUIState] = useState<FeedbackUIState>("hidden");
+  const [feedbackUIState, setFeedbackUIState] = useState<FeedbackUIState>(
+    initLast?.result ? "rating" : "hidden",
+  );
   const [ratingContext, setRatingContext] = useState<RatingContext>("initial");
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [currentInteractionId, setCurrentInteractionId] = useState<string | undefined>(
