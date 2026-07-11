@@ -152,8 +152,8 @@ export default function ComprehensionPanel({
       return;
     }
     logEvent(
-      "regenerate_rated",
-      { interactionId: id, rating: "positive" },
+      "answer_rated",
+      { interactionId: id, rating: "positive", context: "past" },
       documentId,
     );
     setRatingMap((prev) => new Map(prev).set(id, "positive"));
@@ -170,8 +170,8 @@ export default function ComprehensionPanel({
       return;
     }
     logEvent(
-      "regenerate_rated",
-      { interactionId: id, rating: "negative" },
+      "answer_rated",
+      { interactionId: id, rating: "negative", context: "past" },
       documentId,
     );
     setRatingMap((prev) => new Map(prev).set(id, "negative"));
@@ -179,8 +179,8 @@ export default function ComprehensionPanel({
   };
   const handlePastSubmitFeedback = () => {
     logEvent(
-      "regenerate_feedback_submitted",
-      { interactionId: pastFeedback?.id, feedbackText: pastFeedback?.feedback },
+      "answer_feedback_submitted",
+      { interactionId: pastFeedback?.id, feedbackText: pastFeedback?.feedback, context: "past" },
       documentId,
     );
     setPastFeedback((prev) => (prev ? { ...prev, state: "submitted" } : null));
@@ -195,6 +195,11 @@ export default function ComprehensionPanel({
     const current = savedMap.get(id) ?? false;
     const next = !current;
     setSavedMap((prev) => new Map(prev).set(id, next));
+    logEvent(
+      "answer_saved_to_note",
+      { annotationId, interactionId: id, saved: next, isPast: !entry.isCurrent },
+      documentId,
+    );
     try {
       if (entry.isCurrent) {
         await respond.toggleCurrentSave();

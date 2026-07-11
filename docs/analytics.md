@@ -29,14 +29,15 @@ Use `npx tsx backend/scripts/exportAnalytics.ts` to dump all events to CSV.
 | `past_interaction_viewed` | `{ annotationId, interactionIndex }` | A past interaction is expanded inside the Level 2 comprehension panel | `client/src/components/LevelTwoPanel/ComprehensionPanel.tsx` |
 | `free_question_opened` | `{ annotationId }` | The free-text custom question input is opened in the comprehension panel | `client/src/components/LevelTwoPanel/ComprehensionPanel.tsx` |
 | `prompt_clicked` | `{ annotationId, promptType, promptText, category }` | A suggested or custom prompt is submitted in the Level 2 panel | `client/src/components/LevelTwoPanel/InlinePanel.tsx` |
-| `interaction_saved` | `{ annotationId, interactionId }` | An LLM response to a prompt is successfully saved as an interaction | `client/src/hooks/useRespond.ts` |
-| `regenerate_clicked` | `{ interactionId, hadFeedback }` | The user asks to regenerate the last response | `client/src/hooks/useRespond.ts` |
-| `regenerate_feedback_submitted` | `{ interactionId, feedbackText }` | Free-text feedback is submitted to guide a regeneration | `client/src/hooks/useRespond.ts` |
-| `regenerate_rated` | `{ interactionId, rating: "positive" \| "negative" }` | The user thumbs up/down a response before regenerating | `client/src/hooks/useRespond.ts` |
+| `interaction_created` | `{ annotationId, interactionId }` | An LLM response to a prompt is persisted as a new interaction. Fires automatically on every successful answer — not tied to the user manually saving it to their note (see `answer_saved_to_note` below) | `client/src/hooks/useRespond.ts` |
+| `answer_saved_to_note` | `{ annotationId, interactionId, saved, isPast }` | The user clicks the bookmark ("Salva nella nota" / "Rimuovi dalla nota") to manually save or unsave an answer — the current answer or a past interaction in the thread (`isPast`) | `client/src/components/LevelTwoPanel/ComprehensionPanel.tsx` |
+| `regenerate_clicked` | `{ interactionId, hadFeedback }` for the current answer, or `{ interactionId, isPast: true }` when regenerating a past interaction in the thread | The user asks to regenerate a response | `client/src/hooks/useRespond.ts` |
+| `answer_feedback_submitted` | `{ interactionId, feedbackText, context }` | Free-text feedback is submitted for a displayed answer — `context` is one of `"initial"` (fresh answer), `"regen"` (right before regenerating), `"reopened_note"` (a saved note reopened this session), or `"past"` (a past interaction in the thread) | `client/src/hooks/useRespond.ts`, `client/src/components/LevelTwoPanel/ComprehensionPanel.tsx` |
+| `answer_rated` | `{ interactionId, rating: "positive" \| "negative", context }` | The user thumbs up/down a displayed answer. No longer limited to right-before-regenerating — see `context` values above | `client/src/hooks/useRespond.ts`, `client/src/components/LevelTwoPanel/ComprehensionPanel.tsx` |
 | `long_selection_warning_shown` | `{ length }` | The "selection too long" toast appears | `client/src/components/SelectionPopover.tsx` |
 | `long_selection_warning_dismissed` | `{ method: "auto" \| "close_button" }` | The long-selection toast is dismissed, either automatically or by the user | `client/src/components/SelectionPopover.tsx` |
 | `walkthrough_started` | none | The one-time onboarding tour (react-joyride) starts for a participant who has never seen it | `client/src/hooks/useGuidedTour.ts` |
 | `walkthrough_completed` | `{ stepIndex }` | The onboarding tour reaches its last step and finishes | `client/src/hooks/useGuidedTour.ts` |
 | `walkthrough_skipped` | `{ stepIndex }` | The onboarding tour is dismissed before completion | `client/src/hooks/useGuidedTour.ts` |
 
-22 distinct event types as of this writing.
+23 distinct event types as of this writing.

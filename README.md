@@ -5,7 +5,7 @@ An inline reading assistant for Italian readers of English texts. Select a word,
 Interactions follow a two-level structure:
 
 - **Level 1** — a single-line translation or contextual synonym shown inline beneath the selection
-- **Level 2** — an expanded inline panel with two modes: **Comprensione** (comprehension) for exploration questions and **Esercitati** (practice) for interactive exercises with LLM feedback
+- **Level 2** — an expanded inline panel with follow-up exploration questions about the selection
 
 Every completed interaction is saved as an annotation linked to the word's position in the text and accessible in future sessions.
 

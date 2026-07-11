@@ -20,7 +20,7 @@ export type PastInteraction = {
 };
 
 export type FeedbackUIState = "hidden" | "input" | "submitted" | "rating" | "thank-you";
-export type RatingContext = "initial" | "regen";
+export type RatingContext = "initial" | "regen" | "reopened_note";
 
 interface RespondState {
   result: RespondResult | null;
@@ -76,7 +76,9 @@ export function useRespond(
   const [feedbackUIState, setFeedbackUIState] = useState<FeedbackUIState>(
     initLast?.result ? "rating" : "hidden",
   );
-  const [ratingContext, setRatingContext] = useState<RatingContext>("initial");
+  const [ratingContext, setRatingContext] = useState<RatingContext>(
+    initLast?.result ? "reopened_note" : "initial",
+  );
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [currentInteractionId, setCurrentInteractionId] = useState<string | undefined>(
     initLast?.interactionId,
@@ -109,12 +111,12 @@ export function useRespond(
   const dismissFeedbackField = useCallback(() => setFeedbackUIState("hidden"), []);
   const submitFeedback = useCallback(() => {
     logEvent?.(
-      "regenerate_feedback_submitted",
-      { interactionId: interactionIdRef.current, feedbackText: regenerateFeedback },
+      "answer_feedback_submitted",
+      { interactionId: interactionIdRef.current, feedbackText: regenerateFeedback, context: ratingContext },
       documentId,
     );
     setFeedbackUIState("submitted");
-  }, [logEvent, documentId, regenerateFeedback]);
+  }, [logEvent, documentId, regenerateFeedback, ratingContext]);
   useEffect(() => {
     if (feedbackUIState !== "thank-you") return;
     const timer = setTimeout(() => setFeedbackUIState("hidden"), 2500);
@@ -128,13 +130,13 @@ export function useRespond(
       return;
     }
     logEvent?.(
-      "regenerate_rated",
-      { interactionId: interactionIdRef.current, rating: "positive" },
+      "answer_rated",
+      { interactionId: interactionIdRef.current, rating: "positive", context: ratingContext },
       documentId,
     );
     setCurrentRating("positive");
     setFeedbackUIState("thank-you");
-  }, [logEvent, documentId, currentRating]);
+  }, [logEvent, documentId, currentRating, ratingContext]);
   const rateNegative = useCallback(() => {
     if (currentRating === "negative") {
       setCurrentRating(null);
@@ -142,14 +144,14 @@ export function useRespond(
       return;
     }
     logEvent?.(
-      "regenerate_rated",
-      { interactionId: interactionIdRef.current, rating: "negative" },
+      "answer_rated",
+      { interactionId: interactionIdRef.current, rating: "negative", context: ratingContext },
       documentId,
     );
     setCurrentRating("negative");
     setRegenerateFeedback("");
     setFeedbackUIState("input");
-  }, [logEvent, documentId, currentRating]);
+  }, [logEvent, documentId, currentRating, ratingContext]);
 
   const regeneratePast = useCallback(
     async (params: { interactionId: string; prompt: string; category: string; previousAnswer: string | null }): Promise<void> => {
@@ -238,7 +240,7 @@ export function useRespond(
         setRatingContext("initial");
         if (data.interactionId) {
           logEvent?.(
-            "interaction_saved",
+            "interaction_created",
             { annotationId, interactionId: data.interactionId },
             documentId,
           );
