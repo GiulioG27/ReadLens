@@ -3,7 +3,6 @@ import { Prisma } from "../generated/prisma";
 
 export const annotationRepository = {
   async create(data: {
-    userId: string;
     documentId: string;
     selection: string;
     startOffset: number;
@@ -13,9 +12,9 @@ export const annotationRepository = {
     return prisma.annotation.create({ data });
   },
 
-  async findByUserId(userId: string, documentId?: string) {
+  async findAll(documentId?: string) {
     return prisma.annotation.findMany({
-      where: documentId ? { userId, documentId } : { userId },
+      where: documentId ? { documentId } : undefined,
       include: { interactions: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
     });
@@ -69,37 +68,24 @@ export const annotationRepository = {
     return prisma.interaction.update({ where: { id }, data: updateData });
   },
 
-  async updateInteractionSavedStatus(id: string, userId: string, savedToNote: boolean) {
-    const interaction = await prisma.interaction.findUnique({
-      where: { id },
-      include: { annotation: true },
-    });
+  async updateInteractionSavedStatus(id: string, savedToNote: boolean) {
+    const interaction = await prisma.interaction.findUnique({ where: { id } });
     if (!interaction) throw Object.assign(new Error("Interaction not found"), { status: 404 });
-    if (interaction.annotation.userId !== userId) throw Object.assign(new Error("Forbidden"), { status: 403 });
     return prisma.interaction.update({ where: { id }, data: { savedToNote } });
   },
 
-  async deleteAnnotationById(id: string, userId: string) {
+  async deleteAnnotationById(id: string) {
     const annotation = await prisma.annotation.findUnique({ where: { id } });
     if (!annotation) {
       throw Object.assign(new Error("Annotation not found"), { status: 404 });
     }
-    if (annotation.userId !== userId) {
-      throw Object.assign(new Error("Forbidden"), { status: 403 });
-    }
     await prisma.annotation.delete({ where: { id } });
   },
 
-  async deleteInteractionById(id: string, userId: string) {
-    const interaction = await prisma.interaction.findUnique({
-      where: { id },
-      include: { annotation: true },
-    });
+  async deleteInteractionById(id: string) {
+    const interaction = await prisma.interaction.findUnique({ where: { id } });
     if (!interaction) {
       throw Object.assign(new Error("Interaction not found"), { status: 404 });
-    }
-    if (interaction.annotation.userId !== userId) {
-      throw Object.assign(new Error("Forbidden"), { status: 403 });
     }
     await prisma.interaction.delete({ where: { id } });
   },

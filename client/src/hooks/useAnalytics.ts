@@ -9,7 +9,6 @@ export function useAnalytics() {
       fetch("/api/analytics/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ documentId, eventType, payload }),
       }).catch(() => {});
     },

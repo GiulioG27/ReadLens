@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { LABELS } from "../LibraryComponents/libraryLabels";
 import { DocumentRow } from "./DocumentRow";
 
-export default function Library({ userId }: { userId: string }) {
-  const { documents, loading, removeDocument } = useDocuments(userId);
+export default function Library() {
+  const { documents, loading, removeDocument } = useDocuments();
   const navigate = useNavigate();
 
   return (

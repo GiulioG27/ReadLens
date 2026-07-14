@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { useKeepNoteVisible } from "../hooks/useKeepNoteVisible";
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -80,8 +80,6 @@ export default function AnnotationNote({
     setTranslationOverflows(el.scrollHeight > 64);
   }, [annotation.minimalResponse.it]);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [confirmingDeleteInteractionIds, setConfirmingDeleteInteractionIds] =
-    useState<Set<string>>(new Set());
 
   // Gives the user a moment to read the note before the tour points at the
   // toggle for expanding an individual interaction, instead of pointing at
@@ -124,18 +122,6 @@ export default function AnnotationNote({
           () => setExploreMoreTourReady(true),
           1500,
         );
-      }
-      return next;
-    });
-  }
-
-  function setInteractionDeleteConfirming(id: string, value: boolean) {
-    setConfirmingDeleteInteractionIds((prev) => {
-      const next = new Set(prev);
-      if (value) {
-        next.add(id);
-      } else {
-        next.delete(id);
       }
       return next;
     });
@@ -280,8 +266,6 @@ export default function AnnotationNote({
                 >
                   {savedInteractions.map((interaction) => {
                     const isOpen = openIds.has(interaction.id);
-                    const isConfirmingDelete =
-                      confirmingDeleteInteractionIds.has(interaction.id);
                     return (
                       <div
                         key={interaction.id}
@@ -291,53 +275,22 @@ export default function AnnotationNote({
                           <span className="font-sans text-xs text-gray-600 font-medium leading-snug pr-1">
                             {interaction.prompt}
                           </span>
-                          {isConfirmingDelete ? (
-                            <div className="flex items-center gap-1 shrink-0">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="text-[11px] h-6 px-1.5 text-red-600 border-red-200 hover:bg-red-50"
-                                onClick={() =>
-                                  onDeleteInteraction(interaction.id)
-                                }
-                              >
-                                Rimuovi
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="text-[11px] h-6 px-1.5"
-                                onClick={() =>
-                                  setInteractionDeleteConfirming(
-                                    interaction.id,
-                                    false,
-                                  )
-                                }
-                              >
-                                Annulla
-                              </Button>
-                            </div>
-                          ) : (
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <button
-                                    className="h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-md text-gray-300 hover:text-red-400 hover:bg-red-100/70 transition-colors"
-                                    onClick={() =>
-                                      setInteractionDeleteConfirming(
-                                        interaction.id,
-                                        true,
-                                      )
-                                    }
-                                    aria-label="Rimuovi da nota"
-                                  />
-                                }
-                              >
-                                <Trash2 size={13} />
-                              </TooltipTrigger>
-                              <TooltipContent>Rimuovi da nota</TooltipContent>
-                            </Tooltip>
-                          )}
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <button
+                                  className="h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-red-400 hover:bg-red-100/70 transition-colors"
+                                  onClick={() =>
+                                    onDeleteInteraction(interaction.id)
+                                  }
+                                  aria-label="Rimuovi da nota"
+                                />
+                              }
+                            >
+                              <Bookmark size={13} fill="currentColor" />
+                            </TooltipTrigger>
+                            <TooltipContent>Rimuovi da nota</TooltipContent>
+                          </Tooltip>
                         </div>
                         <div className="relative px-2.5">
                           <div

@@ -492,18 +492,14 @@ function GroupNoteContainer({
 
 export default function Reader({
   doc,
-  userId,
   documentId,
   logEvent,
   onBack,
-  hasSeenWalkthrough,
 }: {
   doc: TextDocument;
-  userId?: string;
   documentId?: string;
   logEvent: LogEvent;
   onBack?: () => void;
-  hasSeenWalkthrough: boolean;
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -541,7 +537,7 @@ export default function Reader({
     removeAnnotation,
     removeInteraction,
     updateInteractionSaved,
-  } = useAnnotations(userId ?? "", documentId, logEvent);
+  } = useAnnotations(documentId, logEvent);
 
   const {
     run: tourRun,
@@ -549,7 +545,7 @@ export default function Reader({
     steps: tourSteps,
     joyrideProps: tourJoyrideProps,
     reportSignal: reportTourSignal,
-  } = useGuidedTour({ enabled: !hasSeenWalkthrough, logEvent });
+  } = useGuidedTour({ logEvent });
 
   const tourAwareLogEvent: LogEvent = useCallback(
     (eventType, payload, eventDocumentId) => {

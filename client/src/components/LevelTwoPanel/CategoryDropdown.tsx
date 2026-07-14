@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -61,9 +61,9 @@ export default function CategoryDropdown({
             <TooltipTrigger
               render={<span className="flex items-center cursor-default" />}
             >
-              <AlertCircle size={12} className="text-red-500" />
+              <AlertTriangle size={12} className="text-yellow-500" />
             </TooltipTrigger>
-            <TooltipContent side="right" className="text-red-500 bg-white border-red-300">
+            <TooltipContent side="right" className="text-yellow-600 bg-white border-yellow-300">
               La categoria selezionata potrebbe non essere pertinente
             </TooltipContent>
           </Tooltip>

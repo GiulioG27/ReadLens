@@ -25,20 +25,16 @@ model Message {
 
 model Document {
   id          String       @id @default(uuid())
-  userId      String
   title       String
   content     String
   charCount      Int          @default(0)
   createdAt      DateTime     @default(now())
   lastAccessedAt DateTime     @default(now())
   annotations    Annotation[]
-
-  @@index([userId])
 }
 
 model Annotation {
   id               String        @id @default(uuid())
-  userId           String
   documentId       String
   document         Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
   selection        String
@@ -64,21 +60,12 @@ model Interaction {
   createdAt         DateTime   @default(now())
 }
 
-model Participant {
-  id                 String   @id @default(uuid()) // becomes the new "userId" everywhere
-  participantCode    String   @unique              // the credential typed in at login; provisioned by the researcher, not self-served
-  createdAt          DateTime @default(now())
-  hasSeenWalkthrough Boolean  @default(false)
-}
-
 model AnalyticsEvent {
   id            String   @id @default(uuid())
-  participantId String                          // = userId, not a FK (analytics must never break on a missing row)
   documentId    String?
   eventType     String
   payload       Json     @default("{}")
   createdAt     DateTime @default(now())
 
-  @@index([participantId])
   @@index([eventType])
 }

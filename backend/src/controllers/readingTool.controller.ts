@@ -97,7 +97,7 @@ export async function createAnnotationHandler(
   }
 
   try {
-    const ann = await annotationService.createAnnotation({ ...parsed.data, userId: req.participantId! });
+    const ann = await annotationService.createAnnotation(parsed.data);
     res.status(201).json({ id: ann.id });
   } catch (err) {
     next(err);
@@ -211,8 +211,7 @@ export async function getAnnotationsHandler(
   }
 
   try {
-    const annotations = await annotationService.getAnnotationsByUserId(
-      req.participantId!,
+    const annotations = await annotationService.getAnnotations(
       parsed.data.documentId,
     );
     res.json(annotations);
@@ -232,7 +231,7 @@ export async function deleteAnnotationHandler(
     return;
   }
   try {
-    await annotationService.deleteAnnotation(id, req.participantId!);
+    await annotationService.deleteAnnotation(id);
     res.status(204).send();
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 403)) {
@@ -259,7 +258,7 @@ export async function updateInteractionSavedStatusHandler(
     return;
   }
   try {
-    await annotationService.updateInteractionSavedStatus(id, req.participantId!, parsed.data.savedToNote);
+    await annotationService.updateInteractionSavedStatus(id, parsed.data.savedToNote);
     res.json({ ok: true });
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 403)) {
@@ -281,7 +280,7 @@ export async function deleteInteractionHandler(
     return;
   }
   try {
-    await annotationService.deleteInteraction(id, req.participantId!);
+    await annotationService.deleteInteraction(id);
     res.status(204).send();
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 403)) {

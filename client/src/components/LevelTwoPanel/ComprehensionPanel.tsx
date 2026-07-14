@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Bookmark,
+  Quote,
   RefreshCw,
   Send,
   ThumbsDown,
@@ -532,9 +533,10 @@ export default function ComprehensionPanel({
                   >
                     {!isDefaultPrompt(entry.prompt) && (
                       <Badge
-                        variant="default"
-                        className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default w-fit"
+                        variant="secondary"
+                        className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default w-fit flex items-center gap-1.5 bg-gray-300 text-gray-800"
                       >
+                        <Quote size={11} className="shrink-0 opacity-60" />
                         <InlineMarkdown text={entry.prompt} />
                       </Badge>
                     )}

@@ -24,7 +24,6 @@ export async function createDocumentHandler(
   try {
     const { title, content } = parsed.data;
     const doc = await documentService.createDocument({
-      userId: req.participantId!,
       title,
       content,
       charCount: content.length,
@@ -46,7 +45,7 @@ export async function listDocumentsHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const docs = await documentService.getDocuments(req.participantId!);
+    const docs = await documentService.getDocuments();
     res.json(docs);
   } catch (err) {
     next(err);
@@ -64,7 +63,7 @@ export async function getDocumentHandler(
     return;
   }
   try {
-    const doc = await documentService.getDocument(id, req.participantId!);
+    const doc = await documentService.getDocument(id);
     res.json(doc);
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 403)) {
@@ -86,7 +85,7 @@ export async function deleteDocumentHandler(
     return;
   }
   try {
-    await documentService.deleteDocument(id, req.participantId!);
+    await documentService.deleteDocument(id);
     res.status(204).send();
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 403)) {

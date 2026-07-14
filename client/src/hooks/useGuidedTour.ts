@@ -12,8 +12,9 @@ export type TourSignal =
   | "note_interaction_viewed"
   | "explore_more_clicked";
 
+const WALKTHROUGH_SEEN_KEY = "hasSeenWalkthrough";
+
 export interface UseGuidedTourArgs {
-  enabled: boolean; // must stay false until auth/hasSeenWalkthrough is resolved
   logEvent: LogEvent;
 }
 
@@ -50,7 +51,8 @@ const TRANSLATION_READ_DELAY_MS = 1400;
 // a delay this long means the spinner never actually gets a chance to render.
 const LOADER_DELAY_MS = 60000;
 
-export function useGuidedTour({ enabled, logEvent }: UseGuidedTourArgs): UseGuidedTourReturn {
+export function useGuidedTour({ logEvent }: UseGuidedTourArgs): UseGuidedTourReturn {
+  const [enabled] = useState(() => localStorage.getItem(WALKTHROUGH_SEEN_KEY) !== "true");
   const [run, setRun] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [annotationId, setAnnotationId] = useState<string | null>(null);
@@ -80,10 +82,7 @@ export function useGuidedTour({ enabled, logEvent }: UseGuidedTourArgs): UseGuid
     setStepIndex(STEP.SELECT);
     setRun(true);
     logEvent("walkthrough_started");
-    fetch("/api/participants/walkthrough-seen", {
-      method: "POST",
-      credentials: "include",
-    }).catch(() => {});
+    localStorage.setItem(WALKTHROUGH_SEEN_KEY, "true");
   }, [enabled, logEvent]);
 
   const reportSignal = useCallback(

@@ -10,23 +10,19 @@ function csvEscape(value: string): string {
 }
 
 async function main() {
-  const [events, participants, documents] = await Promise.all([
+  const [events, documents] = await Promise.all([
     analyticsRepository.listAllEvents(),
-    prisma.participant.findMany(),
     prisma.document.findMany({ select: { id: true, title: true } }),
   ]);
 
-  const codeByParticipantId = new Map(participants.map((p) => [p.id, p.participantCode]));
   const titleByDocumentId = new Map(documents.map((d) => [d.id, d.title]));
 
-  const header = "timestamp,participantCode,documentTitle,eventType,payloadJson";
+  const header = "timestamp,documentTitle,eventType,payloadJson";
   const rows = events.map((event) => {
     const timestamp = event.createdAt.toISOString();
-    const participantCode = codeByParticipantId.get(event.participantId) ?? event.participantId;
     const documentTitle = event.documentId ? titleByDocumentId.get(event.documentId) ?? "" : "";
     return [
       timestamp,
-      csvEscape(participantCode),
       csvEscape(documentTitle),
       event.eventType,
       csvEscape(JSON.stringify(event.payload)),

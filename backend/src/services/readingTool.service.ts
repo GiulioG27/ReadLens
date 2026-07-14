@@ -140,7 +140,7 @@ function buildRespondMessage(
   isFirst: boolean,
   isRephrase: boolean,
 ): string {
-  const classificationNote = `Note: the user has classified this selection as "${options.category}". If this classification does not match the selected text, adapt your response to the actual text instead of forcing a response into the indicated category. Briefly flag the mismatch if relevant.`;
+  const classificationNote = `Nota: l'utente ha classificato questa selezione come "${options.category}". Se questa classificazione non corrisponde al testo selezionato, adatta la risposta al testo effettivo invece di forzarla nella categoria indicata. Segnala brevemente la discrepanza se rilevante.`;
   const regenerationNote = buildRegenerationNote(options);
 
   if (isFirst && isRephrase) {

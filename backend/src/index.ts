@@ -2,16 +2,12 @@ import "dotenv/config";
 import express from "express";
 import type { Request, Response, ErrorRequestHandler } from "express";
 import cors from "cors";
-import cookieParser from "cookie-parser";
 
 if (!process.env.OPENAI_API_KEY) {
   throw new Error("OPENAI_API_KEY environment variable is not set");
 }
 if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL environment variable is not set");
-}
-if (!process.env.COOKIE_SECRET) {
-  throw new Error("COOKIE_SECRET environment variable is not set");
 }
 if (!process.env.CLIENT_ORIGIN) {
   throw new Error("CLIENT_ORIGIN environment variable is not set");
@@ -25,8 +21,7 @@ import router from "./router";
 
 const app = express();
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true }));
-app.use(cookieParser(process.env.COOKIE_SECRET));
+app.use(cors({ origin: process.env.CLIENT_ORIGIN }));
 app.use(express.json({ limit: "10mb" }));
 app.use(router);
 

@@ -1,19 +1,19 @@
 import { documentRepository } from "../repositories/documentRepository";
 
 export const documentService = {
-  async createDocument(data: { userId: string; title: string; content: string; charCount: number }) {
+  async createDocument(data: { title: string; content: string; charCount: number }) {
     return documentRepository.create(data);
   },
 
-  async getDocuments(userId: string) {
-    return documentRepository.findByUserId(userId);
+  async getDocuments() {
+    return documentRepository.findAll();
   },
 
-  async getDocument(id: string, userId: string) {
-    return documentRepository.findById(id, userId);
+  async getDocument(id: string) {
+    return documentRepository.findById(id);
   },
 
-  async deleteDocument(id: string, userId: string) {
-    return documentRepository.deleteById(id, userId);
+  async deleteDocument(id: string) {
+    return documentRepository.deleteById(id);
   },
 };

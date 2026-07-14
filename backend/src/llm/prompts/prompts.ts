@@ -388,7 +388,7 @@ export const PROMPT_LABEL_TO_KEY: Record<Category, Record<string, string>> = {
   },
   idiomatic_expression: {
     "Significato nel contesto": "meaning",
-    Origine: "origin",
+    "Origine": "origin",
     "Esempi in altri contesti": "examples",
     "Espressioni simili": "similar",
   },
@@ -396,17 +396,17 @@ export const PROMPT_LABEL_TO_KEY: Record<Category, Record<string, string>> = {
     "Significato nel contesto": "meaning",
     "Spiegazione grammaticale": "grammar",
     "Esempi in altri contesti": "examples",
-    Alternative: "alternatives",
+    "Alternative": "alternatives",
   },
   cultural_reference: {
     "Rilevanza nel testo": "relevance",
-    Contesto: "context",
-    Approfondisci: "deepDive",
+    "Contesto": "context",
+    "Approfondisci": "deepDive",
   },
   confusing_passage: {
-    Riassunto: "summary",
+    "Riassunto": "summary",
     "Spiegazione dettagliata": "explanation",
-    Parafrasi: "rephrase",
+    "Parafrasi": "rephrase",
   },
 };
 

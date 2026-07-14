@@ -4,7 +4,6 @@ import type { AnnotationData } from "../types";
 import type { LogEvent } from "./useAnalytics";
 
 export function useAnnotations(
-  userId: string,
   documentId?: string,
   logEvent?: LogEvent,
 ) {
@@ -17,7 +16,6 @@ export function useAnnotations(
   }
 
   const refetch = useCallback(() => {
-    if (!userId) return;
     apiGet<AnnotationData[]>(annotationsUrl())
       .then(setAnnotations)
       .catch((err: unknown) => {
@@ -25,10 +23,9 @@ export function useAnnotations(
         console.error("Failed to load annotations:", err);
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, documentId]);
+  }, [documentId]);
 
   useEffect(() => {
-    if (!userId) return;
     const controller = new AbortController();
     apiGet<AnnotationData[]>(annotationsUrl(), controller.signal)
       .then(setAnnotations)
@@ -38,7 +35,7 @@ export function useAnnotations(
       });
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, documentId]);
+  }, [documentId]);
 
   const addAnnotation = useCallback((ann: AnnotationData) => {
     setAnnotations((prev) => [ann, ...prev]);

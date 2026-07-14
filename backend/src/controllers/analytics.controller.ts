@@ -20,7 +20,6 @@ export async function logEventHandler(
   }
   try {
     await analyticsService.logEvent({
-      participantId: req.participantId!,
       documentId: parsed.data.documentId,
       eventType: parsed.data.eventType,
       payload: parsed.data.payload,

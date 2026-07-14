@@ -4,7 +4,6 @@ Every event is logged client-side via `logEvent(eventType, payload?, documentId?
 
 | Column | Notes |
 |---|---|
-| `participantId` | taken from the authenticated session, not the request body |
 | `documentId` | optional |
 | `eventType` | free-text, max 100 chars |
 | `payload` | arbitrary JSON, defaults to `{}` |
@@ -36,7 +35,7 @@ Use `npx tsx backend/scripts/exportAnalytics.ts` to dump all events to CSV.
 | `answer_rated` | `{ interactionId, rating: "positive" \| "negative", context }` | The user thumbs up/down a displayed answer. No longer limited to right-before-regenerating — see `context` values above | `client/src/hooks/useRespond.ts`, `client/src/components/LevelTwoPanel/ComprehensionPanel.tsx` |
 | `long_selection_warning_shown` | `{ length }` | The "selection too long" toast appears | `client/src/components/SelectionPopover.tsx` |
 | `long_selection_warning_dismissed` | `{ method: "auto" \| "close_button" }` | The long-selection toast is dismissed, either automatically or by the user | `client/src/components/SelectionPopover.tsx` |
-| `walkthrough_started` | none | The one-time onboarding tour (react-joyride) starts for a participant who has never seen it | `client/src/hooks/useGuidedTour.ts` |
+| `walkthrough_started` | none | The one-time onboarding tour (react-joyride) starts for a user who has never seen it (tracked via a `localStorage` flag) | `client/src/hooks/useGuidedTour.ts` |
 | `walkthrough_completed` | `{ stepIndex }` | The onboarding tour reaches its last step and finishes | `client/src/hooks/useGuidedTour.ts` |
 | `walkthrough_skipped` | `{ stepIndex }` | The onboarding tour is dismissed before completion | `client/src/hooks/useGuidedTour.ts` |
 
