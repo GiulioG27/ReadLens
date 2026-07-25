@@ -20,15 +20,59 @@ import type { AnnotationData, TextDocument } from "../types";
 import type { LogEvent } from "../hooks/useAnalytics";
 export type { TextDocument };
 
+// A note-opening click is deferred by this long so a double-click selecting a word
+// inside the highlight (whose first click is otherwise indistinguishable from a plain
+// click) has time to cancel it — see the annotation span's onClick below.
+const ANNOTATION_NOTE_OPEN_DELAY_MS = 150;
+// Shared across renderAnnotatedText's ~9 call sites, which are all plain render helper
+// functions (not components) invoked from the single Reader instance this app ever
+// mounts — module-level is simpler than threading a ref through every helper signature.
+let pendingAnnotationOpenTimer: ReturnType<typeof setTimeout> | null = null;
+
 // `text` is a darkened shade of the same hue, picked to clear WCAG AA
 // (>=4.5:1 contrast on white) for use as a font color — the pastel `bg`/
 // `active` shades are only legible as backgrounds, not as text.
 const ANNOTATION_COLORS = [
-  { label: "Giallo", bg: "#fef9c3", active: "#fef08a", multiBg: "#fde047", multiActive: "#facc15", text: "#a16207" },
-  { label: "Verde", bg: "#dcfce7", active: "#bbf7d0", multiBg: "#86efac", multiActive: "#4ade80", text: "#15803d" },
-  { label: "Azzurro", bg: "#e0f2fe", active: "#bae6fd", multiBg: "#7dd3fc", multiActive: "#38bdf8", text: "#0369a1" },
-  { label: "Rosa", bg: "#fce7f3", active: "#fbcfe8", multiBg: "#f9a8d4", multiActive: "#f472b6", text: "#be185d" },
-  { label: "Viola", bg: "#f3e8ff", active: "#e9d5ff", multiBg: "#d8b4fe", multiActive: "#c084fc", text: "#7e22ce" },
+  {
+    label: "Giallo",
+    bg: "#fef9c3",
+    active: "#fef08a",
+    multiBg: "#fde047",
+    multiActive: "#facc15",
+    text: "#a16207",
+  },
+  {
+    label: "Verde",
+    bg: "#dcfce7",
+    active: "#bbf7d0",
+    multiBg: "#86efac",
+    multiActive: "#4ade80",
+    text: "#15803d",
+  },
+  {
+    label: "Azzurro",
+    bg: "#e0f2fe",
+    active: "#bae6fd",
+    multiBg: "#7dd3fc",
+    multiActive: "#38bdf8",
+    text: "#0369a1",
+  },
+  {
+    label: "Rosa",
+    bg: "#fce7f3",
+    active: "#fbcfe8",
+    multiBg: "#f9a8d4",
+    multiActive: "#f472b6",
+    text: "#be185d",
+  },
+  {
+    label: "Viola",
+    bg: "#f3e8ff",
+    active: "#e9d5ff",
+    multiBg: "#d8b4fe",
+    multiActive: "#c084fc",
+    text: "#7e22ce",
+  },
 ];
 
 const PARA_CLASS =
@@ -87,7 +131,10 @@ function renderAnnotatedText(
     const covering = relevant
       .filter((a) => {
         const localStart = Math.max(0, a.startOffset - contentAbsoluteStart);
-        const localEnd = Math.min(content.length, a.endOffset - contentAbsoluteStart);
+        const localEnd = Math.min(
+          content.length,
+          a.endOffset - contentAbsoluteStart,
+        );
         return localStart <= segStart && localEnd >= segEnd;
       })
       .sort((a, b) => a.startOffset - b.startOffset);
@@ -128,11 +175,37 @@ function renderAnnotatedText(
         onFocus={() => onHoverChange(covering[0].id)}
         onBlur={() => onHoverChange(null)}
         onClick={(e) => {
+          if (e.detail > 1) {
+            // Second+ click of a double/triple-click selecting a word here — cancel
+            // any pending single-click note-open queued by the first click below.
+            // Its resulting selection is already handled by useTextSelection's
+            // mouseup listener, which always runs before this click.
+            if (pendingAnnotationOpenTimer) {
+              clearTimeout(pendingAnnotationOpenTimer);
+              pendingAnnotationOpenTimer = null;
+            }
+            return;
+          }
+          // mouseup (which sets a fresh text selection) always fires before this click.
+          // If the click is landing here because the user just dragged a word inside
+          // the highlight, the selection is still non-collapsed at this point — let
+          // that selection stand instead of clobbering it by opening the note.
+          const sel = window.getSelection();
+          if (sel && !sel.isCollapsed) return;
           // The clicked span is about to be replaced by the "active" highlight markup,
           // which has no onMouseLeave handler, so the hover state would otherwise be
           // stuck on until a later, unrelated hover+leave cycle clears it.
           onHoverChange(null);
-          onClick(covering, e.currentTarget.getBoundingClientRect());
+          const rect = e.currentTarget.getBoundingClientRect();
+          // Defer opening the note: this click might be the first half of a
+          // double-click selecting a word in this span. The branch above cancels
+          // this timer if a second click follows before it fires.
+          pendingAnnotationOpenTimer = setTimeout(() => {
+            pendingAnnotationOpenTimer = null;
+            const liveSel = window.getSelection();
+            if (liveSel && !liveSel.isCollapsed) return;
+            onClick(covering, rect);
+          }, ANNOTATION_NOTE_OPEN_DELAY_MS);
         }}
         onKeyDown={(e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
@@ -411,9 +484,15 @@ function GroupNoteContainer({
   activeAnnotation: ActiveAnnotation;
   annotations: AnnotationData[];
   headerRef: RefObject<HTMLElement | null>;
-  setActiveAnnotation: (update: (prev: ActiveAnnotation | null) => ActiveAnnotation | null) => void;
+  setActiveAnnotation: (
+    update: (prev: ActiveAnnotation | null) => ActiveAnnotation | null,
+  ) => void;
   removeAnnotation: (id: string) => Promise<void>;
-  updateInteractionSaved: (annotationId: string, interactionId: string, savedToNote: boolean) => Promise<void>;
+  updateInteractionSaved: (
+    annotationId: string,
+    interactionId: string,
+    savedToNote: boolean,
+  ) => Promise<void>;
   handleExploreMore: (ann: AnnotationData) => void;
   logEvent: LogEvent;
   documentId?: string;
@@ -464,7 +543,9 @@ function GroupNoteContainer({
             setActiveAnnotation((prev) => {
               if (!prev) return null;
               const remaining = prev.annotations.filter((a) => a.id !== ann.id);
-              return remaining.length > 0 ? { ...prev, annotations: remaining } : null;
+              return remaining.length > 0
+                ? { ...prev, annotations: remaining }
+                : null;
             })
           }
           onDeleteAnnotation={() => {
@@ -472,11 +553,15 @@ function GroupNoteContainer({
             setActiveAnnotation((prev) => {
               if (!prev) return null;
               const remaining = prev.annotations.filter((a) => a.id !== ann.id);
-              return remaining.length > 0 ? { ...prev, annotations: remaining } : null;
+              return remaining.length > 0
+                ? { ...prev, annotations: remaining }
+                : null;
             });
           }}
           onDeleteInteraction={(interactionId) =>
-            updateInteractionSaved(ann.id, interactionId, false).catch(console.error)
+            updateInteractionSaved(ann.id, interactionId, false).catch(
+              console.error,
+            )
           }
           onExploreMore={() => handleExploreMore(ann)}
           logEvent={logEvent}
@@ -505,9 +590,9 @@ export default function Reader({
   const settingsRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [hoveredAnnotationId, setHoveredAnnotationId] = useState<
-    string | null
-  >(null);
+  const [hoveredAnnotationId, setHoveredAnnotationId] = useState<string | null>(
+    null,
+  );
   const [annColor, setAnnColor] = useState<(typeof ANNOTATION_COLORS)[number]>(
     () =>
       ANNOTATION_COLORS.find(
@@ -523,6 +608,17 @@ export default function Reader({
     document.addEventListener("mousedown", onOutsideClick);
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, [settingsOpen]);
+
+  // Cancel any note-open still pending from a single click when navigating away
+  // mid-delay, so it can't fire onClick(...) against an unmounted document later.
+  useEffect(() => {
+    return () => {
+      if (pendingAnnotationOpenTimer) {
+        clearTimeout(pendingAnnotationOpenTimer);
+        pendingAnnotationOpenTimer = null;
+      }
+    };
+  }, []);
 
   const paraData = useMemo(() => buildParaData(doc.content), [doc.content]);
   const { selection, clearSelection } = useTextSelection(
@@ -551,9 +647,11 @@ export default function Reader({
     (eventType, payload, eventDocumentId) => {
       logEvent(eventType, payload, eventDocumentId);
       if (eventType === "prompt_clicked") reportTourSignal("prompt_clicked");
-      else if (eventType === "explore_more_clicked") reportTourSignal("explore_more_clicked");
+      else if (eventType === "explore_more_clicked")
+        reportTourSignal("explore_more_clicked");
       else if (eventType === "note_opened") reportTourSignal("note_opened");
-      else if (eventType === "note_interaction_viewed") reportTourSignal("note_interaction_viewed");
+      else if (eventType === "note_interaction_viewed")
+        reportTourSignal("note_interaction_viewed");
     },
     [logEvent, reportTourSignal],
   );
@@ -598,7 +696,9 @@ export default function Reader({
     if (expandedState) {
       lastTourAnnotationIdRef.current =
         expandedState.annotationId ?? lastTourAnnotationIdRef.current;
-      reportTourSignal("panel_opened", { annotationId: expandedState.annotationId });
+      reportTourSignal("panel_opened", {
+        annotationId: expandedState.annotationId,
+      });
     } else {
       reportTourSignal("panel_closed", {
         annotationId: lastTourAnnotationIdRef.current ?? undefined,
@@ -894,9 +994,11 @@ export default function Reader({
                       });
                     }}
                     onDeleteInteraction={(interactionId) =>
-                      updateInteractionSaved(ann.id, interactionId, false).catch(
-                        console.error,
-                      )
+                      updateInteractionSaved(
+                        ann.id,
+                        interactionId,
+                        false,
+                      ).catch(console.error)
                     }
                     onExploreMore={() => handleExploreMore(ann)}
                     logEvent={tourAwareLogEvent}
