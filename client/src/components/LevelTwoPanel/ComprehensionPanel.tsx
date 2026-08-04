@@ -29,6 +29,7 @@ export interface ComprehensionPanelProps {
   respond: UseRespondReturn;
   customQ: UseCustomQuestionReturn;
   suggestedPrompts: { id?: string; label: string }[];
+  promptsByCategory: Record<string, { id?: string; label: string }[]>;
   inputRef: React.RefObject<HTMLTextAreaElement>;
   onPromptSubmit: (text: string, promptType: PromptType) => void;
   pastInteractions: PastInteraction[];
@@ -58,6 +59,7 @@ export default function ComprehensionPanel({
   respond,
   customQ,
   suggestedPrompts,
+  promptsByCategory,
   inputRef,
   onPromptSubmit,
   pastInteractions,
@@ -410,14 +412,31 @@ export default function ComprehensionPanel({
     if (customQ.isOpen) inputRef.current?.focus();
   }, [customQ.isOpen, inputRef]);
 
-  const isDefaultPrompt = (label: string) =>
-    suggestedPrompts.some((p) => p.label === label);
+  const wasDefaultPrompt = (entry: TranscriptEntry) =>
+    (promptsByCategory[entry.category] ?? []).some(
+      (p) => p.label === entry.prompt,
+    );
+
+  // Default prompts the user already asked under a category that's since been
+  // deselected stay visible and clickable by folding into this row alongside
+  // the current category's — rather than disappearing or freezing into static
+  // transcript text.
+  const staleDefaultPrompts: { id?: string; label: string }[] = entries
+    .filter(
+      (e) =>
+        wasDefaultPrompt(e) &&
+        !suggestedPrompts.some((p) => p.label === e.prompt),
+    )
+    .map((e) => ({ label: e.prompt }))
+    .filter((p, i, arr) => arr.findIndex((q) => q.label === p.label) === i);
+
+  const allDefaultPrompts = [...suggestedPrompts, ...staleDefaultPrompts];
 
   return (
     <>
-      {suggestedPrompts.length > 0 && (
+      {allDefaultPrompts.length > 0 && (
         <div data-tour="suggested-prompts" className="flex w-full flex-row flex-wrap gap-1.5">
-          {suggestedPrompts.map((p) => (
+          {allDefaultPrompts.map((p) => (
             <PromptBadge
               key={p.id ?? p.label}
               label={p.label}
@@ -531,7 +550,7 @@ export default function ComprehensionPanel({
                     }
                     className="flex flex-col gap-2"
                   >
-                    {!isDefaultPrompt(entry.prompt) && (
+                    {!wasDefaultPrompt(entry) && (
                       <Badge
                         variant="secondary"
                         className="h-auto py-1 px-2.5 text-xs whitespace-normal cursor-default w-fit flex items-center gap-1.5 bg-gray-300 text-gray-800"

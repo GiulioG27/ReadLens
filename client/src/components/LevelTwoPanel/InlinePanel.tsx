@@ -121,6 +121,7 @@ export default function LevelTwoPanel({
                 respond={respond}
                 customQ={customQ}
                 suggestedPrompts={result.prompts["it"]?.[activeCategory] ?? []}
+                promptsByCategory={result.prompts["it"] ?? {}}
                 inputRef={inputRef}
                 onPromptSubmit={handlePromptSubmit}
                 pastInteractions={respond.pastInteractions}
