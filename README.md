@@ -45,7 +45,7 @@ You need the following installed on your machine before anything else:
 ### 1. Clone and install dependencies
 
 ```bash
-git clone https://github.com/GiulioG27/AI-reading-assistant.git ReadLens
+git clone https://github.com/GiulioG27/ReadLens.git
 cd ReadLens
 npm install
 ```
