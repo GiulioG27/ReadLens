@@ -1,11 +1,15 @@
-# AI Assisted Reading Tool
+# ReadLens: an AI Assisted Reading Tool
 
 An inline reading assistant for Italian readers of English texts. Select a word, expression, or passage and receive a contextually accurate LLM-generated explanation without leaving the text.
 
 Interactions follow a two-level structure:
 
 - **Level 1** — a single-line translation or contextual synonym shown inline beneath the selection
+  <img width="902" height="300" alt="image" src="https://github.com/user-attachments/assets/7788a7e3-03a2-429e-8f0c-f0f9fc59de65" />
+
 - **Level 2** — an expanded inline panel with follow-up exploration questions about the selection
+  <img width="1918" height="907" alt="image" src="https://github.com/user-attachments/assets/6ced1a80-4ba5-403b-8e11-97d8543914be" />
+
 
 Every completed interaction is saved as an annotation linked to the word's position in the text and accessible in future sessions.
 
@@ -39,7 +43,7 @@ You need the following installed on your machine before anything else:
 ### 1. Clone and install dependencies
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/GiulioG27/AI-reading-assistant.git
 cd ai-assisted-reading-tool
 npm install
 ```
