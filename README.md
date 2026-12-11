@@ -2,6 +2,8 @@
 
 An inline reading assistant for Italian readers of English texts. Select a word, expression, or passage and receive a contextually accurate LLM-generated explanation without leaving the text.
 
+Master's thesis project in Computer Engineering at Politecnico di Torino. [Read the thesis and user study on WebThesis](https://webthesis.biblio.polito.it/42578/).
+
 Interactions follow a two-level structure:
 
 - **Level 1** — a single-line translation or contextual synonym shown inline beneath the selection
@@ -43,8 +45,8 @@ You need the following installed on your machine before anything else:
 ### 1. Clone and install dependencies
 
 ```bash
-git clone https://github.com/GiulioG27/AI-reading-assistant.git
-cd ai-assisted-reading-tool
+git clone https://github.com/GiulioG27/AI-reading-assistant.git ReadLens
+cd ReadLens
 npm install
 ```
 
